@@ -39,14 +39,6 @@ export function isInvoiceStatusView(desktopStatusFilter) {
 
 function renderStatusCell({ job }) {
   return (
-      <div className="desktopCellContent desktopStatusCellContent">
-        <div className="desktopStatusCell">
-          <div className={`jobTypeTag desktopJobTypeTag desktopInvoiceStatusTagV1504 ${invoice.className}`} data-invoice-status={invoice.key} title={title}>{invoice.label}</div>
-        </div>
-      </div>
-    );
-  }
-  return (
     <div className="desktopCellContent desktopStatusCellContent">
       <div className="desktopStatusCell">
         <div className={`jobTypeTag desktopJobTypeTag ${getJobTypeClass(job)}`}>{getJobTypeLabel(job)}</div>
