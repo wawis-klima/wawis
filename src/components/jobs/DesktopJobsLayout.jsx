@@ -41,7 +41,7 @@ export default function DesktopJobsLayout({
   return (
     <>
       <div className="desktopHeaderV2">
-        <div className="desktopHeaderTopRow desktopHeaderTopRowV1494">
+        <div className={`desktopHeaderTopRow desktopHeaderTopRowV1494${isAdmin ? " desktopHeaderTopRowV1503" : ""}`}>
           <div className="desktopStatusInlineWrap">
             <div className="desktopStatusInlineInner">
               {statuses.map((status) => {

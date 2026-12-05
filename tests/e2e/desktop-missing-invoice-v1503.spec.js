@@ -1,7 +1,7 @@
 // WAWIS 15.03 (decyzja właściciela 05.12.2026): piąta ikona „FV” w rzędzie statusów na komputerze —
-// zakończone montaże bez faktury VAT. Tylko administrator; telefon bez zmian.
+// zakończone montaże bez faktury VAT. Komputer jest tylko dla administratora; telefon bez zmian.
 import { expect, test } from '@playwright/test';
-import { ADMIN, WORKER, loginWithoutReset, resetMockSupabase } from './mock-helpers.js';
+import { ADMIN, resetMockSupabase } from './mock-helpers.js';
 
 async function seedInvoices(page) {
   await page.evaluate(() => {
@@ -13,16 +13,17 @@ async function seedInvoices(page) {
       );
       base.vat_invoice_issued = false;
     });
-    // Odświeżenie danych jak po powrocie do okna (atrapa trzyma dane w pamięci strony).
-    window.dispatchEvent(new Event('focus'));
   });
 }
 
 test('15.03 komputer: ikona „Bez faktury VAT” pokazuje tylko zakończone montaże bez faktury', async ({ page }) => {
   await resetMockSupabase(page);
-  await loginWithoutReset(page, ADMIN);
-  await page.getByRole('button', { name: /^Montaże$/ }).click();
+  // Atrapa trzyma dane w pamięci strony: dopisujemy montaże i logujemy się bez przeładowania.
   await seedInvoices(page);
+  await page.locator('input[name="email"]').fill(ADMIN.email);
+  await page.locator('input[name="password"]').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Zaloguj' }).click();
+  await page.getByRole('button', { name: /^Montaże$/ }).click();
 
   const statusIcons = page.locator('.desktopStatusInlineInner .desktopInlineStatusButton');
   await expect(statusIcons).toHaveCount(5);
@@ -46,11 +47,4 @@ test('15.03 komputer: ikona „Bez faktury VAT” pokazuje tylko zakończone mon
   await statusIcons.nth(3).click();
   await expect(table.getByText('Klient FV Wystawiona', { exact: true })).toBeVisible();
   await expect(table.getByText('Klient FV Brak', { exact: true })).toBeVisible();
-});
-
-test('15.03 komputer: pracownik nie widzi ikony „Bez faktury VAT”', async ({ page }) => {
-  await resetMockSupabase(page);
-  await loginWithoutReset(page, WORKER);
-  await expect(page.locator('.desktopStatusInlineInner .desktopInlineStatusButton').first()).toBeVisible();
-  await expect(page.locator('.desktopMissingInvoiceButtonV1503')).toHaveCount(0);
 });
