@@ -44,8 +44,10 @@ test('15.04 komputer: Zakończone — kolumna FV: Fakturownia, Ręcznie, Brak; t
   const fits = await table.evaluate((el) => [...el.querySelectorAll('[data-invoice-status], td[data-column="status"] .jobTypeTag')].map((tag) => {
     const cell = tag.closest('td').getBoundingClientRect();
     const box = tag.getBoundingClientRect();
-    return { text: tag.textContent, font: getComputedStyle(tag).fontSize, inside: box.left >= cell.left - 0.5 && box.right <= cell.right + 0.5, oneLine: box.height < 30, clipped: tag.scrollWidth > tag.clientWidth + 0.5 };
+    return { text: tag.textContent, tagW: Math.round(box.width), cellW: Math.round(cell.width), font: getComputedStyle(tag).fontSize, inside: box.left >= cell.left - 0.5 && box.right <= cell.right + 0.5, oneLine: box.height < 30, clipped: tag.scrollWidth > tag.clientWidth + 0.5 };
   }));
+  const headerWidths = await table.evaluate((el) => Object.fromEntries([...el.querySelectorAll('thead th')].map((th) => [th.dataset.column, Math.round(th.getBoundingClientRect().width)])));
+  console.log(`WAWIS-1504 ${JSON.stringify({ widthBefore, headerWidths, fits })}`);
   for (const item of fits) {
     expect(item.font, `rozmiar liter „${item.text}”`).toBe('12px');
     expect(item.inside, `„${item.text}” mieści się w komórce`).toBe(true);
