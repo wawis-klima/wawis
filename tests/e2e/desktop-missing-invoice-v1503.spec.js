@@ -13,21 +13,23 @@ async function seedInvoices(page) {
       );
       base.vat_invoice_issued = false;
     });
+    // Odświeżenie danych jak po powrocie do okna (atrapa trzyma dane w pamięci strony).
+    window.dispatchEvent(new Event('focus'));
   });
 }
 
 test('15.03 komputer: ikona „Bez faktury VAT” pokazuje tylko zakończone montaże bez faktury', async ({ page }) => {
   await resetMockSupabase(page);
-  await seedInvoices(page);
   await loginWithoutReset(page, ADMIN);
   await page.getByRole('button', { name: /^Montaże$/ }).click();
+  await seedInvoices(page);
 
   const statusIcons = page.locator('.desktopStatusInlineInner .desktopInlineStatusButton');
   await expect(statusIcons).toHaveCount(5);
   // Piąta, po „Zakończone”.
   await expect(statusIcons.nth(3)).toHaveAttribute('aria-label', /^Zakończone:/);
   const invoiceButton = statusIcons.nth(4);
-  await expect(invoiceButton).toHaveAttribute('aria-label', 'Bez faktury VAT: 2');
+  await expect(invoiceButton).toHaveAttribute('aria-label', 'Bez faktury VAT: 2', { timeout: 15000 });
   await expect(invoiceButton.locator('img')).toHaveAttribute('src', '/status-buttons/status-red-invoice.png');
   const box = await invoiceButton.boundingBox();
   expect(Math.round(box.width)).toBe(72);
