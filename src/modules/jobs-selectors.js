@@ -9,6 +9,13 @@ export function formatDate(dateStr) {
   return `${day}.${month}.${year}`;
 }
 
+// 15.03 (decyzja właściciela 05.12.2026): piąta ikona na komputerze — zakończone montaże bez faktury VAT.
+export const MISSING_VAT_INVOICE_FILTER = 'Bez faktury';
+
+export function isJobMissingVatInvoice(job, normalizeStatus = (value) => value) {
+  return normalizeStatus(job?.status) === 'Zakończone' && !job?.vat_invoice_issued;
+}
+
 function getJobSortDate(job) {
   const dateValue = String(job?.status || '') === 'Zakończone'
     ? job?.completed_at
@@ -48,7 +55,11 @@ export function getVisibleJobs({
     const matchesQuery = hay.includes(normalizedQuery);
     const isAssignedToCurrentUser = getAssignedUserIdsFromJob(job).includes(String(profile.id));
     const shouldIgnoreStatusFilter = !isAdmin && showAssignedJobsOnly;
-    const matchesStatus = hasActiveQuery || shouldIgnoreStatusFilter ? true : normalizeStatus(job.status) === desktopStatusFilter;
+    const matchesStatus = hasActiveQuery || shouldIgnoreStatusFilter
+      ? true
+      : desktopStatusFilter === MISSING_VAT_INVOICE_FILTER
+        ? isJobMissingVatInvoice(job, normalizeStatus)
+        : normalizeStatus(job.status) === desktopStatusFilter;
     const matchesAssignedFilter = isAdmin || !showAssignedJobsOnly ? true : isAssignedToCurrentUser;
     return matchesQuery && matchesStatus && matchesAssignedFilter;
   });

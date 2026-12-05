@@ -27,4 +27,6 @@ export {
   getNextSortValue,
   getSortLabel,
   getVisibleJobs,
+  isJobMissingVatInvoice,
+  MISSING_VAT_INVOICE_FILTER,
 } from './jobs-selectors.js';
