@@ -4,7 +4,7 @@ import { IconFilter, IconPlus } from "../ui";
 import DesktopJobsTableHeader, { DesktopJobsTableColGroup } from "../DesktopJobsTableHeader.jsx";
 import DesktopJobsTableRow from "../DesktopJobsTableRow.jsx";
 import JobsPagination from "./JobsPagination.jsx";
-import { DESKTOP_JOBS_TABLE_LAYOUT_VARS } from "../desktop-jobs-table.columns.jsx";
+import { DESKTOP_JOBS_TABLE_INVOICE_VIEW_WIDTHS, DESKTOP_JOBS_TABLE_LAYOUT_VARS, isInvoiceStatusView } from "../desktop-jobs-table.columns.jsx";
 import { isJobMissingVatInvoice, MISSING_VAT_INVOICE_FILTER } from "../../modules/jobs-selectors.js";
 // 14.94: większe ikony statusów i filtr w jednym wierszu z nimi.
 import "./desktop-jobs-header-v1494.css";
@@ -37,6 +37,14 @@ export default function DesktopJobsLayout({
   // z wersją i „+” (JobsPanel) — wtedy nie powtarzamy ich w wierszu ikon.
   const actionsInPageHeader = Boolean(isAdmin);
   const jobsPageRows = pagedVisibleJobs || visibleJobs;
+  // 15.04: w „Zakończone” i „FV” szersza kolumna FV z napisem stanu faktury (suma szerokości bez zmian).
+  const invoiceView = isInvoiceStatusView(desktopStatusFilter);
+  const tableLayoutVars = invoiceView
+    ? {
+      ...DESKTOP_JOBS_TABLE_LAYOUT_VARS,
+      ...Object.fromEntries(Object.entries(DESKTOP_JOBS_TABLE_INVOICE_VIEW_WIDTHS).map(([key, px]) => [`--desktop-jobs-col-${key}-width`, `${px}px`])),
+    }
+    : DESKTOP_JOBS_TABLE_LAYOUT_VARS;
 
   return (
     <>
@@ -112,7 +120,7 @@ export default function DesktopJobsLayout({
       </div>
 
       <div className="tableWrap">
-        <table className="jobTable desktopJobsTable" style={DESKTOP_JOBS_TABLE_LAYOUT_VARS}>
+        <table className={`jobTable desktopJobsTable${invoiceView ? " desktopJobsTableInvoiceViewV1504" : ""}`} style={tableLayoutVars}>
           <DesktopJobsTableColGroup />
           <DesktopJobsTableHeader toggleSort={toggleSort} getSortLabel={getSortLabel} desktopStatusFilter={desktopStatusFilter} />
           <tbody>
@@ -124,6 +132,7 @@ export default function DesktopJobsLayout({
                 onSelect={setSelectedJob}
                 profiles={profiles}
                 formatDate={formatDate}
+                desktopStatusFilter={desktopStatusFilter}
               />
             ))}
           </tbody>

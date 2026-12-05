@@ -1,3 +1,7 @@
+## 15.04
+- **Komputer: w „Zakończone” i „FV” kolumna FV pokazuje stan faktury VAT napisem.** „FV” (zielone, faktura potwierdzona w Fakturowni; pełna nazwa i numer w podpowiedzi), „Ręcznie” (niebieskie, oznaczona ręcznie jako wystawiona), „Brak” (czerwone). Kolumna Status zostaje. Kolumna FV jest szersza kosztem Klienta i wolnego miejsca przy inicjałach monterów; Status bez zmian — tabela się nie poszerza, rozmiar liter bez zmian. W pozostałych statusach bez zmian. Telefon i baza bez zmian (decyzja właściciela 05.12.2026).
+- Test: `tests/e2e/desktop-invoice-status-column-v1504.spec.js`.
+
 ## 15.03
 - **Komputer: nowa ikona „FV” — zakończone montaże bez faktury VAT.** Piąta ikona po „Zakończone”, czerwona, z licznikiem. Kliknięcie pokazuje tylko zakończone montaże z czerwoną kropką w kolumnie FV; po wystawieniu faktury montaż sam znika z listy. Tylko administrator; telefon bez zmian, baza bez zmian (decyzja właściciela 05.12.2026).
 - Test: `tests/e2e/desktop-missing-invoice-v1503.spec.js`.

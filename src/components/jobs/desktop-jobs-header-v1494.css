@@ -100,3 +100,18 @@
     min-width: 130px;
   }
 }
+
+
+/* 15.04: stan faktury VAT w kolumnie FV (Zakończone i FV). Rozmiar liter jak w pozostałych etykietach (12 px);
+   węższe boczne marginesy etykiety, żeby „Fakturownia” zmieściła się bez poszerzania tabeli. „Brak” na czerwono. */
+.desktopJobsTableInvoiceViewV1504 .jobTypeTag.desktopInvoiceStatusTagV1504 {
+  margin-top: 0;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+
+.jobTypeTag.jobTypeInvoiceMissing {
+  background: var(--wr-bg-red-100);
+  border-color: var(--wr-line-red-300);
+  color: var(--wr-text-red-700);
+}

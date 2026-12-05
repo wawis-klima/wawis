@@ -8,11 +8,13 @@ export default function DesktopJobsTableRow({
   onSelect,
   profiles,
   formatDate,
+  desktopStatusFilter,
 }) {
   const renderContext = {
     job,
     profiles,
     formatDate,
+    desktopStatusFilter,
   };
 
   return (
