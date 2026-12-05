@@ -100,3 +100,11 @@
     min-width: 130px;
   }
 }
+
+
+/* 15.04: stan faktury VAT w kolumnie Status (Zakończone i FV) — „Brak” na czerwono. */
+.jobTypeTag.jobTypeInvoiceMissing {
+  background: var(--wr-bg-red-100);
+  border-color: var(--wr-line-red-300);
+  color: var(--wr-text-red-700);
+}

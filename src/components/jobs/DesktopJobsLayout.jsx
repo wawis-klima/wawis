@@ -124,6 +124,7 @@ export default function DesktopJobsLayout({
                 onSelect={setSelectedJob}
                 profiles={profiles}
                 formatDate={formatDate}
+                desktopStatusFilter={desktopStatusFilter}
               />
             ))}
           </tbody>

@@ -1,5 +1,5 @@
 ## Aktualna wersja
-- 15.03
+- 15.04
 
 WAWIS 13.62: pilna naprawa zapisu zdjęć i tabliczek na iPhonach z lokalną bazą zdjęć v4 (pozostałość po wycofanych 13.42–13.48). Aplikacja otwiera bazę v3, v4 i przyszłe bez obniżania wersji, pokazuje „Zapisano na telefonie” tylko po rzeczywistym zapisie, nie zawiesza się przy zablokowanej bazie wstrzymuje stare zdjęcia z 22.10 do decyzji użytkownika („Wyślij stare zdjęcia” / „Usuń stare zdjęcia”) i oferuje akcję „Napraw kolejkę zdjęć” (wyłącznie po potwierdzeniu; usuwa tylko niewysłane zdjęcia z telefonu). Bez zmian backendu i transportu uploadu.
 
@@ -1068,6 +1068,7 @@ Aplikacja do katalogowania montaży klimatyzatorów dla firmy Wawis Klimatyzacja
 8. Globalne wyszukiwanie desktopowe znajduje klienta również po dodatkowym adresie, nazwie lokalizacji i notatce.
 
 ## Ostatnia poprawka
+- wersja `15.04` — Komputer: w „Zakończone” i „FV” kolumna Status pokazuje stan faktury VAT — Fakturownia / Ręcznie / Brak (decyzja właściciela 05.12.2026).
 - wersja `15.03` — Komputer: piąta ikona „FV” (czerwona) w rzędzie statusów Montaży — zakończone montaże bez faktury VAT, z licznikiem. Tylko administrator, telefon bez zmian (decyzja właściciela 05.12.2026).
 - wersja `15.02` — komputer: faktura potwierdzona nie pokazuje się już jako „niewystawiona” po powrocie z Fakturowni.
 - wersja `15.01` — telefon: menu niżej (poza przyciemnieniem pod paskiem stanu), kolor paska = tło w trybie ciemnym.

@@ -1,5 +1,9 @@
 # WAWIS — Regression Ledger
 
+## 15.04 — stan faktury VAT w kolumnie Status (komputer)
+- `renderStatusCell` dostaje `desktopStatusFilter`; w „Zakończone” i „Bez faktury” pokazuje `getVatInvoiceStatus(job)` zamiast typu montażu, nagłówek „Faktura VAT”.
+- Pozostałe widoki i telefon (`mobile791`) bez zmian. Ochrona: `desktop-invoice-status-column-v1504.spec.js`.
+
 ## 15.03 — ikona „FV” (bez faktury VAT) na komputerze
 - Nowy filtr `Bez faktury` w `getVisibleJobs` (`jobs-selectors.js`): zakończone i `vat_invoice_issued = false`. Pozostałe statusy bez zmian.
 - Ikona tylko u administratora w `DesktopJobsLayout`; telefon (`mobile791`) nie używa tego filtra.

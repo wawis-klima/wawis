@@ -24,7 +24,32 @@ function renderClientCell({ job }) {
   );
 }
 
-function renderStatusCell({ job }) {
+// 15.04 (decyzja właściciela 05.12.2026): w „Zakończone” i „FV” kolumna Status pokazuje stan faktury VAT:
+// Fakturownia (potwierdzona w Fakturowni), Ręcznie (oznaczona jako wystawiona bez Fakturowni), Brak.
+export function getVatInvoiceStatus(job) {
+  if (!job?.vat_invoice_issued) return { key: "missing", label: "Brak", className: "jobTypeInvoiceMissing" };
+  if (job?.vat_invoice_fakturownia_confirmed) return { key: "fakturownia", label: "Fakturownia", className: "jobTypeArchive" };
+  return { key: "manual", label: "Ręcznie", className: "jobTypeNew" };
+}
+
+export function isInvoiceStatusView(desktopStatusFilter) {
+  return desktopStatusFilter === "Zakończone" || desktopStatusFilter === "Bez faktury";
+}
+
+function renderStatusCell({ job, desktopStatusFilter }) {
+  if (isInvoiceStatusView(desktopStatusFilter)) {
+    const invoice = getVatInvoiceStatus(job);
+    const title = invoice.key === "fakturownia"
+      ? `Faktura VAT potwierdzona w Fakturowni${job?.vat_invoice_fakturownia_invoice_number ? ` (${job.vat_invoice_fakturownia_invoice_number})` : ""}`
+      : invoice.key === "manual" ? "Faktura VAT oznaczona ręcznie jako wystawiona" : "Faktura VAT niewystawiona";
+    return (
+      <div className="desktopCellContent desktopStatusCellContent">
+        <div className="desktopStatusCell">
+          <div className={`jobTypeTag desktopJobTypeTag desktopInvoiceStatusTagV1504 ${invoice.className}`} data-invoice-status={invoice.key} title={title}>{invoice.label}</div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="desktopCellContent desktopStatusCellContent">
       <div className="desktopStatusCell">
@@ -148,6 +173,7 @@ export const DESKTOP_JOBS_TABLE_COLUMNS = [
   {
     key: "status",
     label: "Status",
+    invoiceLabel: "Faktura VAT",
     sortable: false,
     sortKey: null,
     width: "128px",

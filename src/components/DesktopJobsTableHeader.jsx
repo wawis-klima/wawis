@@ -22,9 +22,12 @@ export default function DesktopJobsTableHeader({ toggleSort, getSortLabel, deskt
     <thead>
       <tr>
         {DESKTOP_JOBS_TABLE_COLUMNS.map((column) => {
-          const label = column.key === "date" && (desktopStatusFilter === "Zakończone" || desktopStatusFilter === "Bez faktury")
+          const invoiceView = desktopStatusFilter === "Zakończone" || desktopStatusFilter === "Bez faktury";
+          const label = invoiceView && column.key === "date"
             ? (column.completedLabel || column.label)
-            : column.label;
+            : invoiceView && column.invoiceLabel
+              ? column.invoiceLabel
+              : column.label;
 
           return (
             <th key={column.key} className={column.headerClassName} data-column={column.key}>
