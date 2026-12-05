@@ -5,6 +5,7 @@ import DesktopJobsTableHeader, { DesktopJobsTableColGroup } from "../DesktopJobs
 import DesktopJobsTableRow from "../DesktopJobsTableRow.jsx";
 import JobsPagination from "./JobsPagination.jsx";
 import { DESKTOP_JOBS_TABLE_LAYOUT_VARS } from "../desktop-jobs-table.columns.jsx";
+import { isJobMissingVatInvoice, MISSING_VAT_INVOICE_FILTER } from "../../modules/jobs-selectors.js";
 // 14.94: większe ikony statusów i filtr w jednym wierszu z nimi.
 import "./desktop-jobs-header-v1494.css";
 
@@ -40,7 +41,7 @@ export default function DesktopJobsLayout({
   return (
     <>
       <div className="desktopHeaderV2">
-        <div className="desktopHeaderTopRow desktopHeaderTopRowV1494">
+        <div className={`desktopHeaderTopRow desktopHeaderTopRowV1494${isAdmin ? " desktopHeaderTopRowV1503" : ""}`}>
           <div className="desktopStatusInlineWrap">
             <div className="desktopStatusInlineInner">
               {statuses.map((status) => {
@@ -64,6 +65,28 @@ export default function DesktopJobsLayout({
                   </button>
                 );
               })}
+              {/* 15.03 (decyzja właściciela 05.12.2026): piąta ikona „FV” — zakończone montaże bez faktury VAT. */}
+              {isAdmin && statusButtonConfig[MISSING_VAT_INVOICE_FILTER] ? (() => {
+                const missingCount = jobs.filter((job) => isJobMissingVatInvoice(job, normalizeStatusFn)).length;
+                const config = statusButtonConfig[MISSING_VAT_INVOICE_FILTER];
+                return (
+                  <button
+                    key={MISSING_VAT_INVOICE_FILTER}
+                    type="button"
+                    className={`statusActionButton desktopInlineStatusButton desktopMissingInvoiceButtonV1503 ${config.buttonClass} ${desktopStatusFilter === MISSING_VAT_INVOICE_FILTER ? "activeStatusActionButton" : ""}`}
+                    onClick={() => setDesktopStatusFilter(MISSING_VAT_INVOICE_FILTER)}
+                    aria-label={`Bez faktury VAT: ${missingCount}`}
+                    title="Zakończone bez faktury VAT"
+                  >
+                    <span className="statusActionShape">
+                      <img className="statusActionImage" src={config.imageSrc} alt="" aria-hidden="true" />
+                      <span className="statusActionBadge statusActionBadgeBezfaktury" aria-hidden="true">
+                        {missingCount}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })() : null}
             </div>
           </div>
 

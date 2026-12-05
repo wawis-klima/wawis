@@ -1,3 +1,7 @@
+## 15.03
+- **Komputer: nowa ikona „FV” — zakończone montaże bez faktury VAT.** Piąta ikona po „Zakończone”, czerwona, z licznikiem. Kliknięcie pokazuje tylko zakończone montaże z czerwoną kropką w kolumnie FV; po wystawieniu faktury montaż sam znika z listy. Tylko administrator; telefon bez zmian, baza bez zmian (decyzja właściciela 05.12.2026).
+- Test: `tests/e2e/desktop-missing-invoice-v1503.spec.js`.
+
 ## 15.02
 - **Komputer: po powrocie z Fakturowni potwierdzona faktura nie wraca już na ekranie do „Faktura VAT niewystawiona”.** Zgłoszenie właściciela z 25.11.2026, faktura 33/11/2026.
   - Przyczyna: po powrocie do karty aplikacja jednocześnie odświeżała listę montaży i potwierdzała fakturę. Odpowiedź listy, wysłana sekundę przed potwierdzeniem, przyszła po nim i nadpisała ekran starym stanem. Druga kontrola dostała z serwera „Faktura została już potwierdzona.” i pokazała to jak błąd. **W bazie przez cały czas było dobrze.**

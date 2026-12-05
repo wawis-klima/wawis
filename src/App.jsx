@@ -41,6 +41,7 @@ const statusBlueImg = "/status-buttons/status-blue.png";
 const statusAmberImg = "/status-buttons/status-amber.png";
 const statusSlateImg = "/status-buttons/status-slate.png";
 const statusGreenImg = "/status-buttons/status-green.png";
+const statusRedInvoiceImg = "/status-buttons/status-red-invoice.png";
 
 const SmsPanel = lazy(() => import("./components/sms/SmsPanel.jsx"));
 const ContractorsPanel = lazy(() => import("./components/contractors/ContractorsPanel.jsx"));
@@ -176,12 +177,15 @@ export default function App() {
     "W trakcie": "W trakcie",
     "Niezrealizowane": "Niezrealizowane",
     "Zakończone": "Zakończone",
+    // 15.03: zakończone montaże bez faktury VAT (piąta ikona, tylko administrator na komputerze).
+    "Bez faktury": "Bez faktury VAT",
   };
   const statusButtonConfig = {
     "Nowe": { buttonClass: "statusButtonBlue", imageSrc: statusBlueImg },
     "W trakcie": { buttonClass: "statusButtonAmber", imageSrc: statusAmberImg },
     "Niezrealizowane": { buttonClass: "statusButtonSlate", imageSrc: statusSlateImg },
     "Zakończone": { buttonClass: "statusButtonGreen", imageSrc: statusGreenImg },
+    "Bez faktury": { buttonClass: "statusButtonRedInvoice", imageSrc: statusRedInvoiceImg },
   };
 
   const {

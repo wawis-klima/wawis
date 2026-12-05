@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.03 — ikona „FV” (bez faktury VAT) na komputerze
+- Nowy filtr `Bez faktury` w `getVisibleJobs` (`jobs-selectors.js`): zakończone i `vat_invoice_issued = false`. Pozostałe statusy bez zmian.
+- Ikona tylko u administratora w `DesktopJobsLayout`; telefon (`mobile791`) nie używa tego filtra.
+- Ochrona: `desktop-missing-invoice-v1503.spec.js` (5 ikon, 72 px, licznik, zawartość listy, „Zakończone” bez zmian, pracownik bez ikony).
+
 ## INVOICE-1502 — komputer: stary stan faktury po powrocie z Fakturowni (25.11.2026)
 
 | ID | Stan przed CI | Dowód i zabezpieczenia |

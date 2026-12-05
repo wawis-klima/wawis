@@ -16,9 +16,10 @@ test('14.94/14.95 komputer: Montaże — bez górnego wyszukiwania, większe iko
   await expect(page.getByPlaceholder(/Szukaj klienta, telefonu, adresu/)).toHaveCount(0);
 
   const icons = row.locator('.desktopInlineStatusButton');
-  await expect(icons).toHaveCount(4);
+  // 15.03 (decyzja właściciela 05.12.2026): administrator ma piątą ikonę „FV” (bez faktury VAT).
+  await expect(icons).toHaveCount(5);
   // 14.95: ikony 72 px (było 56; 88 px w 14.94 było za duże).
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < 5; i += 1) {
     const box = await icons.nth(i).boundingBox();
     expect(Math.round(box.width), 'ikona statusu 72 px').toBe(72);
   }

@@ -78,3 +78,25 @@
     margin-left: auto !important;
   }
 }
+
+
+/* 15.03: piąta ikona „FV” u administratora — ikony nadal 72 px, a filtr zostaje w tym samym wierszu
+   (mniejsze odstępy między ikonami i węższe minimum filtra). Rozmiar liter bez zmian. */
+@media (min-width: 701px) {
+  .desktopHeaderV2 .desktopHeaderTopRow.desktopHeaderTopRowV1503 {
+    gap: 10px !important;
+  }
+
+  .desktopHeaderTopRowV1503 .desktopStatusInlineWrap {
+    padding: 4px 4px !important;
+  }
+
+  .desktopHeaderTopRowV1503 .desktopStatusInlineInner {
+    gap: 6px !important;
+  }
+
+  .desktopHeaderTopRowV1503 .desktopFilterBoxV1494 {
+    flex: 1 1 130px;
+    min-width: 130px;
+  }
+}
