@@ -1,9 +1,9 @@
 // WAWIS 15.04 (decyzja właściciela 05.12.2026): w „Zakończone” i „FV” kolumna FV pokazuje stan faktury VAT —
-// Fakturownia / Ręcznie / Brak. Kolumna Status zostaje. Bez zmniejszania liter i bez poszerzania tabeli. Tylko komputer.
+// FV (Fakturownia) / Ręcznie / Brak. Kolumna Status zostaje. Bez zmniejszania liter i bez poszerzania tabeli. Tylko komputer.
 import { expect, test } from '@playwright/test';
 import { ADMIN, resetMockSupabase } from './mock-helpers.js';
 
-test('15.04 komputer: Zakończone — kolumna FV: Fakturownia, Ręcznie, Brak; tabela tej samej szerokości', async ({ page }) => {
+test('15.04 komputer: Zakończone — kolumna FV: FV, Ręcznie, Brak; tabela tej samej szerokości', async ({ page }) => {
   await resetMockSupabase(page);
   // Atrapa trzyma dane w pamięci strony: dopisujemy montaże i logujemy się bez przeładowania.
   await page.evaluate(() => {
@@ -35,13 +35,15 @@ test('15.04 komputer: Zakończone — kolumna FV: Fakturownia, Ręcznie, Brak; t
   await expect(statusOf('Klient Testowy C Zakończony')).toHaveText('Brak');
   await expect(statusOf('Klient Testowy C Zakończony')).toHaveAttribute('data-invoice-status', 'missing');
   await expect(statusOf('Klient FV Ręcznie')).toHaveText('Ręcznie');
-  await expect(statusOf('Klient FV Fakturownia')).toHaveText('Fakturownia');
+  await expect(statusOf('Klient FV Fakturownia')).toHaveText('FV');
   await expect(statusOf('Klient FV Fakturownia')).toHaveAttribute('title', /7\/12\/2026/);
   await expect(table.locator('tr', { hasText: 'Klient FV Fakturownia' }).locator('td[data-column="status"]')).toContainText('Zakończone');
+  // Status bez zmian szerokości.
+  expect(await table.locator('th[data-column="status"]').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(128);
 
   // Mieści się: tabela nie szersza niż w innych statusach, litery 12 px, napisy nieucięte i w jednej linii.
   expect(await table.evaluate((el) => el.scrollWidth), 'tabela się nie poszerza').toBeLessThanOrEqual(widthBefore);
-  const fits = await table.evaluate((el) => [...el.querySelectorAll('[data-invoice-status], td[data-column="status"] .jobTypeTag')].map((tag) => {
+  const fits = await table.evaluate((el) => [...el.querySelectorAll('[data-invoice-status]')].map((tag) => {
     const cell = tag.closest('td').getBoundingClientRect();
     const box = tag.getBoundingClientRect();
     return { text: tag.textContent, tagW: Math.round(box.width), cellW: Math.round(cell.width), font: getComputedStyle(tag).fontSize, inside: box.left >= cell.left - 0.5 && box.right <= cell.right + 0.5, oneLine: box.height < 30, clipped: tag.scrollWidth > tag.clientWidth + 0.5 };

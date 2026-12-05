@@ -1068,7 +1068,7 @@ Aplikacja do katalogowania montaży klimatyzatorów dla firmy Wawis Klimatyzacja
 8. Globalne wyszukiwanie desktopowe znajduje klienta również po dodatkowym adresie, nazwie lokalizacji i notatce.
 
 ## Ostatnia poprawka
-- wersja `15.04` — Komputer: w „Zakończone” i „FV” kolumna FV pokazuje stan faktury VAT napisem — Fakturownia / Ręcznie / Brak (decyzja właściciela 05.12.2026).
+- wersja `15.04` — Komputer: w „Zakończone” i „FV” kolumna FV pokazuje stan faktury VAT napisem — FV / Ręcznie / Brak (decyzja właściciela 05.12.2026).
 - wersja `15.03` — Komputer: piąta ikona „FV” (czerwona) w rzędzie statusów Montaży — zakończone montaże bez faktury VAT, z licznikiem. Tylko administrator, telefon bez zmian (decyzja właściciela 05.12.2026).
 - wersja `15.02` — komputer: faktura potwierdzona nie pokazuje się już jako „niewystawiona” po powrocie z Fakturowni.
 - wersja `15.01` — telefon: menu niżej (poza przyciemnieniem pod paskiem stanu), kolor paska = tło w trybie ciemnym.

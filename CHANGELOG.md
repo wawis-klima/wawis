@@ -1,5 +1,5 @@
 ## 15.04
-- **Komputer: w „Zakończone” i „FV” kolumna FV pokazuje stan faktury VAT napisem.** „Fakturownia” (zielone, faktura potwierdzona w Fakturowni, numer w podpowiedzi), „Ręcznie” (niebieskie, oznaczona ręcznie jako wystawiona), „Brak” (czerwone). Kolumna Status zostaje. Kolumna FV jest szersza kosztem Klienta, Statusu i wolnego miejsca przy inicjałach monterów — tabela się nie poszerza, rozmiar liter bez zmian. W pozostałych statusach bez zmian. Telefon i baza bez zmian (decyzja właściciela 05.12.2026).
+- **Komputer: w „Zakończone” i „FV” kolumna FV pokazuje stan faktury VAT napisem.** „FV” (zielone, faktura potwierdzona w Fakturowni; pełna nazwa i numer w podpowiedzi), „Ręcznie” (niebieskie, oznaczona ręcznie jako wystawiona), „Brak” (czerwone). Kolumna Status zostaje. Kolumna FV jest szersza kosztem Klienta i wolnego miejsca przy inicjałach monterów; Status bez zmian — tabela się nie poszerza, rozmiar liter bez zmian. W pozostałych statusach bez zmian. Telefon i baza bez zmian (decyzja właściciela 05.12.2026).
 - Test: `tests/e2e/desktop-invoice-status-column-v1504.spec.js`.
 
 ## 15.03

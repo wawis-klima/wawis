@@ -25,11 +25,11 @@ function renderClientCell({ job }) {
 }
 
 // 15.04 (decyzja właściciela 05.12.2026): w „Zakończone” i „FV” kolumna FV pokazuje stan faktury VAT napisem:
-// Fakturownia (potwierdzona w Fakturowni), Ręcznie (oznaczona jako wystawiona bez Fakturowni), Brak.
-// Kolumna Status zostaje. Szerokość FV bierzemy z Klienta i Statusu, więc tabela się nie poszerza.
+// FV (potwierdzona w Fakturowni; napis skrócony decyzją właściciela, pełna nazwa i numer w podpowiedzi),
+// Ręcznie (oznaczona jako wystawiona bez Fakturowni), Brak. Kolumna Status zostaje bez zmian.
 export function getVatInvoiceStatus(job) {
   if (!job?.vat_invoice_issued) return { key: "missing", label: "Brak", className: "jobTypeInvoiceMissing" };
-  if (job?.vat_invoice_fakturownia_confirmed) return { key: "fakturownia", label: "Fakturownia", className: "jobTypeArchive" };
+  if (job?.vat_invoice_fakturownia_confirmed) return { key: "fakturownia", label: "FV", className: "jobTypeArchive" };
   return { key: "manual", label: "Ręcznie", className: "jobTypeNew" };
 }
 
@@ -288,9 +288,9 @@ export const DESKTOP_JOBS_TABLE_COLUMNS = [
   },
 ];
 
-// 15.04: w widokach faktur kolumna FV jest szersza o 46 px (Klient −22 do swojego minimum, Status −16, Monter −8
-// z wolnego miejsca obok inicjałów) — suma szerokości bez zmian, tabela się nie poszerza.
-export const DESKTOP_JOBS_TABLE_INVOICE_VIEW_WIDTHS = Object.freeze({ client: 176, status: 112, installer: 124, vat_invoice: 100 });
+// 15.04: w widokach faktur kolumna FV jest szersza o 30 px (Klient −22 do swojego minimum, Monter −8 z wolnego
+// miejsca obok inicjałów) — suma szerokości bez zmian, tabela się nie poszerza; Status bez zmian.
+export const DESKTOP_JOBS_TABLE_INVOICE_VIEW_WIDTHS = Object.freeze({ client: 176, installer: 124, vat_invoice: 84 });
 
 export const DESKTOP_JOBS_TABLE_LAYOUT_VARS = DESKTOP_JOBS_TABLE_COLUMNS.reduce((vars, column) => {
   vars[`--desktop-jobs-col-${column.key}-width`] = column.width || "auto";
