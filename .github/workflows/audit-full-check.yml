@@ -1,0 +1,61 @@
+name: WAWIS audit full check
+
+# Izolowany workflow audytowy: tylko gałęzie audit/**, bez sekretów, tylko odczyt repozytorium, bez wdrożenia.
+on:
+  push:
+    branches: ['audit/**']
+
+permissions:
+  contents: read
+
+jobs:
+  full-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --include=optional --registry=https://registry.npmjs.org/
+
+      - name: Production build
+        run: npm run build
+
+      - name: Mobile CSS in build
+        run: node scripts/verify-dist-mobile-styles.cjs
+
+      - name: Missing React import in JSX files (informacyjnie)
+        continue-on-error: true
+        run: |
+          missing=0
+          for f in $(git ls-files 'src/**/*.jsx'); do
+            if grep -qE '<[A-Za-z]' "$f" && ! grep -qE "^import React|^import \* as React" "$f"; then
+              echo "BRAK import React: $f"; missing=$((missing+1))
+            fi
+          done
+          echo "Plików bez import React: $missing"
+          test "$missing" -eq 0
+
+      - name: Full regression groups (wszystkie grupy)
+        run: node scripts/run-test-group.cjs core jobs photos protocol roles push fuel nameplates sms desktop mobile infra
+        env:
+          WAWIS_EVIDENCE_PATH: audit-evidence.json
+
+      - name: Install Playwright Chromium
+        timeout-minutes: 6
+        run: npx playwright install chromium --only-shell
+
+      - name: Playwright E2E — telefon
+        if: always()
+        run: node scripts/run-playwright-mobile.cjs
+
+      - name: Playwright E2E — komputer
+        if: always()
+        run: node scripts/run-playwright-desktop.cjs e2e
