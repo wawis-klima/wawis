@@ -1,9 +1,9 @@
-// WAWIS 15.04 (decyzja właściciela 05.12.2026): w „Zakończone” i „FV” kolumna Status pokazuje stan faktury VAT —
-// Fakturownia / Ręcznie / Brak. Pozostałe statusy bez zmian. Tylko komputer.
+// WAWIS 15.04 (decyzja właściciela 05.12.2026): w „Zakończone” i „FV” kolumna FV pokazuje stan faktury VAT —
+// Fakturownia / Ręcznie / Brak. Kolumna Status zostaje. Bez zmniejszania liter i bez poszerzania tabeli. Tylko komputer.
 import { expect, test } from '@playwright/test';
 import { ADMIN, resetMockSupabase } from './mock-helpers.js';
 
-test('15.04 komputer: Zakończone — kolumna „Faktura VAT”: Fakturownia, Ręcznie, Brak', async ({ page }) => {
+test('15.04 komputer: Zakończone — kolumna FV: Fakturownia, Ręcznie, Brak; tabela tej samej szerokości', async ({ page }) => {
   await resetMockSupabase(page);
   // Atrapa trzyma dane w pamięci strony: dopisujemy montaże i logujemy się bez przeładowania.
   await page.evaluate(() => {
@@ -22,22 +22,39 @@ test('15.04 komputer: Zakończone — kolumna „Faktura VAT”: Fakturownia, R�
   await page.getByRole('button', { name: /^Montaże$/ }).click();
 
   const table = page.getByRole('table');
-  // Inne statusy: kolumna Status bez zmian.
+  // Inne statusy: bez napisów w kolumnie FV.
   await expect(table.locator('th[data-column="status"]')).toHaveText(/^Status$/i);
   await expect(table.locator('[data-invoice-status]')).toHaveCount(0);
+  const widthBefore = await table.evaluate((el) => el.scrollWidth);
 
   await page.getByRole('button', { name: /^Zakończone:/ }).click();
-  await expect(table.locator('th[data-column="status"]')).toHaveText(/^Faktura VAT$/i);
-  const statusOf = (client) => table.locator('tr', { hasText: client }).locator('[data-invoice-status]');
+  // Kolumna Status zostaje (z „Zakończone”), stan faktury jest w kolumnie FV.
+  await expect(table.locator('th[data-column="status"]')).toHaveText(/^Status$/i);
+  await expect(table.locator('th[data-column="vat_invoice"]')).toHaveText(/^FV$/i);
+  const statusOf = (client) => table.locator('tr', { hasText: client }).locator('td[data-column="vat_invoice"] [data-invoice-status]');
   await expect(statusOf('Klient Testowy C Zakończony')).toHaveText('Brak');
   await expect(statusOf('Klient Testowy C Zakończony')).toHaveAttribute('data-invoice-status', 'missing');
   await expect(statusOf('Klient FV Ręcznie')).toHaveText('Ręcznie');
   await expect(statusOf('Klient FV Fakturownia')).toHaveText('Fakturownia');
   await expect(statusOf('Klient FV Fakturownia')).toHaveAttribute('title', /7\/12\/2026/);
+  await expect(table.locator('tr', { hasText: 'Klient FV Fakturownia' }).locator('td[data-column="status"]')).toContainText('Zakończone');
+
+  // Mieści się: tabela nie szersza niż w innych statusach, litery 12 px, napisy nieucięte i w jednej linii.
+  expect(await table.evaluate((el) => el.scrollWidth), 'tabela się nie poszerza').toBeLessThanOrEqual(widthBefore);
+  const fits = await table.evaluate((el) => [...el.querySelectorAll('[data-invoice-status], td[data-column="status"] .jobTypeTag')].map((tag) => {
+    const cell = tag.closest('td').getBoundingClientRect();
+    const box = tag.getBoundingClientRect();
+    return { text: tag.textContent, font: getComputedStyle(tag).fontSize, inside: box.left >= cell.left - 0.5 && box.right <= cell.right + 0.5, oneLine: box.height < 30, clipped: tag.scrollWidth > tag.clientWidth + 0.5 };
+  }));
+  for (const item of fits) {
+    expect(item.font, `rozmiar liter „${item.text}”`).toBe('12px');
+    expect(item.inside, `„${item.text}” mieści się w komórce`).toBe(true);
+    expect(item.oneLine, `„${item.text}” w jednej linii`).toBe(true);
+    expect(item.clipped, `„${item.text}” nieucięty`).toBe(false);
+  }
 
   // FV: tylko bez faktury, z „Brak”.
   await page.locator('.desktopMissingInvoiceButtonV1503').click();
-  await expect(table.locator('th[data-column="status"]')).toHaveText(/^Faktura VAT$/i);
   await expect(table.locator('[data-invoice-status]')).toHaveCount(1);
   await expect(statusOf('Klient Testowy C Zakończony')).toHaveText('Brak');
 });

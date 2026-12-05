@@ -6,7 +6,7 @@
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Komputer: stan faktury VAT (Fakturownia/Ręcznie/Brak) w kolumnie Status dla Zakończone i FV. Backend bez zmian."
+    "notes": "Komputer: stan faktury VAT (Fakturownia/Ręcznie/Brak) w kolumnie FV dla Zakończone i FV. Backend bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -32,7 +32,7 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.04: stan faktury VAT w kolumnie Status (komputer)",
+    "code": "15.04: stan faktury VAT w kolumnie FV (komputer)",
     "release_ci": "WAWIS PR checks + E2E desktop-invoice-status-column-v1504",
     "postdeploy": "Vercel READY/15.04; brak błędów runtime."
   }

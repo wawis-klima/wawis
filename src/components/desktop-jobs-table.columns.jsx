@@ -24,8 +24,9 @@ function renderClientCell({ job }) {
   );
 }
 
-// 15.04 (decyzja właściciela 05.12.2026): w „Zakończone” i „FV” kolumna Status pokazuje stan faktury VAT:
+// 15.04 (decyzja właściciela 05.12.2026): w „Zakończone” i „FV” kolumna FV pokazuje stan faktury VAT napisem:
 // Fakturownia (potwierdzona w Fakturowni), Ręcznie (oznaczona jako wystawiona bez Fakturowni), Brak.
+// Kolumna Status zostaje. Szerokość FV bierzemy z Klienta i Statusu, więc tabela się nie poszerza.
 export function getVatInvoiceStatus(job) {
   if (!job?.vat_invoice_issued) return { key: "missing", label: "Brak", className: "jobTypeInvoiceMissing" };
   if (job?.vat_invoice_fakturownia_confirmed) return { key: "fakturownia", label: "Fakturownia", className: "jobTypeArchive" };
@@ -36,13 +37,8 @@ export function isInvoiceStatusView(desktopStatusFilter) {
   return desktopStatusFilter === "Zakończone" || desktopStatusFilter === "Bez faktury";
 }
 
-function renderStatusCell({ job, desktopStatusFilter }) {
-  if (isInvoiceStatusView(desktopStatusFilter)) {
-    const invoice = getVatInvoiceStatus(job);
-    const title = invoice.key === "fakturownia"
-      ? `Faktura VAT potwierdzona w Fakturowni${job?.vat_invoice_fakturownia_invoice_number ? ` (${job.vat_invoice_fakturownia_invoice_number})` : ""}`
-      : invoice.key === "manual" ? "Faktura VAT oznaczona ręcznie jako wystawiona" : "Faktura VAT niewystawiona";
-    return (
+function renderStatusCell({ job }) {
+  return (
       <div className="desktopCellContent desktopStatusCellContent">
         <div className="desktopStatusCell">
           <div className={`jobTypeTag desktopJobTypeTag desktopInvoiceStatusTagV1504 ${invoice.className}`} data-invoice-status={invoice.key} title={title}>{invoice.label}</div>
@@ -109,7 +105,18 @@ function renderNameplateStatusCell({ job }) {
   );
 }
 
-function renderVatInvoiceCell({ job }) {
+function renderVatInvoiceCell({ job, desktopStatusFilter }) {
+  if (String(job?.status || '') === 'Zakończone' && isInvoiceStatusView(desktopStatusFilter)) {
+    const invoice = getVatInvoiceStatus(job);
+    const title = invoice.key === "fakturownia"
+      ? `Faktura VAT potwierdzona w Fakturowni${job?.vat_invoice_fakturownia_invoice_number ? ` (${job.vat_invoice_fakturownia_invoice_number})` : ""}`
+      : invoice.key === "manual" ? "Faktura VAT oznaczona ręcznie jako wystawiona" : "Faktura VAT niewystawiona";
+    return (
+      <div className="desktopCellContent desktopVatInvoiceCellContent">
+        <span className={`jobTypeTag desktopInvoiceStatusTagV1504 ${invoice.className}`} data-invoice-status={invoice.key} title={title}>{invoice.label}</span>
+      </div>
+    );
+  }
   if (String(job?.status || '') !== 'Zakończone') {
     return <div className="desktopCellContent desktopVatInvoiceCellContent" aria-hidden="true" />;
   }
@@ -173,7 +180,6 @@ export const DESKTOP_JOBS_TABLE_COLUMNS = [
   {
     key: "status",
     label: "Status",
-    invoiceLabel: "Faktura VAT",
     sortable: false,
     sortKey: null,
     width: "128px",
@@ -289,6 +295,10 @@ export const DESKTOP_JOBS_TABLE_COLUMNS = [
     cellRenderer: renderDateCell,
   },
 ];
+
+// 15.04: w widokach faktur kolumna FV jest szersza o 46 px (Klient −22 do swojego minimum, Status −16, Monter −8
+// z wolnego miejsca obok inicjałów) — suma szerokości bez zmian, tabela się nie poszerza.
+export const DESKTOP_JOBS_TABLE_INVOICE_VIEW_WIDTHS = Object.freeze({ client: 176, status: 112, installer: 124, vat_invoice: 100 });
 
 export const DESKTOP_JOBS_TABLE_LAYOUT_VARS = DESKTOP_JOBS_TABLE_COLUMNS.reduce((vars, column) => {
   vars[`--desktop-jobs-col-${column.key}-width`] = column.width || "auto";

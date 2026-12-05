@@ -25,9 +25,7 @@ export default function DesktopJobsTableHeader({ toggleSort, getSortLabel, deskt
           const invoiceView = desktopStatusFilter === "Zakończone" || desktopStatusFilter === "Bez faktury";
           const label = invoiceView && column.key === "date"
             ? (column.completedLabel || column.label)
-            : invoiceView && column.invoiceLabel
-              ? column.invoiceLabel
-              : column.label;
+            : column.label;
 
           return (
             <th key={column.key} className={column.headerClassName} data-column={column.key}>
