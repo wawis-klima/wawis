@@ -1,3 +1,12 @@
+## 15.07
+- **Wyceny — etap 2: link dla klienta i akceptacja** (decyzje właściciela 06.12.2026).
+  - „Wyślij klientowi”: SMS z linkiem (bez polskich znaków, 1 wiadomość) i e-mail z linkiem i PDF (biuro@wawis.pl). Wycena dostaje losowy kod linku i stan „Wysłana”.
+  - Strona klienta `serwis.wawis.pl/?w=<kod>` bez logowania: wycena jak w PDF, „Akceptuję” (jednorazowo, z uwagą), „Mam pytanie” (pytanie + telefon), „Pobierz PDF”; po terminie ważności akceptacja zablokowana.
+  - PUSH do administratora: klient otworzył wycenę (raz), zaakceptował, zadał pytanie. Podgląd pracownika nie liczy się jako otwarcie.
+  - Lista „Do przypomnienia” (wysłane bez odpowiedzi od 3 dni) i „Przypomnij klientowi” (ręcznie). Historia zdarzeń w wycenie.
+  - Baza: nowe kolumny w `quotes`, tabela `quote_events` (tylko administrator, MFA). Funkcje serwera `quote-public` (publiczna, z limitami) i `quote-send` (administrator). Bez nowych sekretów.
+- Testy: `scripts/smoke-quotes-public-v1507.mjs` (prawdziwe handlery Edge na atrapach), E2E `public-quote-v1507`, `desktop-quotes-send-v1507`.
+
 ## 15.06
 - **Wycena PDF: kolumny „j.m.” i „Cena netto” nie nachodzą na siebie** (zgłoszenie właściciela 06.12.2026, zdjęcie). Ilość i j.m. przesunięte w lewo, cena netto ma miejsce do „100 000,00 zł”. Suma etapu: „Razem ETAP I: … netto” (bez zmiany na małe litery).
 - Test: `scripts/smoke-quotes-v1505.mjs` sprawdza odstępy kolumn.

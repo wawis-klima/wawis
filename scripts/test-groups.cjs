@@ -297,6 +297,7 @@ const GROUPS = {
   desktop: [
     'npm run test:smoke:desktop-new-job-compact',
     'node scripts/smoke-quotes-v1505.mjs',
+    'node scripts/smoke-quotes-public-v1507.mjs',
     'node scripts/smoke-postal-code-v1196.mjs',
     'node scripts/smoke-fakturownia-v1195.cjs',
     'node scripts/smoke-fakturownia-verify-v1203.cjs',

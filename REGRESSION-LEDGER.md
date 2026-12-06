@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.07 — wyceny, etap 2 (link dla klienta)
+- Nowy tryb startu `?w=<kod>` w `main.jsx` (przed QR), bez service workera — jak strona naklejki QR.
+- `quote-public`: tylko kolumny z wyceny (bez notatki, telefonu, e-maila klienta); akceptacja `eq(status, wyslana)` — bez wyścigu i dubli; pytania z limitami.
+- `quote-send`: `current_user_is_admin` (MFA), blokada 30 s, PDF ≤ 4 MB, SMS ASCII ≤ 160 znaków.
+
 ## 15.06 — wycena PDF: odstępy kolumn
 - `QUOTE_PDF_COLUMNS` w `quote-pdf.js`; smoke sprawdza odstęp j.m. ↔ cena netto ≥ 15 pt przy najdłuższej cenie.
 
