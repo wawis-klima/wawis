@@ -1,3 +1,12 @@
+## 15.05
+- **Komputer: nowy moduł „Wyceny” — etap 1 planu „WAWIS — moduł Wyceny” (zgoda właściciela 06.12.2026).** Pozycja „Wyceny” w lewym menu (Komunikacja), tylko administrator.
+  - Cennik: 36 urządzeń Rotenso z cennika 2026 (ceny netto po rabacie, samo urządzenie) + usługi (montaż standardowy do 3 mb — 1 500 zł netto, instalacja za mb). Edycja cen; zmiana nie rusza zapisanych wycen.
+  - Wycena: klient z Kontrahentów albo wpisany ręcznie, pozycje z cennika i własne, etapy z osobnymi sumami, netto + brutto 8% (dom) i 23% (firma), wstęp i „Oferta obejmuje” z ofert właściciela, dopisek o rabacie, uwagi, notatka wewnętrzna. Ważna 14 dni. Numer W/MM/RRRR/NN.
+  - PDF na papierze firmowym (logo, dane firmy, biuro@wawis.pl). Stany ustawiane ręcznie: wysłana / zaakceptowana / odrzucona; po terminie — „wygasła”.
+  - Baza: nowe tabele `quote_price_list`, `quotes`, `quote_items` i funkcja `quote_save_v1505` — tylko administrator (RLS + MFA). Istniejące dane bez zmian. Migracja `20261206100000_quotes_v1505.sql`.
+  - Strona dla klienta, akceptacja linkiem i SMS — etap 2.
+- Testy: `scripts/smoke-quotes-v1505.mjs`, `tests/e2e/desktop-quotes-v1505.spec.js`.
+
 ## 15.04
 - **Komputer: w „Zakończone” i „FV” kolumna FV pokazuje stan faktury VAT napisem.** „FV” (zielone, faktura potwierdzona w Fakturowni; pełna nazwa i numer w podpowiedzi), „Ręcznie” (niebieskie, oznaczona ręcznie jako wystawiona), „Brak” (czerwone). Kolumna Status zostaje. Kolumna FV jest szersza kosztem Klienta i wolnego miejsca przy inicjałach monterów; Status bez zmian — tabela się nie poszerza, rozmiar liter bez zmian. W pozostałych statusach bez zmian. Telefon i baza bez zmian (decyzja właściciela 05.12.2026).
 - Test: `tests/e2e/desktop-invoice-status-column-v1504.spec.js`.

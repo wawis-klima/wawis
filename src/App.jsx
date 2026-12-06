@@ -54,6 +54,8 @@ const DiagnosticsPanel = lazy(() => import("./components/diagnostics/Diagnostics
 const FuelPanel = lazy(() => import("./components/fuel/FuelPanel.jsx"));
 const ServiceRequestsPanel = lazy(() => import("./components/service-requests/ServiceRequestsPanel.jsx"));
 const LeakTestsPanel = lazy(() => import("./components/leak-tests/LeakTestsPanel.jsx"));
+// 15.05: moduł „Wyceny” (etap 1, tylko administrator na komputerze).
+const QuotesPanel = lazy(() => import("./components/quotes/QuotesPanel.jsx"));
 import { formatNavBadge, loadNewServiceRequestCount, loadSmsNavCount } from "./modules/communication-counters.js";
 import { setServiceRequestStatus } from "./modules/service-requests.js";
 
@@ -145,7 +147,7 @@ export default function App() {
   // ustawiamy dopiero po wczytaniu profilu — strażnik ról poniżej działa bez zmian.
   const [restoredPosition] = useState(() => splitRestoredPosition(restorePositionAfterUpdate({
     fallbackModule: "center360",
-    allowedModules: ["center360", "jobs", "contractors", "fuel", "sms", "devices", "calendar", "diagnostics", "requests", "leaktests"],
+    allowedModules: ["center360", "jobs", "contractors", "fuel", "sms", "devices", "calendar", "diagnostics", "requests", "leaktests", "quotes"],
   }), { fallbackModule: "center360", workerModules: ["jobs", "fuel"] }));
   const initialPosition = restoredPosition.initial;
   const pendingAdminPositionRef = useRef(restoredPosition.adminPending);
@@ -1197,6 +1199,8 @@ export default function App() {
               />
             ) : activeModule === "leaktests" ? (
               <LeakTestsPanel supabase={supabase} />
+            ) : activeModule === "quotes" ? (
+              <QuotesPanel supabase={supabase} />
             ) : activeModule === "requests" ? (
               <ServiceRequestsPanel
                 supabase={supabase}

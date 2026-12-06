@@ -103,6 +103,17 @@ function IconProtocolsModern() {
   );
 }
 
+// 15.05: wycena — kartka z kwotą.
+function IconQuoteModern() {
+  return (
+    <ShellIcon>
+      <path d="M7 3.9h10a2 2 0 0 1 2 2v12.2a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5.9a2 2 0 0 1 2-2Z" />
+      <path d="M8.6 8.2h6.8M8.6 11.4h4" />
+      <path d="M14.6 13.6c-.5-.6-1.2-.9-2-.9-1.2 0-2 .7-2 1.6 0 2.1 4.1 1.1 4.1 3.1 0 .9-.9 1.6-2.1 1.6-.9 0-1.7-.4-2.2-1" />
+    </ShellIcon>
+  );
+}
+
 function IconSlidersModern() {
   return (
     <ShellIcon>
@@ -129,6 +140,8 @@ const sidebarSections = [
   {
     title: 'KOMUNIKACJA',
     items: [
+      // 15.05 (zgoda właściciela 06.12.2026): wyceny dla klientów — etap 1.
+      { key: 'quotes', label: 'Wyceny', icon: IconQuoteModern, target: 'quotes' },
       { key: 'requests', label: 'Zgłoszenia', icon: IconRequestModern, target: 'requests' },
       { key: 'sms', label: 'SMS', icon: IconMessageModern, target: 'sms' },
       // 14.92 (decyzja właściciela 23.11.2026): bez osobnej pozycji szablonów — są w module SMS
@@ -157,6 +170,7 @@ function getSidebarActiveState(item, activeModule, activeNavKey) {
   if (item.key === 'diagnostics') return activeModule === 'diagnostics';
   if (item.key === 'requests') return activeModule === 'requests';
   if (item.key === 'leaktests') return activeModule === 'leaktests';
+  if (item.key === 'quotes') return activeModule === 'quotes';
   return false;
 }
 
