@@ -14,6 +14,32 @@ export const QUOTE_VAT_MODES = Object.freeze([
   ['firma', 'Firma — 23%'],
 ]);
 
+// 15.08 (decyzja właściciela 06.12.2026): trzy rodzaje oferty — jak wzory właściciela.
+export const QUOTE_LAYOUTS = Object.freeze([
+  ['standard', 'Zwykła (bez etapów)'],
+  ['etapy', 'Z etapami (I i II)'],
+  ['uproszczona', 'Uproszczona (bez cen pozycji)'],
+]);
+
+export function normalizeQuoteLayout(value) {
+  return QUOTE_LAYOUTS.some(([key]) => key === value) ? value : 'standard';
+}
+
+/** Rodzaj oferty do pokazania: wyceny sprzed 15.08 z kilkoma etapami traktujemy jak „Z etapami”. */
+export function effectiveQuoteLayout(layout, items = []) {
+  const normalized = normalizeQuoteLayout(layout);
+  const sections = new Set((items || []).map((item) => Number(item.section_index) || 0));
+  return normalized === 'standard' && sections.size > 1 ? 'etapy' : normalized;
+}
+
+/** Kwota na ofercie uproszczonej: „Koszt urządzeń wraz z montażem – X zł netto + 23% VAT – Y zł brutto”. */
+export function simplifiedTotalLines(model) {
+  const net = `Koszt urządzeń wraz z montażem – ${formatPLN(model.totals.net)} netto`;
+  if (model.vatMode === 'firma') return [`${net} + 23% VAT – ${formatPLN(model.totals.gross23)} brutto`];
+  if (model.vatMode === 'dom') return [`${net} + 8% VAT – ${formatPLN(model.totals.gross8)} brutto`];
+  return [net, `+ 8% VAT (dom) – ${formatPLN(model.totals.gross8)} brutto`, `+ 23% VAT (firma) – ${formatPLN(model.totals.gross23)} brutto`];
+}
+
 // Ważność wyceny: 14 dni (decyzja właściciela 06.12.2026).
 export const QUOTE_VALID_DAYS = 14;
 
@@ -135,6 +161,7 @@ export function emptyQuoteDraft(today = todayIso()) {
     issue_date: today,
     valid_until: addDaysIso(today, QUOTE_VALID_DAYS),
     vat_mode: 'oba',
+    layout: 'standard',
     intro: QUOTE_DEFAULT_INTRO,
     scope: QUOTE_DEFAULT_SCOPE,
     discount_note: '',
@@ -185,7 +212,7 @@ export async function loadQuote({ supabase, id }) {
     if (!(index in sectionTitles) || (!sectionTitles[index] && item.section_title)) sectionTitles[index] = item.section_title || '';
   }
   if (!Object.keys(sectionTitles).length) sectionTitles[0] = '';
-  return { ...quote, items: sorted.map((item) => ({ ...item, key: item.id })), sectionTitles };
+  return { ...quote, layout: effectiveQuoteLayout(quote.layout, sorted), items: sorted.map((item) => ({ ...item, key: item.id })), sectionTitles };
 }
 
 export function quotePayload(draft) {
@@ -203,6 +230,7 @@ export function quotePayload(draft) {
       issue_date: draft.issue_date,
       valid_until: draft.valid_until || null,
       vat_mode: draft.vat_mode || 'oba',
+      layout: normalizeQuoteLayout(draft.layout),
       intro: draft.intro || '',
       scope: draft.scope || '',
       discount_note: draft.discount_note || '',

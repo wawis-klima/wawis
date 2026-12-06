@@ -46,6 +46,8 @@ export default function PublicQuotePage({ token, preview = false }) {
   const totals = useMemo(() => quoteTotals(items), [items]);
   const quote = data?.quote || null;
   const company = data?.company || {};
+  // 15.08: oferta uproszczona — pozycje bez cen, jedna kwota „urządzenia wraz z montażem”.
+  const simplified = quote?.layout === 'uproszczona';
   const scope = String(quote?.scope || '').split('\n').map((line) => line.trim()).filter(Boolean);
   const state = done === 'accepted' ? 'accepted' : data?.state;
 
@@ -193,18 +195,24 @@ export default function PublicQuotePage({ token, preview = false }) {
                   {section.items.map((item, index) => (
                     <li key={`${section.index}-${index}`} className="pquItem" data-testid="public-quote-item">
                       <span className="pquItemName">{item.name}</span>
-                      <span className="pquItemQty">{String(item.quantity).replace('.', ',')} {item.unit} × {formatPLN(item.price_net)}</span>
-                      <span className="pquItemValue">{formatPLN(itemNet(item))}</span>
+                      {simplified ? (
+                        <span className="pquItemQty">{String(item.quantity).replace('.', ',')} {item.unit}</span>
+                      ) : (
+                        <>
+                          <span className="pquItemQty">{String(item.quantity).replace('.', ',')} {item.unit} × {formatPLN(item.price_net)}</span>
+                          <span className="pquItemValue">{formatPLN(itemNet(item))}</span>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
-                {sections.length > 1 ? <div className="pquSectionSum">Razem {section.title}: <strong>{formatPLN(section.net)}</strong> netto</div> : null}
+                {sections.length > 1 && !simplified ? <div className="pquSectionSum">Razem {section.title}: <strong>{formatPLN(section.net)}</strong> netto</div> : null}
               </section>
             ))}
 
             <section className="pqrCard pquTotals" aria-label="Podsumowanie" data-testid="public-quote-totals">
               {quote.discount_note ? <p>{quote.discount_note}</p> : null}
-              <div className="pquTotal main"><span>Razem netto</span><strong data-testid="public-quote-net">{formatPLN(totals.net)}</strong></div>
+              <div className="pquTotal main"><span>{simplified ? 'Koszt urządzeń wraz z montażem' : 'Razem netto'}</span><strong data-testid="public-quote-net">{formatPLN(totals.net)}</strong></div>
               {quote.vat_mode !== 'firma' ? <div className="pquTotal"><span>z VAT 8% (dom)</span><strong>{formatPLN(totals.gross8)}</strong></div> : null}
               {quote.vat_mode !== 'dom' ? <div className="pquTotal"><span>z VAT 23% (firma)</span><strong>{formatPLN(totals.gross23)}</strong></div> : null}
               {quote.client_notes ? <p className="pquNotes">{quote.client_notes}</p> : null}

@@ -81,6 +81,19 @@ test.describe('@mobile 15.07: strona wyceny dla klienta', () => {
     expect(calls.find((c) => c.action === 'question')).toEqual({ action: 'question', token: TOKEN, text: 'Czy można zamontować jednostkę na balkonie?', phone: '600 100 200', website: '' });
   });
 
+  test('15.08: oferta uproszczona — pozycje bez cen, jedna kwota', async ({ page }) => {
+    await routeEndpoint(page, { info: { ...INFO, quote: { ...INFO.quote, layout: 'uproszczona', vat_mode: 'firma' },
+      items: [{ section_index: 0, section_title: '', name: 'Rotenso Ukura H 7,0 kW', quantity: 1, unit: 'szt.', price_net: 5235 }] } });
+    await page.goto(`/?w=${TOKEN}`);
+    const item = page.getByTestId('public-quote-item');
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText('Rotenso Ukura H 7,0 kW');
+    await expect(item).not.toContainText('zł');
+    await expect(page.getByTestId('public-quote-totals')).toContainText('Koszt urządzeń wraz z montażem');
+    await expect(page.getByTestId('public-quote-net')).toHaveText('5\u00a0235,00\u00a0zł');
+    await expect(page.getByTestId('public-quote-totals')).toContainText('6\u00a0439,05\u00a0zł');
+  });
+
   test('wycena po terminie — bez przycisku akceptacji; nieznany link', async ({ page }) => {
     await routeEndpoint(page, { info: { ...INFO, state: 'expired' } });
     await page.goto(`/?w=${TOKEN}`);

@@ -3,7 +3,7 @@
 // kwota netto i brutto (8% dom / 23% firma), ważność, stopka z kontaktem. PDF tworzony w przeglądarce, nic nie zapisuje.
 import regularFontUrl from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url';
 import boldFontUrl from 'dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf?url';
-import { QUOTE_COMPANY, formatPLN, formatQuoteDate, groupQuoteSections, itemNet, quotePdfFileName, quoteTotals } from './quotes.js';
+import { QUOTE_COMPANY, effectiveQuoteLayout, formatPLN, simplifiedTotalLines, formatQuoteDate, groupQuoteSections, itemNet, quotePdfFileName, quoteTotals } from './quotes.js';
 
 const FONT = 'DejaVuSans';
 const W = 595.28;
@@ -68,6 +68,7 @@ export function buildQuotePdfModel(quote = {}) {
     discountNote: String(quote.discount_note || '').trim(),
     clientNotes: String(quote.client_notes || '').trim(),
     vatMode: quote.vat_mode || 'oba',
+    layout: effectiveQuoteLayout(quote.layout, items),
     totals: quoteTotals(items),
   };
 }
@@ -132,6 +133,21 @@ export async function createQuotePdfBlob(quote) {
     paragraph('Oferta obejmuje:', { size: 10.5, bold: true, gap: 2 });
     for (const line of model.scope) paragraph(`•  ${line}`, { size: 10, indent: 10, gap: 0 });
     y += 10;
+  }
+
+  // 15.08: oferta uproszczona (wzór „OSP Parkoszowice”): pozycje z ilością, bez cen, i jedna kwota razem.
+  if (model.layout === 'uproszczona') {
+    for (const section of model.sections) {
+      for (const item of section.items) paragraph(`${item.name} – ${quantityText(item.quantity)} ${item.unit || 'szt.'}`, { size: 10.5, gap: 0 });
+    }
+    y += 10;
+    if (model.discountNote) paragraph(model.discountNote, { size: 10, gap: 6 });
+    for (const line of simplifiedTotalLines(model)) paragraph(line, { size: 10.5, bold: true, gap: 0 });
+    y += 12;
+    if (model.clientNotes) paragraph(model.clientNotes, { size: 10, gap: 8 });
+    if (model.validUntil) paragraph(`Oferta ważna do ${model.validUntil}.`, { size: 9.5, color: MUTED, gap: 0 });
+    footer();
+    return { blob: doc.output('blob'), fileName: quotePdfFileName(quote), model };
   }
 
   // 15.06: szersze odstępy — „j.m.” i „Cena netto” nie nachodzą na siebie (zgłoszenie właściciela 06.12.2026).
