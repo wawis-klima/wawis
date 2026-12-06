@@ -15,6 +15,11 @@ const INK = [16, 32, 58];
 const MUTED = [90, 107, 128];
 const ACCENT = [20, 70, 150];
 const LOGO_URL = '/logo.png';
+// Kolumny tabeli pozycji (pt, A4). Ilość — do prawej; j.m. — od lewej; ceny — do prawej.
+// Najdłuższa cena („100 000,00 zł”, 9,5 pt) ma ok. 62 pt, więc j.m. kończy się co najmniej 30 pt przed ceną.
+export const QUOTE_PDF_COLUMNS = Object.freeze({
+  lp: LEFT, name: LEFT + 22, qty: RIGHT - 228, unit: RIGHT - 214, price: RIGHT - 92, value: RIGHT,
+});
 let fontPromise = null;
 let logoPromise = null;
 
@@ -129,7 +134,8 @@ export async function createQuotePdfBlob(quote) {
     y += 10;
   }
 
-  const col = { lp: LEFT, name: LEFT + 22, qty: RIGHT - 190, unit: RIGHT - 150, price: RIGHT - 80, value: RIGHT };
+  // 15.06: szersze odstępy — „j.m.” i „Cena netto” nie nachodzą na siebie (zgłoszenie właściciela 06.12.2026).
+  const col = QUOTE_PDF_COLUMNS;
   const multi = model.sections.length > 1;
   for (const section of model.sections) {
     ensure(60);
@@ -141,7 +147,7 @@ export async function createQuotePdfBlob(quote) {
     y += 5; doc.setDrawColor(210, 220, 232); doc.line(LEFT, y, RIGHT, y); y += 13;
     section.items.forEach((item, index) => {
       doc.setFont(FONT, 'normal'); doc.setFontSize(9.5);
-      const lines = doc.splitTextToSize(String(item.name || ''), col.qty - col.name - 40);
+      const lines = doc.splitTextToSize(String(item.name || ''), col.qty - col.name - 34);
       ensure(lines.length * 13 + 6);
       doc.setTextColor(...INK);
       doc.text(`${index + 1}.`, col.lp, y);
@@ -156,7 +162,7 @@ export async function createQuotePdfBlob(quote) {
     if (multi) {
       ensure(18);
       doc.setFont(FONT, 'bold'); doc.setFontSize(10); doc.setTextColor(...INK);
-      doc.text(`${section.title ? `Koszt: ${section.title.toLowerCase()}` : 'Razem'} — ${formatPLN(section.net)} netto`, RIGHT, y + 6, { align: 'right' });
+      doc.text(`${section.title ? `Razem ${section.title}` : 'Razem'}: ${formatPLN(section.net)} netto`, RIGHT, y + 6, { align: 'right' });
       y += 20;
     }
     y += 8;

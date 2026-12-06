@@ -1,3 +1,7 @@
+## 15.06
+- **Wycena PDF: kolumny „j.m.” i „Cena netto” nie nachodzą na siebie** (zgłoszenie właściciela 06.12.2026, zdjęcie). Ilość i j.m. przesunięte w lewo, cena netto ma miejsce do „100 000,00 zł”. Suma etapu: „Razem ETAP I: … netto” (bez zmiany na małe litery).
+- Test: `scripts/smoke-quotes-v1505.mjs` sprawdza odstępy kolumn.
+
 ## 15.05
 - **Komputer: nowy moduł „Wyceny” — etap 1 planu „WAWIS — moduł Wyceny” (zgoda właściciela 06.12.2026).** Pozycja „Wyceny” w lewym menu (Komunikacja), tylko administrator.
   - Cennik: 36 urządzeń Rotenso z cennika 2026 (ceny netto po rabacie, samo urządzenie) + usługi (montaż standardowy do 3 mb — 1 500 zł netto, instalacja za mb). Edycja cen; zmiana nie rusza zapisanych wycen.
