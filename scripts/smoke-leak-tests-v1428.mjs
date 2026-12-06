@@ -46,6 +46,6 @@ const shell = read('src/components/layout/AdminDesktopShell.jsx');
 assert.match(shell, /\{ key: 'leaktests', label: 'Protokoły', icon: IconProtocolsModern, target: 'leaktests' \},\s+\{ key: 'diagnostics', label: 'Diagnostyka'/);
 const app = read('src/App.jsx');
 assert.match(app, /activeModule === "leaktests" \? \(\n\s+<LeakTestsPanel supabase=\{supabase\} \/>/);
-assert.match(app, /"requests", "leaktests"\]/);
+assert.match(app, /"requests", "leaktests"(, "quotes")?\]/); // 15.05: + Wyceny
 
 console.log('PASS WAWIS 14.28 — próby szczelności: walidacja, funkcje administratora, zakładka, PDF z danymi z protokołu.');
