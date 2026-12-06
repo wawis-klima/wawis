@@ -78,3 +78,24 @@ assert.ok(595.28 - 100 - qtyOff - nameOff >= 180, 'za wąska kolumna nazwy');
 assert.ok(!/toLowerCase\(\)\}/.test(pdfSource), 'nazwa etapu bez zmiany wielkości liter');
 
 console.log('smoke-quotes-v1505: OK');
+
+// ---------- 15.08: trzy rodzaje oferty ----------
+{
+  const { QUOTE_LAYOUTS, normalizeQuoteLayout, effectiveQuoteLayout, simplifiedTotalLines } = await import('../src/modules/quotes.js');
+  assert.deepEqual(QUOTE_LAYOUTS.map(([key]) => key), ['standard', 'etapy', 'uproszczona']);
+  assert.equal(normalizeQuoteLayout('zle'), 'standard');
+  assert.equal(effectiveQuoteLayout('standard', [{ section_index: 0 }, { section_index: 1 }]), 'etapy', 'starsze wyceny z etapami');
+  assert.equal(effectiveQuoteLayout('uproszczona', [{ section_index: 0 }]), 'uproszczona');
+  assert.equal(emptyQuoteDraft('2026-12-06').layout, 'standard');
+  assert.equal(quotePayload({ ...emptyQuoteDraft('2026-12-06'), layout: 'uproszczona' }).quote.layout, 'uproszczona');
+  // Wzór „OSP Parkoszowice”: 5 235 zł netto + 23% VAT.
+  const totals = quoteTotals([{ quantity: 1, price_net: 5235 }]);
+  assert.deepEqual(simplifiedTotalLines({ vatMode: 'firma', totals }), ['Koszt urządzeń wraz z montażem – 5 235,00 zł netto + 23% VAT – 6 439,05 zł brutto']);
+  assert.equal(simplifiedTotalLines({ vatMode: 'dom', totals })[0], 'Koszt urządzeń wraz z montażem – 5 235,00 zł netto + 8% VAT – 5 653,80 zł brutto');
+  assert.equal(simplifiedTotalLines({ vatMode: 'oba', totals }).length, 3);
+  const layoutSql = readFileSync(new URL('../supabase/migrations/20261206170000_quote_layout_v1508.sql', import.meta.url), 'utf8');
+  assert.match(layoutSql, /check \(layout in \('standard', 'etapy', 'uproszczona'\)\)/);
+  assert.match(layoutSql, /layout = case when p_quote \? 'layout' then/);
+  assert.match(pdfSource, /model\.layout === 'uproszczona'/);
+  console.log('smoke-quotes-v1505 (15.08 rodzaje oferty): OK');
+}

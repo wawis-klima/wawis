@@ -618,6 +618,7 @@ export function createMockSupabaseClient() {
           contractor_id: quote.contractor_id || null, client_name: quote.client_name || '', client_street: quote.client_street || '',
           client_city: quote.client_city || '', client_phone: quote.client_phone || '', client_email: quote.client_email || '',
           client_nip: quote.client_nip || '', issue_date: issue, valid_until: quote.valid_until || null, vat_mode: quote.vat_mode || 'oba',
+          layout: quote.layout || row.layout || 'standard',
           intro: quote.intro || '', scope: quote.scope || '', discount_note: quote.discount_note || '', client_notes: quote.client_notes || '',
           internal_note: quote.internal_note || '', total_net: total, updated_at: nowIso(),
         });

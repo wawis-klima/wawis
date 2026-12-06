@@ -16,7 +16,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const IP_SALT = "wawis-quote-public-v1507";
-const QUOTE_COLUMNS = "id, number, status, client_name, client_street, client_city, issue_date, valid_until, vat_mode, intro, scope, discount_note, client_notes, opened_at, accepted_at, accept_note";
+const QUOTE_COLUMNS = "id, number, status, client_name, client_street, client_city, issue_date, valid_until, vat_mode, layout, intro, scope, discount_note, client_notes, opened_at, accepted_at, accept_note";
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

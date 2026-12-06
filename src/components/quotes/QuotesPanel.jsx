@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import './quotes.css';
 import {
-  QUOTE_STATUSES, QUOTE_VAT_MODES, addDaysIso, deleteQuote, emptyQuoteDraft, formatPLN, formatQuoteDate, itemNet,
+  QUOTE_LAYOUTS, QUOTE_STATUSES, QUOTE_VAT_MODES, normalizeQuoteLayout, addDaysIso, deleteQuote, emptyQuoteDraft, formatPLN, formatQuoteDate, itemNet,
   loadPriceList, loadQuote, loadQuoteContractors, loadQuotes, quoteDisplayStatus, quoteStatusLabel, quoteTotals,
   saveQuote, setQuoteStatus, todayIso, validateQuoteDraft, QUOTE_VALID_DAYS,
   blobToBase64, formatQuoteDateTime, loadQuoteEvents, quoteEventLabel, quoteNeedsReminder, quotePdfFileName, quotePublicLink,
@@ -204,6 +204,18 @@ function QuoteEditor({ supabase, initial, onClose }) {
     titles[next] = `ETAP ${ordinal}`;
     update({ sectionTitles: titles });
   };
+  // 15.08: rodzaj oferty. „Z etapami” od razu daje ETAP I i ETAP II; zwykła i uproszczona — jedna lista pozycji.
+  const layout = normalizeQuoteLayout(draft.layout);
+  const changeLayout = (next) => {
+    if (next === 'etapy') {
+      const titles = { ...(draft.sectionTitles || {}) };
+      if (!titles[0]) titles[0] = 'ETAP I';
+      if (sectionIndexes.length < 2) titles[Math.max(...sectionIndexes) + 1] = 'ETAP II';
+      update({ layout: next, sectionTitles: titles });
+      return;
+    }
+    update({ layout: next, sectionTitles: { 0: '' }, items: draft.items.map((item) => ({ ...item, section_index: 0 })) });
+  };
   const removeSection = (index) => {
     const titles = { ...(draft.sectionTitles || {}) };
     delete titles[index];
@@ -351,6 +363,10 @@ function QuoteEditor({ supabase, initial, onClose }) {
               onChange={(event) => update({ issue_date: event.target.value, valid_until: addDaysIso(event.target.value, QUOTE_VALID_DAYS) || draft.valid_until })} /></label>
           <label className="quoteField"><span>Ważna do</span>
             <input type="date" className="input" value={draft.valid_until || ''} onChange={(event) => update({ valid_until: event.target.value })} /></label>
+          <label className="quoteField wide"><span>Rodzaj oferty</span>
+            <select className="input" data-testid="quote-layout" value={layout} onChange={(event) => changeLayout(event.target.value)}>
+              {QUOTE_LAYOUTS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select></label>
           <label className="quoteField wide"><span>VAT</span>
             <select className="input" data-testid="quote-vat-mode" value={draft.vat_mode} onChange={(event) => update({ vat_mode: event.target.value })}>
               {QUOTE_VAT_MODES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -410,7 +426,10 @@ function QuoteEditor({ supabase, initial, onClose }) {
         );
       })}
       <div className="quoteAddRow">
-        <button type="button" className="btn" data-testid="quote-add-section" onClick={addSection}>+ Dodaj etap</button>
+        {layout === 'etapy' ? <button type="button" className="btn" data-testid="quote-add-section" onClick={addSection}>+ Dodaj etap</button> : null}
+        {layout === 'uproszczona' ? (
+          <span className="quotesMuted" data-testid="quote-layout-hint">Na ofercie uproszczonej pozycje są bez cen — klient widzi tylko jedną kwotę „urządzenia wraz z montażem”.</span>
+        ) : null}
       </div>
 
       <div className="quoteGrid">

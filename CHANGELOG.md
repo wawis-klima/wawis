@@ -1,3 +1,10 @@
+## 15.08
+- **Wyceny: trzy rodzaje oferty** (decyzja właściciela 06.12.2026, wzory ofert właściciela).
+  - „Rodzaj oferty” w wycenie: **Zwykła (bez etapów)**, **Z etapami (I i II)** — od razu ETAP I i ETAP II z osobnymi sumami, **Uproszczona** — jak oferta „OSP Parkoszowice”: zakres prac, pozycje z ilością bez cen i jedna kwota „Koszt urządzeń wraz z montażem – … zł netto + 23% VAT – … zł brutto”.
+  - PDF i strona klienta pokazują wybrany rodzaj. Wyceny sprzed 15.08 z kilkoma etapami otwierają się jako „Z etapami”.
+  - Baza: kolumna `quotes.layout` (domyślnie zwykła) i zapis jej w `quote_save_v1505`; funkcja `quote-public` zwraca rodzaj oferty.
+- Testy: `smoke-quotes-v1505` (rodzaje, kwoty uproszczonej), `smoke-quotes-public-v1507`, E2E `desktop-quote-layouts-v1508`, `public-quote-v1507` (uproszczona).
+
 ## 15.07
 - **Wyceny — etap 2: link dla klienta i akceptacja** (decyzje właściciela 06.12.2026).
   - „Wyślij klientowi”: SMS z linkiem (bez polskich znaków, 1 wiadomość) i e-mail z linkiem i PDF (biuro@wawis.pl). Wycena dostaje losowy kod linku i stan „Wysłana”.

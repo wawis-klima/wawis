@@ -298,4 +298,11 @@ const publicIndex = fs.readFileSync(new URL('../supabase/functions/quote-public/
 assert.ok(!/internal_note|client_phone|client_email/.test(publicIndex.match(/const QUOTE_COLUMNS = "([^"]+)"/)[1]), 'strona klienta nie czyta danych wewnętrznych');
 assert.match(publicIndex, /\.eq\("id", quote\.id\)\.eq\("status", "wyslana"\)/, 'akceptacja tylko z „wysłana” (bez wyścigu)');
 
+// 15.08: rodzaj oferty trafia na stronę klienta (uproszczona — bez cen pozycji).
+assert.equal(pub.publicQuoteView({ quote: { status: 'wyslana', layout: 'uproszczona' }, items: [], settings: null, today: '2026-12-06' }).quote.layout, 'uproszczona');
+assert.equal(pub.publicQuoteView({ quote: { status: 'wyslana' }, items: [], settings: null, today: '2026-12-06' }).quote.layout, 'standard');
+assert.match(publicIndex, /vat_mode, layout, intro/);
+const publicPage = fs.readFileSync(new URL('../src/public-quote/PublicQuotePage.jsx', import.meta.url), 'utf8');
+assert.match(publicPage, /simplified \? \(/);
+
 console.log('smoke-quotes-public-v1507: OK');

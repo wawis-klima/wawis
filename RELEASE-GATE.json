@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.07",
+  "version": "15.08",
   "scope": "full",
-  "release_branch": "release/v15.07",
+  "release_branch": "release/v15.08",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Wyceny etap 2. Backend: migracja 20261206150000 (kolumny quotes + quote_events), Edge Functions quote-public (verify_jwt=false) i quote-send (verify_jwt=true) — zgoda właściciela 06.12.2026; wdrażane przed frontem."
+    "notes": "Wyceny: rodzaje oferty. Backend: migracja 20261206170000 (quotes.layout + quote_save_v1505) i ponowne wdrożenie quote-public — przed frontem."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.07",
+    "source_branch": "release/v15.08",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.07; quote-public info dla nieznanego kodu = 404.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.08.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.07: wyceny etap 2 — link dla klienta",
-    "release_ci": "WAWIS PR checks + smoke-quotes-public-v1507 + E2E public-quote-v1507, desktop-quotes-send-v1507",
-    "postdeploy": "Vercel READY/15.07; quote-public 404 dla nieznanego kodu; brak błędów runtime."
+    "code": "15.08: wyceny — trzy rodzaje oferty",
+    "release_ci": "WAWIS PR checks + E2E desktop-quote-layouts-v1508",
+    "postdeploy": "Vercel READY/15.08; brak błędów runtime."
   }
 }

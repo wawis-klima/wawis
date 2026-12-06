@@ -1,5 +1,9 @@
 # WAWIS — Regression Ledger
 
+## 15.08 — wyceny: rodzaje oferty
+- `quotes.layout` + `quote_save_v1505` (bez pola `layout` w żądaniu — bez zmiany kolumny: zgodność ze starszą aplikacją). `effectiveQuoteLayout`: stare wyceny z etapami = „etapy”.
+- Uproszczona: PDF bez tabeli cen, strona klienta bez cen pozycji; kwoty z tych samych `quoteTotals`.
+
 ## 15.07 — wyceny, etap 2 (link dla klienta)
 - Nowy tryb startu `?w=<kod>` w `main.jsx` (przed QR), bez service workera — jak strona naklejki QR.
 - `quote-public`: tylko kolumny z wyceny (bez notatki, telefonu, e-maila klienta); akceptacja `eq(status, wyslana)` — bez wyścigu i dubli; pytania z limitami.

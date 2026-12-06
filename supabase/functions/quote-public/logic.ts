@@ -86,6 +86,7 @@ export function publicQuoteView({ quote, items, settings, today }: { quote: Quot
       client_street: String(quote.client_street || ""),
       client_city: String(quote.client_city || ""),
       vat_mode: String(quote.vat_mode || "oba"),
+      layout: String(quote.layout || "standard"),
       intro: String(quote.intro || ""),
       scope: String(quote.scope || ""),
       discount_note: String(quote.discount_note || ""),
