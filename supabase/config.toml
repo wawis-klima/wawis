@@ -40,3 +40,9 @@ verify_jwt = false # zapis tylko po sprawdzeniu current_user_is_admin w funkcji;
 
 [functions.qr-service-request]
 verify_jwt = false # publiczna strona naklejki QR: tylko bezpieczne dane urządzenia i zgłoszenie z limitami
+
+[functions.quote-public]
+verify_jwt = false # 15.07 publiczna strona wyceny: dostęp tylko z losowym kodem linku (32+ znaki), bez danych wewnętrznych; pytania z limitami
+
+[functions.quote-send]
+verify_jwt = true # 15.07 wysyłka wyceny: sesja administratora + current_user_is_admin (MFA) w funkcji

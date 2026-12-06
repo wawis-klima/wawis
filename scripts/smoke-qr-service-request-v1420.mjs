@@ -188,7 +188,8 @@ assert.equal(hasStoredWawisSession({ getItem() { throw new Error('private'); } }
 
 const main = fs.readFileSync('src/main.jsx', 'utf8');
 assert.match(main, /if \(publicQrMode\) return bootPublicQr\(\)/);
-assert.match(main, /if \(!publicQrMode\) \{\n  registerOfflineWorker\(\)\n  installVersionResumeGuard\(\)\n\}/, 'strona klienta bez service workera');
+// 15.07: także strona wyceny (?w=) bez service workera.
+assert.match(main, /if \(!publicQrMode( && !publicQuoteMode)?\) \{\n  registerOfflineWorker\(\)\n  installVersionResumeGuard\(\)\n\}/, 'strona klienta bez service workera');
 const page = fs.readFileSync('src/public-qr/PublicQrPage.jsx', 'utf8');
 assert.ok(page.includes('tabIndex={-1}') && page.includes('pqrTrap'), 'pole-pułapka ukryte');
 assert.ok(!/contractor|serial/i.test(page), 'strona klienta nie odwołuje się do danych klienta');

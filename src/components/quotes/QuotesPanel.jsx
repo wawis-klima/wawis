@@ -4,8 +4,10 @@ import {
   QUOTE_STATUSES, QUOTE_VAT_MODES, addDaysIso, deleteQuote, emptyQuoteDraft, formatPLN, formatQuoteDate, itemNet,
   loadPriceList, loadQuote, loadQuoteContractors, loadQuotes, quoteDisplayStatus, quoteStatusLabel, quoteTotals,
   saveQuote, setQuoteStatus, todayIso, validateQuoteDraft, QUOTE_VALID_DAYS,
+  blobToBase64, formatQuoteDateTime, loadQuoteEvents, quoteEventLabel, quoteNeedsReminder, quotePdfFileName, quotePublicLink,
+  sendQuoteToClient,
 } from '../../modules/quotes.js';
-import { openQuotePdf } from '../../modules/quote-pdf.js';
+import { createQuotePdfBlob, openQuotePdf } from '../../modules/quote-pdf.js';
 import PriceListCard from './PriceListCard.jsx';
 
 // WAWIS 15.05 — moduł „Wyceny”, etap 1 (zgoda właściciela 06.12.2026). Tylko administrator, tylko komputer.
@@ -15,10 +17,11 @@ import PriceListCard from './PriceListCard.jsx';
 let keySeq = 0;
 const newKey = () => `new-${Date.now()}-${keySeq += 1}`;
 
-const LIST_FILTERS = [['active', 'Aktywne'], ['zaakceptowana', 'Zaakceptowane'], ['closed', 'Odrzucone i wygasłe'], ['all', 'Wszystkie']];
+const LIST_FILTERS = [['active', 'Aktywne'], ['remind', 'Do przypomnienia'], ['zaakceptowana', 'Zaakceptowane'], ['closed', 'Odrzucone i wygasłe'], ['all', 'Wszystkie']];
 
 function matchesFilter(quote, filter, today) {
   const status = quoteDisplayStatus(quote, today);
+  if (filter === 'remind') return quoteNeedsReminder(quote);
   if (filter === 'active') return status === 'szkic' || status === 'wyslana';
   if (filter === 'zaakceptowana') return status === 'zaakceptowana';
   if (filter === 'closed') return status === 'odrzucona' || status === 'wygasla';
@@ -49,6 +52,7 @@ export default function QuotesPanel({ supabase }) {
   useEffect(() => { void reload(); }, [reload]);
 
   const visible = useMemo(() => quotes.filter((quote) => matchesFilter(quote, filter, today)), [quotes, filter, today]);
+  const remindCount = useMemo(() => quotes.filter((quote) => quoteNeedsReminder(quote)).length, [quotes]);
 
   async function openQuote(id) {
     setError('');
@@ -91,7 +95,9 @@ export default function QuotesPanel({ supabase }) {
           <div className="quotesFilter" role="tablist" aria-label="Filtr wycen">
             {LIST_FILTERS.map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={filter === key}
-                className={`quotesFilterTab${filter === key ? ' active' : ''}`} onClick={() => setFilter(key)}>{label}</button>
+                className={`quotesFilterTab${filter === key ? ' active' : ''}`} onClick={() => setFilter(key)}>
+                {label}{key === 'remind' && remindCount ? <span className="quotesCount" data-testid="quotes-remind-count"> {remindCount}</span> : null}
+              </button>
             ))}
           </div>
           {error ? <p className="quotesError" role="alert">{error}</p> : null}
@@ -115,7 +121,12 @@ export default function QuotesPanel({ supabase }) {
                       <td>{formatQuoteDate(quote.issue_date)}</td>
                       <td>{formatQuoteDate(quote.valid_until) || '—'}</td>
                       <td className="num">{formatPLN(quote.total_net)}</td>
-                      <td><span className={`quoteStatus ${status}`} data-quote-status={status}>{quoteStatusLabel(status)}</span></td>
+                      <td>
+                        <span className={`quoteStatus ${status}`} data-quote-status={status}>{quoteStatusLabel(status)}</span>
+                        {quote.question_at ? <span className="quoteFlag question" title={`Pytanie ${formatQuoteDateTime(quote.question_at)}`}>pytanie</span> : null}
+                        {status === 'wyslana' && quote.opened_at ? <span className="quoteFlag" data-testid="quote-opened-flag">otwarta {formatQuoteDateTime(quote.opened_at)}</span> : null}
+                        {status === 'wyslana' && !quote.opened_at && quote.sent_at ? <span className="quoteFlag muted">nieotwarta</span> : null}
+                      </td>
                     </tr>
                   );
                 })}
@@ -137,6 +148,17 @@ function QuoteEditor({ supabase, initial, onClose }) {
   const [notice, setNotice] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dirty, setDirty] = useState(!initial.id);
+  const [events, setEvents] = useState([]);
+  // Kanały wysyłki: domyślnie te, dla których klient ma dane (także po wyborze klienta z Kontrahentów), dopóki nie zmienisz.
+  const [sendChannelsChoice, setSendChannelsChoice] = useState(null);
+  const [sendResult, setSendResult] = useState(null);
+
+  useEffect(() => {
+    if (!draft.id) return undefined;
+    let alive = true;
+    loadQuoteEvents({ supabase, quoteId: draft.id }).then((rows) => { if (alive) setEvents(rows); }).catch(() => {});
+    return () => { alive = false; };
+  }, [supabase, draft.id, draft.status, draft.sent_at, draft.last_reminder_at]);
 
   useEffect(() => {
     let alive = true;
@@ -234,6 +256,40 @@ function QuoteEditor({ supabase, initial, onClose }) {
     setDraft((prev) => ({ ...prev, status }));
     setNotice(`Stan: ${quoteStatusLabel(status)}.`);
   });
+  const hasPhone = Boolean(String(draft.client_phone || '').trim());
+  const hasEmail = Boolean(String(draft.client_email || '').trim());
+  const sendChannels = {
+    sms: hasPhone && (sendChannelsChoice ? sendChannelsChoice.sms : true),
+    email: hasEmail && (sendChannelsChoice ? sendChannelsChoice.email : true),
+  };
+  const setSendChannels = (update) => setSendChannelsChoice(update(sendChannels));
+  const sendKind = draft.sent_at && draft.status === 'wyslana' ? 'reminder' : 'send';
+  const handleSend = () => run('send', async () => {
+    setSendResult(null);
+    const channels = { sms: Boolean(sendChannels.sms), email: Boolean(sendChannels.email) };
+    if (!channels.sms && !channels.email) throw new Error('Zaznacz SMS albo e-mail.');
+    const saved = dirty || !draft.id ? await persist() : draft;
+    let pdfBase64 = '';
+    if (channels.email) {
+      const { blob } = await createQuotePdfBlob(saved);
+      pdfBase64 = await blobToBase64(blob);
+    }
+    const result = await sendQuoteToClient({
+      supabase, quoteId: saved.id, kind: sendKind, channels, pdfBase64, pdfFileName: quotePdfFileName(saved),
+    });
+    setSendResult(result);
+    const fresh = await loadQuote({ supabase, id: saved.id });
+    setDraft((prev) => ({ ...prev, status: fresh.status, public_token: fresh.public_token, sent_at: fresh.sent_at,
+      last_reminder_at: fresh.last_reminder_at, opened_at: fresh.opened_at }));
+    const okChannels = Object.entries(result.results || {}).filter(([, value]) => value?.ok).map(([key]) => (key === 'sms' ? 'SMS' : 'e-mail'));
+    if (okChannels.length) setNotice(`${sendKind === 'reminder' ? 'Przypomnienie wysłane' : 'Wycena wysłana'}: ${okChannels.join(' i ')}.`);
+  });
+  const publicLink = quotePublicLink(draft.public_token);
+  const copyLink = () => run('copy', async () => {
+    await navigator.clipboard.writeText(publicLink);
+    setNotice('Skopiowano link do wyceny.');
+  });
+
   const handleDelete = () => run('delete', async () => {
     if (draft.id) await deleteQuote({ supabase, id: draft.id });
     onClose();
@@ -394,6 +450,66 @@ function QuoteEditor({ supabase, initial, onClose }) {
               <button type="button" className="btn small" data-testid="quote-delete" onClick={() => setConfirmDelete(true)}>Usuń wycenę</button>
             )}
           </div>
+        </fieldset>
+      </div>
+
+      <div className="quoteGrid">
+        <fieldset className="quoteBox quoteSendBox" data-testid="quote-send-box">
+          <legend>Wysyłka do klienta</legend>
+          <label className="quoteCheck">
+            <input type="checkbox" data-testid="quote-send-sms" checked={Boolean(sendChannels.sms)} disabled={!String(draft.client_phone || '').trim()}
+              onChange={(event) => setSendChannels((prev) => ({ ...prev, sms: event.target.checked }))} />
+            SMS z linkiem{draft.client_phone ? ` — ${draft.client_phone}` : ' (brak telefonu)'}
+          </label>
+          <label className="quoteCheck">
+            <input type="checkbox" data-testid="quote-send-email" checked={Boolean(sendChannels.email)} disabled={!String(draft.client_email || '').trim()}
+              onChange={(event) => setSendChannels((prev) => ({ ...prev, email: event.target.checked }))} />
+            E-mail z linkiem i PDF{draft.client_email ? ` — ${draft.client_email}` : ' (brak e-maila)'}
+          </label>
+          <p className="quotesMuted quoteSendHint">
+            {sendKind === 'reminder'
+              ? 'Klient dostanie przypomnienie z tym samym linkiem do wyceny.'
+              : 'Klient dostanie link do wyceny z przyciskiem „Akceptuję”. Wycena zmieni stan na „Wysłana”.'}
+          </p>
+          {draft.status === 'szkic' || draft.status === 'wyslana' ? (
+            <button type="button" className="btn primary" data-testid="quote-send" disabled={Boolean(busy)} onClick={() => void handleSend()}>
+              {busy === 'send' ? 'Wysyłam…' : sendKind === 'reminder' ? 'Przypomnij klientowi' : 'Wyślij klientowi'}
+            </button>
+          ) : <p className="quotesMuted">Wycena {quoteStatusLabel(draft.status).toLowerCase()} — wysyłka niedostępna.</p>}
+          {sendResult?.results ? (
+            <ul className="quoteSendResults" data-testid="quote-send-results">
+              {Object.entries(sendResult.results).map(([key, value]) => (
+                <li key={key} className={value?.ok ? 'ok' : 'fail'}>{key === 'sms' ? 'SMS' : 'E-mail'}: {value?.ok ? 'wysłano' : value?.error || 'nie wysłano'}</li>
+              ))}
+            </ul>
+          ) : null}
+          {publicLink ? (
+            <div className="quoteLinkRow">
+              <input className="input" readOnly aria-label="Link do wyceny" data-testid="quote-public-link" value={publicLink} />
+              <button type="button" className="btn small" onClick={() => void copyLink()}>Kopiuj link</button>
+              <a className="btn small" href={publicLink} target="_blank" rel="noopener noreferrer">Podgląd jak klient</a>
+            </div>
+          ) : null}
+        </fieldset>
+        <fieldset className="quoteBox quoteHistory" data-testid="quote-history">
+          <legend>Historia</legend>
+          {draft.status === 'zaakceptowana' && draft.accepted_at ? (
+            <p className="quotesNotice" data-testid="quote-accepted-info">
+              Zaakceptowana przez klienta {formatQuoteDateTime(draft.accepted_at)}{draft.accept_note ? ` — „${draft.accept_note}”` : ''}
+            </p>
+          ) : null}
+          {events.length ? (
+            <ul className="quoteEvents">
+              {events.map((event) => (
+                <li key={event.id} className={event.ok === false ? 'fail' : ''} data-testid="quote-event">
+                  <span className="quotesMuted">{formatQuoteDateTime(event.created_at)}</span> {quoteEventLabel(event)}
+                  {event.kind === 'question' && event.note ? <span className="quoteEventNote">: „{event.note}”{event.channel?.startsWith('tel:') ? ` · tel. ${event.channel.slice(6)}` : ''}</span> : null}
+                  {event.kind === 'accepted' && event.note ? <span className="quoteEventNote">: „{event.note}”</span> : null}
+                  {event.ok === false && event.note ? <span className="quoteEventNote"> ({event.note})</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="quotesMuted">Jeszcze nic się nie wydarzyło.</p>}
         </fieldset>
       </div>
     </section>

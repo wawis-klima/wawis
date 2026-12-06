@@ -184,6 +184,7 @@ function createSeedData() {
     ],
     quotes: [],
     quote_items: [],
+    quote_events: [],
     contractors: [
       { id: 'mock-contractor-001', company_name: 'Klient Testowy A', email: 'klient.a@example.test', phone: '500100200', city: 'Warszawa', street: 'Klimatyczna 12', is_active: true, created_at: '2026-04-10T08:00:00.000Z' },
       { id: 'mock-contractor-002', company_name: 'Klient Testowy B', email: 'klient.b@example.test', phone: '500300400', city: 'Kraków', street: 'Chłodna 5', is_active: true, created_at: '2026-04-11T08:00:00.000Z' },
@@ -1016,6 +1017,35 @@ export function createMockSupabaseClient() {
           const job = store.jobs.find((item) => String(item.id) === String(body.jobId));
           if (!job?.vat_invoice_fakturownia_confirmed) return { data: { error: 'Ten montaż nie ma potwierdzonej faktury z Fakturowni.' }, error: null };
           return { data: { ok: true, invoiceNumber: job.vat_invoice_fakturownia_invoice_number || '', fileName: 'faktura-mock.pdf', pdfBase64: 'JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCAyMDAgMjAwXS9SZXNvdXJjZXM8PD4+Pj4KZW5kb2JqCnhyZWYKMCA0CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMDUgMDAwMDAgbiAKdHJhaWxlcgo8PC9TaXplIDQvUm9vdCAxIDAgUj4+CnN0YXJ0eHJlZgoxODQKJSVFT0YK' }, error: null };
+        }
+        // 15.07: wysyłka wyceny (atrapa quote-send — bez SMSAPI i poczty; kod linku stały do testów).
+        if (name === 'quote-send') {
+          const quote = (store.quotes || []).find((item) => String(item.id) === String(body.quoteId));
+          if (!quote) return { data: null, error: { message: 'Nie znaleziono wyceny.', context: { json: async () => ({ error: 'Nie znaleziono wyceny.' }) } } };
+          const kind = body.kind === 'reminder' ? 'reminder' : 'send';
+          if (kind === 'reminder' ? quote.status !== 'wyslana' : !['szkic', 'wyslana'].includes(quote.status)) {
+            const message = 'Ta wycena jest już zaakceptowana albo odrzucona.';
+            return { data: null, error: { message, context: { json: async () => ({ error: message }) } } };
+          }
+          if (body.channels?.email && !String(body.pdfBase64 || '').startsWith('JVBER')) {
+            const message = 'Nie udało się dołączyć PDF wyceny.';
+            return { data: null, error: { message, context: { json: async () => ({ error: message }) } } };
+          }
+          if (!Array.isArray(store.quote_events)) store.quote_events = [];
+          quote.public_token = quote.public_token || 'mockQuoteToken_abcdefghijklmnopqrstuv';
+          const results = {};
+          if (body.channels?.sms) results.sms = String(quote.client_phone || '').replace(/\D/g, '').length >= 9 ? { ok: true } : { ok: false, error: 'Brak poprawnego numeru telefonu klienta (9 cyfr).' };
+          if (body.channels?.email) results.email = /@/.test(String(quote.client_email || '')) ? { ok: true } : { ok: false, error: 'Brak poprawnego adresu e-mail klienta.' };
+          const at = nowIso();
+          for (const [channel, result] of Object.entries(results)) {
+            store.quote_events.push({ id: `mock-quote-event-${Date.now()}-${channel}-${Math.random().toString(36).slice(2, 6)}`, quote_id: quote.id,
+              kind: kind === 'reminder' ? 'reminder' : 'sent', channel, ok: result.ok, note: result.ok ? '' : result.error, created_at: at });
+          }
+          if (Object.values(results).some((result) => result.ok)) {
+            if (kind === 'reminder') quote.last_reminder_at = at;
+            else Object.assign(quote, { sent_at: at, status: quote.status === 'szkic' ? 'wyslana' : quote.status });
+          }
+          return { data: { ok: true, link: `https://serwis.wawis.pl/?w=${quote.public_token}`, results }, error: null };
         }
         // 15.02: kontrola faktury (atrapa jak Edge Function: potwierdzona → ALREADY_CONFIRMED).
         if (name === 'fakturownia-client' && body.action === 'pending') return { data: { ok: true, pending: false }, error: null };

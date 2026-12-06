@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.06",
+  "version": "15.07",
   "scope": "full",
-  "release_branch": "release/v15.06",
+  "release_branch": "release/v15.07",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Wycena PDF: odstępy kolumn. Backend bez zmian."
+    "notes": "Wyceny etap 2. Backend: migracja 20261206150000 (kolumny quotes + quote_events), Edge Functions quote-public (verify_jwt=false) i quote-send (verify_jwt=true) — zgoda właściciela 06.12.2026; wdrażane przed frontem."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.06",
+    "source_branch": "release/v15.07",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.06.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.07; quote-public info dla nieznanego kodu = 404.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.06: wycena PDF — odstępy kolumn",
-    "release_ci": "WAWIS PR checks + smoke-quotes-v1505",
-    "postdeploy": "Vercel READY/15.06; brak błędów runtime."
+    "code": "15.07: wyceny etap 2 — link dla klienta",
+    "release_ci": "WAWIS PR checks + smoke-quotes-public-v1507 + E2E public-quote-v1507, desktop-quotes-send-v1507",
+    "postdeploy": "Vercel READY/15.07; quote-public 404 dla nieznanego kodu; brak błędów runtime."
   }
 }

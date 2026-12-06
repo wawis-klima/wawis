@@ -165,7 +165,7 @@ function quoteError(error) {
 
 export async function loadQuotes({ supabase }) {
   const { data, error } = await supabase.from('quotes')
-    .select('id, number, number_year, number_seq, status, client_name, client_city, issue_date, valid_until, vat_mode, total_net, updated_at')
+    .select('id, number, number_year, number_seq, status, client_name, client_city, issue_date, valid_until, vat_mode, total_net, updated_at, sent_at, opened_at, accepted_at, question_at, last_reminder_at')
     .order('number_year', { ascending: false }).order('number_seq', { ascending: false });
   if (error) throw quoteError(error);
   return Array.isArray(data) ? data : [];
@@ -292,4 +292,80 @@ export function quotePdfFileName(quote = {}) {
     .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'klient';
   const number = String(quote.number || 'szkic').replace(/\//g, '-');
   return `wycena-${number}-${slug}.pdf`.toLowerCase();
+}
+
+// ---------- 15.07: etap 2 — link dla klienta, wysyłka SMS/e-mail, przypomnienia, historia ----------
+
+// Przypomnienie: wycena wysłana bez odpowiedzi od 3 dni (decyzja właściciela 06.12.2026: lista + ręczny SMS).
+export const QUOTE_REMINDER_DAYS = 3;
+export const QUOTE_PUBLIC_BASE_URL = 'https://serwis.wawis.pl';
+
+export function quotePublicLink(token, base = QUOTE_PUBLIC_BASE_URL) {
+  return token ? `${String(base).replace(/\/$/, '')}/?w=${encodeURIComponent(token)}` : '';
+}
+
+/** Czy wycena czeka na przypomnienie: wysłana, ważna, bez akceptacji, 3 dni od wysyłki / ostatniego przypomnienia. */
+export function quoteNeedsReminder(quote = {}, now = new Date(), today = todayIso(now)) {
+  if (quoteDisplayStatus(quote, today) !== 'wyslana') return false;
+  const last = quote.last_reminder_at || quote.sent_at;
+  if (!last) return false;
+  const lastTime = new Date(last).getTime();
+  if (!Number.isFinite(lastTime)) return false;
+  return now.getTime() - lastTime >= QUOTE_REMINDER_DAYS * 24 * 3600 * 1000;
+}
+
+const EVENT_LABELS = {
+  sent: 'Wysłano',
+  reminder: 'Przypomnienie',
+  opened: 'Klient otworzył wycenę',
+  accepted: 'Klient zaakceptował',
+  question: 'Pytanie klienta',
+};
+
+export function quoteEventLabel(event = {}) {
+  const base = EVENT_LABELS[event.kind] || 'Zdarzenie';
+  const channel = event.channel === 'sms' ? ' — SMS' : event.channel === 'email' ? ' — e-mail' : '';
+  if ((event.kind === 'sent' || event.kind === 'reminder') && event.ok === false) return `${base}${channel}: nie wysłano`;
+  return `${base}${channel}`;
+}
+
+export function formatQuoteDateTime(value) {
+  const date = new Date(value || '');
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(date);
+}
+
+export async function loadQuoteEvents({ supabase, quoteId }) {
+  const { data, error } = await supabase.from('quote_events').select('*').eq('quote_id', quoteId).order('created_at', { ascending: false });
+  if (error) return [];
+  return (Array.isArray(data) ? data : []).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+}
+
+export function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || '').replace(/^data:[^,]*,/, ''));
+    reader.onerror = () => reject(new Error('Nie udało się przygotować PDF.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function functionError(error, fallback) {
+  try {
+    const body = typeof error?.context?.json === 'function' ? await error.context.json() : null;
+    if (body) return body;
+  } catch {
+    // brak treści odpowiedzi
+  }
+  return { error: error?.message || fallback };
+}
+
+/** Wysyłka (send) albo przypomnienie (reminder) przez funkcję serwera quote-send. Zwraca wyniki dla SMS i e-maila. */
+export async function sendQuoteToClient({ supabase, quoteId, kind = 'send', channels, pdfBase64 = '', pdfFileName = '' }) {
+  const { data, error } = await supabase.functions.invoke('quote-send', {
+    body: { quoteId, kind, channels, pdfBase64, pdfFileName },
+  });
+  const payload = error ? await functionError(error, 'Nie udało się wysłać wyceny.') : (data || {});
+  if (!payload.results) throw new Error(payload.error || 'Nie udało się wysłać wyceny.');
+  return payload;
 }

@@ -16,6 +16,7 @@ import { applyTheme, readStoredTheme } from './modules/theme.js'
 import { requestUpdateReload } from './modules/update-reload-guard.js'
 import { readQrCodeFromLocation } from './modules/qr-stickers.js'
 import { shouldShowPublicQrPage } from './public-qr/public-qr-api.js'
+import { isStaffPreview, readQuoteTokenFromLocation } from './public-quote/public-quote-api.js'
 
 // WAWIS 14.20: klient (bez sesji pracownika) po zeskanowaniu naklejki QR widzi publiczną stronę zgłoszenia,
 // a nie ekran logowania. Bez service workera i sprawdzania wersji — to nie jest instalacja aplikacji.
@@ -27,6 +28,11 @@ const publicQrMode = typeof window !== 'undefined' && (() => {
     return false
   }
 })()
+
+// WAWIS 15.07: link z wyceny (?w=<kod>) — strona wyceny dla klienta, także na urządzeniu pracownika (podgląd,
+// bez liczenia otwarcia). Bez service workera i sprawdzania wersji, jak strona naklejki QR.
+const publicQuoteToken = typeof window !== 'undefined' ? readQuoteTokenFromLocation() : ''
+const publicQuoteMode = Boolean(publicQuoteToken)
 
 const VERSION_CHECK_COOLDOWN_MS = 5000
 let versionCheckInFlight = false
@@ -162,7 +168,21 @@ async function bootPublicQr() {
   )
 }
 
+async function bootPublicQuote() {
+  window.__wawisBootTrace?.mark?.('imports')
+  const { default: PublicQuotePage } = await import('./public-quote/PublicQuotePage.jsx')
+  let preview = false
+  try { preview = isStaffPreview({ storage: window.localStorage, session: window.sessionStorage }) } catch { preview = false }
+  window.__wawisBootTrace?.mark?.('render-requested')
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <PublicQuotePage token={publicQuoteToken} preview={preview} />
+    </React.StrictMode>
+  )
+}
+
 async function boot() {
+  if (publicQuoteMode) return bootPublicQuote()
   if (publicQrMode) return bootPublicQr()
   window.__wawisBootTrace?.mark?.('imports')
   const useMobile791 = isMobileRuntime()
@@ -235,7 +255,7 @@ boot().catch((error) => {
   }
 })
 
-if (!publicQrMode) {
+if (!publicQrMode && !publicQuoteMode) {
   registerOfflineWorker()
   installVersionResumeGuard()
 }
