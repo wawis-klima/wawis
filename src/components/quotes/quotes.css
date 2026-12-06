@@ -1,0 +1,71 @@
+/* WAWIS 15.05 — moduł „Wyceny” (komputer, administrator). Rozmiary liter jak w innych panelach (bez zmian). */
+.quotesPanel { display: grid; gap: 14px; }
+.quotesHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.quotesHead h2 { margin: 0; display: inline-block; margin-right: 10px; }
+.quotesLead { margin: 4px 0 0; color: var(--wr-text-c-5a6b80); max-width: 720px; }
+.quotesTools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.quotesMuted { color: var(--wr-text-c-5a6b80); }
+.quotesError { color: var(--wr-text-red-700); font-weight: 600; margin: 0; }
+.quotesNotice { color: var(--wr-text-c-1d7a46); font-weight: 700; margin: 0; }
+.quotesEmpty { color: var(--wr-text-c-5a6b80); margin: 8px 0; }
+.quotesTabs, .quotesFilter { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--wr-line-c-dbe6f2); padding-bottom: 10px; }
+.quotesTab, .quotesFilterTab { border: 1px solid var(--wr-line-c-dbe6f2); background: var(--wr-bg-white); color: var(--wr-text-c-10203a);
+  border-radius: 999px; padding: 7px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.quotesTab.active, .quotesFilterTab.active { border-color: var(--wr-line-blue-600); background: var(--wr-bg-blue-100); color: var(--wr-text-blue-700); }
+.quotesTable { width: 100%; border-collapse: collapse; }
+.quotesTable th { text-align: left; font-size: 12px; text-transform: uppercase; color: var(--wr-text-c-5a6b80); padding: 8px 10px; border-bottom: 1px solid var(--wr-line-c-dbe6f2); }
+.quotesTable td { padding: 10px; border-bottom: 1px solid var(--wr-line-c-dbe6f2); }
+.quotesTable tbody tr { cursor: pointer; }
+.quotesTable tbody tr:hover { background: var(--wr-bg-blue-50, var(--wr-bg-blue-100)); }
+.quotesTable .num, .quoteItems .num { text-align: right; font-variant-numeric: tabular-nums; }
+.quoteNumber { font-weight: 700; white-space: nowrap; }
+.quoteStatus { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; border: 1px solid var(--wr-line-c-dbe6f2);
+  background: var(--wr-bg-white); color: var(--wr-text-c-10203a); white-space: nowrap; }
+.quoteStatus.wyslana { background: var(--wr-bg-blue-100); border-color: var(--wr-line-blue-600); color: var(--wr-text-blue-700); }
+.quoteStatus.zaakceptowana { background: var(--wr-bg-green-50); border-color: var(--wr-line-green-200); color: var(--wr-text-c-1d7a46); }
+.quoteStatus.odrzucona, .quoteStatus.wygasla { background: var(--wr-bg-red-100); border-color: var(--wr-line-red-300); color: var(--wr-text-red-700); }
+.quoteBack { margin-bottom: 8px; display: block; }
+.quoteGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.quoteBox { border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 14px; padding: 12px 14px; margin: 0; display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; background: var(--wr-bg-white); min-width: 0; }
+.quoteBox legend { font-weight: 800; padding: 0 6px; }
+.quoteField { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--wr-text-c-5a6b80); min-width: 0; }
+.quoteField.wide { grid-column: 1 / -1; }
+.quoteField .input { margin: 0; width: 100%; min-width: 0; }
+.quoteField textarea.input { resize: vertical; font: inherit; }
+.quoteSection { grid-template-columns: minmax(0, 1fr); }
+.quoteSectionHead { display: flex; gap: 10px; align-items: center; }
+.quoteSectionTitle { font-weight: 800; max-width: 420px; margin: 0; }
+.quoteItems { width: 100%; border-collapse: collapse; }
+.quoteItems th { text-align: left; font-size: 12px; color: var(--wr-text-c-5a6b80); padding: 4px 6px; }
+.quoteItems td { padding: 4px 6px; vertical-align: middle; }
+.quoteItems .input { margin: 0; width: 100%; min-width: 0; }
+.quoteItems .input.qty { width: 70px; text-align: right; }
+.quoteItems .input.unit { width: 60px; }
+.quoteItems .input.price { width: 110px; text-align: right; }
+.quoteItemValue { white-space: nowrap; font-weight: 700; }
+.quoteAddRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.quoteAddRow select.input { max-width: 420px; margin: 0; }
+.quoteSectionSum { margin-left: auto; font-weight: 800; }
+.quoteTotals { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.quoteTotalRow { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.quoteTotalRow.main { font-size: 1.1em; border-bottom: 1px solid var(--wr-line-c-dbe6f2); padding-bottom: 6px; }
+.quoteStatusActions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.quoteStatusActions .btn.active { border-color: var(--wr-line-blue-600); background: var(--wr-bg-blue-100); color: var(--wr-text-blue-700); }
+.btn.small { min-height: 32px; padding: 4px 10px; }
+.btn.danger { border-color: var(--wr-line-red-300); color: var(--wr-text-red-700); }
+.priceListCard { display: grid; gap: 12px; }
+.priceGroup { display: grid; gap: 6px; }
+.priceGroup h3 { margin: 6px 0 2px; }
+.priceRow { display: grid; grid-template-columns: minmax(0, 1fr) 110px 44px 110px 100px 110px; gap: 10px; align-items: center;
+  border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 10px; padding: 6px 10px; background: var(--wr-bg-white); }
+.priceRow.inactive { opacity: 0.6; }
+.priceRow .input { margin: 0; min-width: 0; width: 100%; }
+.priceRow .input.price { text-align: right; }
+.priceRowNew { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 70px 110px auto auto; }
+.priceRow .quotesError { grid-column: 1 / -1; }
+.priceActive { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.priceNow { text-align: right; white-space: nowrap; }
+@media (max-width: 1100px) {
+  .quoteGrid { grid-template-columns: minmax(0, 1fr); }
+}

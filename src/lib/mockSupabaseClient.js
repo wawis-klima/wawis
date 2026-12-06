@@ -174,6 +174,16 @@ function createSeedData() {
     notifications: [
       { id: 'mock-notification-001', user_id: admin.id, title: 'Mock E2E', body: 'Powiadomienie testowe', is_read: false, created_at: '2026-04-22T11:00:00.000Z', link_job_id: 'mock-job-001' },
     ],
+    // 15.05: cennik wycen (fragment cennika właściciela, dane do testów).
+    quote_price_list: [
+      { id: 'mock-price-1', kind: 'urzadzenie', series: 'Rotenso Ukura H', name: 'Rotenso Ukura H 2,6 kW', power_kw: 2.6, area: '65–80 m3', unit: 'szt.', price_net: 2150, sort: 10, active: true },
+      { id: 'mock-price-2', kind: 'urzadzenie', series: 'Rotenso Ukura H', name: 'Rotenso Ukura H 3,5 kW', power_kw: 3.5, area: '80–100 m3', unit: 'szt.', price_net: 2300, sort: 20, active: true },
+      { id: 'mock-price-3', kind: 'urzadzenie', series: 'Rotenso Hiro (agregat multi)', name: 'Agregat Rotenso Hiro H50 (do 2 jednostek)', power_kw: null, area: '2 jedn.', unit: 'szt.', price_net: 3200, sort: 270, active: true },
+      { id: 'mock-price-4', kind: 'usluga', series: 'Usługi', name: 'Montaż standardowy (do 3 mb instalacji)', power_kw: null, area: null, unit: 'kpl.', price_net: 1500, sort: 370, active: true },
+      { id: 'mock-price-5', kind: 'usluga', series: 'Usługi', name: 'Wykonanie instalacji klimatyzacyjnej', power_kw: null, area: null, unit: 'mb', price_net: 150, sort: 380, active: true },
+    ],
+    quotes: [],
+    quote_items: [],
     contractors: [
       { id: 'mock-contractor-001', company_name: 'Klient Testowy A', email: 'klient.a@example.test', phone: '500100200', city: 'Warszawa', street: 'Klimatyczna 12', is_active: true, created_at: '2026-04-10T08:00:00.000Z' },
       { id: 'mock-contractor-002', company_name: 'Klient Testowy B', email: 'klient.b@example.test', phone: '500300400', city: 'Kraków', street: 'Chłodna 5', is_active: true, created_at: '2026-04-11T08:00:00.000Z' },
@@ -579,6 +589,44 @@ export function createMockSupabaseClient() {
             sessions: blocked ? [] : [{ createdAt: '2026-11-20T06:45:00Z', lastActiveAt: '2026-11-22T06:30:00Z',
               userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', current: String(item.id) === String(me) }] };
         }), error: null };
+      }
+      // 15.05: wyceny (jak quote_save_v1505 — numer W/MM/RRRR/NN, pozycje zastępowane w całości; tylko administrator).
+      if (name === 'quote_save_v1505') {
+        const me = restoreSession(store.users)?.user?.id || '';
+        const meProfile = (store.profiles || []).find((item) => String(item.id) === String(me));
+        if (!/^(admin|administrator)$/i.test(String(meProfile?.role || '').trim())) {
+          return { data: null, error: { message: 'admin_only', code: '42501' } };
+        }
+        if (!Array.isArray(store.quotes)) store.quotes = [];
+        if (!Array.isArray(store.quote_items)) store.quote_items = [];
+        const quote = payload.p_quote || {};
+        const items = Array.isArray(payload.p_items) ? payload.p_items : [];
+        const round = (value) => Math.round((Number(value) || 0) * 100) / 100;
+        const total = round(items.reduce((sum, item) => sum + round(round(item.quantity) * round(item.price_net)), 0));
+        const issue = String(quote.issue_date || nowIso().slice(0, 10));
+        const year = Number(issue.slice(0, 4));
+        let row = quote.id ? store.quotes.find((item) => String(item.id) === String(quote.id)) : null;
+        if (quote.id && !row) return { data: null, error: { message: 'quote_not_found' } };
+        if (!row) {
+          const seq = store.quotes.filter((item) => Number(item.number_year) === year).reduce((max, item) => Math.max(max, Number(item.number_seq) || 0), 0) + 1;
+          row = { id: `mock-quote-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, number: `W/${issue.slice(5, 7)}/${year}/${String(seq).padStart(2, '0')}`,
+            number_year: year, number_seq: seq, status: 'szkic', created_at: nowIso() };
+          store.quotes.push(row);
+        }
+        Object.assign(row, {
+          contractor_id: quote.contractor_id || null, client_name: quote.client_name || '', client_street: quote.client_street || '',
+          client_city: quote.client_city || '', client_phone: quote.client_phone || '', client_email: quote.client_email || '',
+          client_nip: quote.client_nip || '', issue_date: issue, valid_until: quote.valid_until || null, vat_mode: quote.vat_mode || 'oba',
+          intro: quote.intro || '', scope: quote.scope || '', discount_note: quote.discount_note || '', client_notes: quote.client_notes || '',
+          internal_note: quote.internal_note || '', total_net: total, updated_at: nowIso(),
+        });
+        store.quote_items = store.quote_items.filter((item) => String(item.quote_id) !== String(row.id));
+        items.forEach((item, index) => store.quote_items.push({
+          id: `mock-quote-item-${row.id}-${index + 1}`, quote_id: row.id, position: index + 1,
+          section_index: Number(item.section_index) || 0, section_title: item.section_title || '', name: item.name || '',
+          quantity: round(item.quantity), unit: item.unit || 'szt.', price_net: round(item.price_net), price_list_id: item.price_list_id || null,
+        }));
+        return { data: [{ id: row.id, number: row.number }], error: null };
       }
       // 14.28: próby szczelności (tylko dane fikcyjne).
       // 14.36: Diagnostyka (komputer) — wzory podpisów pracowników (jak staff_signatures_admin_list_v1434).

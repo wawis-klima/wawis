@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.05 — moduł „Wyceny”, etap 1
+- Nowy moduł `quotes` (App, AdminDesktopShell, AppAuthenticatedLayout); istniejące moduły bez zmian.
+- Nowe tabele z RLS tylko dla administratora + restrykcyjna polityka MFA (jak 14.74). Migracja tylko dodaje; cennik wstawiany do pustej tabeli.
+- Kwoty: pozycja = ilość × cena (grosze), VAT od sumy netto; ta sama reguła w `quote_save_v1505` (total_net). Ochrona: `smoke-quotes-v1505`, `desktop-quotes-v1505`.
+
 ## 15.04 — stan faktury VAT w kolumnie FV (komputer)
 - `renderVatInvoiceCell` dostaje `desktopStatusFilter`; w „Zakończone” i „Bez faktury” pokazuje `getVatInvoiceStatus(job)` napisem. Kolumna Status bez zmian.
 - Szerokości w tych widokach: `DESKTOP_JOBS_TABLE_INVOICE_VIEW_WIDTHS` (suma bez zmian); test sprawdza szerokość tabeli, 12 px i brak ucięcia.
