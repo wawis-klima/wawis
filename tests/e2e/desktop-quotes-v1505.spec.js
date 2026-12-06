@@ -107,7 +107,8 @@ test.describe('15.05: wyceny — komputer', () => {
     await editor.getByTestId('quote-client-name').fill('Jan Nowak');
     await editor.getByTestId('quote-add-from-price-list').first().selectOption('mock-price-5');
     await editor.getByTestId('quote-item').first().getByLabel('Ilość').fill('20');
-    await editor.getByTestId('quote-add-section').click();
+    // 15.08: etapy przez „Rodzaj oferty” (przycisk „+ Dodaj etap” jest tylko w ofercie z etapami).
+    await editor.getByTestId('quote-layout').selectOption('etapy');
     const sections = editor.getByTestId('quote-section');
     await expect(sections).toHaveCount(2);
     await expect(sections.nth(0).getByLabel('Nazwa etapu')).toHaveValue('ETAP I');
