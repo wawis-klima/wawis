@@ -1,5 +1,8 @@
 # WAWIS — Regression Ledger
 
+## 15.06 — wycena PDF: odstępy kolumn
+- `QUOTE_PDF_COLUMNS` w `quote-pdf.js`; smoke sprawdza odstęp j.m. ↔ cena netto ≥ 15 pt przy najdłuższej cenie.
+
 ## 15.05 — moduł „Wyceny”, etap 1
 - Nowy moduł `quotes` (App, AdminDesktopShell, AppAuthenticatedLayout); istniejące moduły bez zmian.
 - Nowe tabele z RLS tylko dla administratora + restrykcyjna polityka MFA (jak 14.74). Migracja tylko dodaje; cennik wstawiany do pustej tabeli.

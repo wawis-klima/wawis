@@ -64,4 +64,17 @@ assert.equal((sql.match(/\('urzadzenie', 'Rotenso/g) || []).length, 36);
 assert.match(sql, /'Montaż standardowy \(do 3 mb instalacji\)', null, null, 'kpl\.', 1500/);
 assert.match(sql, /where not exists \(select 1 from public\.quote_price_list\)/);
 
+// 15.06: kolumny PDF — „j.m.” (do 4 znaków, ok. 22 pt) i cena do prawej (do „100 000,00 zł”, ok. 72 pt) z odstępem ≥ 15 pt.
+const pdfSource = readFileSync(new URL('../src/modules/quote-pdf.js', import.meta.url), 'utf8');
+const columns = pdfSource.match(/QUOTE_PDF_COLUMNS = Object\.freeze\(\{\s*lp: LEFT, name: LEFT \+ (\d+), qty: RIGHT - (\d+), unit: RIGHT - (\d+), price: RIGHT - (\d+), value: RIGHT/);
+assert.ok(columns, 'kolumny PDF wyceny');
+const [, nameOff, qtyOff, unitOff, priceOff] = columns.map(Number);
+const unitEnd = -unitOff + 22;
+const priceStart = -priceOff - 72;
+assert.ok(priceStart - unitEnd >= 15, `j.m. i cena netto za blisko (${priceStart - unitEnd} pt)`);
+assert.ok(-priceOff + 0 <= -72 - 15, 'cena netto i wartość za blisko');
+assert.ok(qtyOff - unitOff >= 10, 'ilość i j.m. za blisko');
+assert.ok(595.28 - 100 - qtyOff - nameOff >= 180, 'za wąska kolumna nazwy');
+assert.ok(!/toLowerCase\(\)\}/.test(pdfSource), 'nazwa etapu bez zmiany wielkości liter');
+
 console.log('smoke-quotes-v1505: OK');
