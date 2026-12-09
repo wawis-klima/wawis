@@ -1,5 +1,5 @@
 ## Aktualna wersja
-- 15.08
+- 15.09
 
 WAWIS 13.62: pilna naprawa zapisu zdjęć i tabliczek na iPhonach z lokalną bazą zdjęć v4 (pozostałość po wycofanych 13.42–13.48). Aplikacja otwiera bazę v3, v4 i przyszłe bez obniżania wersji, pokazuje „Zapisano na telefonie” tylko po rzeczywistym zapisie, nie zawiesza się przy zablokowanej bazie wstrzymuje stare zdjęcia z 22.10 do decyzji użytkownika („Wyślij stare zdjęcia” / „Usuń stare zdjęcia”) i oferuje akcję „Napraw kolejkę zdjęć” (wyłącznie po potwierdzeniu; usuwa tylko niewysłane zdjęcia z telefonu). Bez zmian backendu i transportu uploadu.
 
@@ -1068,6 +1068,7 @@ Aplikacja do katalogowania montaży klimatyzatorów dla firmy Wawis Klimatyzacja
 8. Globalne wyszukiwanie desktopowe znajduje klienta również po dodatkowym adresie, nazwie lokalizacji i notatce.
 
 ## Ostatnia poprawka
+- wersja `15.09` — powiadomienia PUSH z wysoką pilnością (`urgency: high`) i ważnością 24 h we wszystkich 9 funkcjach wysyłających, żeby iPhone w uśpieniu dostawał je od razu.
 - wersja `15.08` — Wyceny: trzy rodzaje oferty — zwykła, z etapami (I i II) i uproszczona (pozycje bez cen, „Koszt urządzeń wraz z montażem – … netto + VAT – … brutto”), w PDF i na stronie klienta (decyzja właściciela 06.12.2026).
 - wersja `15.07` — Wyceny etap 2: wysyłka SMS i e-mail z linkiem, strona wyceny dla klienta (?w=…) z „Akceptuję” i „Mam pytanie”, PUSH o otwarciu, akceptacji i pytaniu, lista „Do przypomnienia”, historia (decyzje właściciela 06.12.2026).
 - wersja `15.06` — Wycena PDF: szersze odstępy między kolumnami „j.m.” i „Cena netto”, suma etapu jako „Razem ETAP I: …” (zgłoszenie właściciela 06.12.2026).

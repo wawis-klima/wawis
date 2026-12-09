@@ -91,7 +91,7 @@ async function sendToAdmins({ adminClient, vapid, receiptEndpoint, notices }: { 
           : null,
       });
       try {
-        await webpush.sendNotification({ endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } }, payload);
+        await webpush.sendNotification({ endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } }, payload, { urgency: "high", TTL: 86400 });
         delivered += 1;
         if (attempt?.id) await adminClient.from("push_delivery_log").update({ status: "sent", response_code: 201, error_message: null }).eq("id", attempt.id);
       } catch (error) {

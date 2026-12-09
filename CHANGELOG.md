@@ -1,3 +1,8 @@
+## 15.09
+- PUSH: wszystkie wysyłki Web Push (`send-assignment-push`, `send-fuel-entry-push`, `send-protocol-signed-push`, `send-service-visit-assignment-push`, `send-service-visit-completed-push`, `notify-new-login`, `generate-service-sms-queue`, `qr-service-request`, `quote-public`) mają `urgency: "high"` i `TTL: 86400`. Przyczyna: 09.12.2026 powiadomienia o podpisanym protokole i zakończeniu montażu zostały przyjęte przez Apple (201), ale dotarły na telefon dopiero po kilku godzinach — bez nagłówka `Urgency` Apple traktuje PUSH jako zwykły i może wstrzymać go do wybudzenia telefonu.
+- `send-assignment-push`: wdrożona wersja z repozytorium obejmuje też zaległą weryfikację ról odbiorców z 12.69 (Codex P1-05), która nie trafiła wcześniej na produkcję.
+- Nowy smoke `scripts/smoke-push-urgency-v1509.mjs` pilnuje, żeby każda wysyłka PUSH miała wysoką pilność.
+
 ## 15.08
 - **Wyceny: trzy rodzaje oferty** (decyzja właściciela 06.12.2026, wzory ofert właściciela).
   - „Rodzaj oferty” w wycenie: **Zwykła (bez etapów)**, **Z etapami (I i II)** — od razu ETAP I i ETAP II z osobnymi sumami, **Uproszczona** — jak oferta „OSP Parkoszowice”: zakres prac, pozycje z ilością bez cen i jedna kwota „Koszt urządzeń wraz z montażem – … zł netto + 23% VAT – … zł brutto”.

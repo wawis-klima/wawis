@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.08",
+  "version": "15.09",
   "scope": "full",
-  "release_branch": "release/v15.08",
+  "release_branch": "release/v15.09",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Wyceny: rodzaje oferty. Backend: migracja 20261206170000 (quotes.layout + quote_save_v1505) i ponowne wdrożenie quote-public — przed frontem."
+    "notes": "PUSH urgency high + TTL 24h. Backend: ponowne wdrożenie 9 Edge Functions wysyłających PUSH (zgoda właściciela 09.12.2026) — przed scaleniem frontu."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.08",
+    "source_branch": "release/v15.09",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.08.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.09; get_edge_function: urgency high w 9 funkcjach.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.08: wyceny — trzy rodzaje oferty",
-    "release_ci": "WAWIS PR checks + E2E desktop-quote-layouts-v1508",
-    "postdeploy": "Vercel READY/15.08; brak błędów runtime."
+    "code": "15.09: PUSH z wysoką pilnością (urgency high, TTL 24h)",
+    "release_ci": "WAWIS PR checks + smoke-push-urgency-v1509",
+    "postdeploy": "Vercel READY/15.09; Edge Functions z urgency high; brak błędów runtime."
   }
 }
