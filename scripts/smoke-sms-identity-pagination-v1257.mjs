@@ -269,6 +269,20 @@ const jobA = '72000000-0000-4000-8000-000000000001';
 const jobA2 = '72000000-0000-4000-8000-000000000002';
 const jobB = '72000000-0000-4000-8000-000000000003';
 const groupA = '73000000-0000-4000-8000-000000000001';
+// 15.09: daty liczone względem dzisiaj — snapshot pokazuje wpisy z ostatnich 62 dni,
+// więc stałe daty z października 2026 przestały działać 08.12.2026 (bomba czasowa).
+const { rows: [clock] } = await db.query(`
+  with c as (
+    select ((((current_timestamp at time zone 'Europe/Warsaw')::date - 2) - interval '11 months')::date) as inst
+  )
+  select inst::text as inst,
+         private.service_sms_due_date(inst,1)::text as due,
+         (private.service_sms_due_date(inst,1) + 62)::text as window_end
+  from c
+`);
+const installDate = clock.inst;
+const dueDate = clock.due;
+const windowEnd = clock.window_end;
 
 await db.exec(`
   insert into public.contractors(id,phone) values
@@ -279,19 +293,19 @@ await db.exec(`
     id,contractor_id,phone,sms_recipient_phone,installation_date,
     service_reminder_years,sms_consent,sms_reminder_enabled
   ) values
-    ('${jobA}','${contractorA}','48500111222','48500111222','2025-11-06',1,true,true),
-    ('${jobA2}','${contractorA}','48500111222','48500111222','2025-11-06',1,true,true),
-    ('${jobB}','${contractorB}','48500111222','48500111222','2025-11-06',1,true,true);
+    ('${jobA}','${contractorA}','48500111222','48500111222','${installDate}',1,true,true),
+    ('${jobA2}','${contractorA}','48500111222','48500111222','${installDate}',1,true,true),
+    ('${jobB}','${contractorB}','48500111222','48500111222','${installDate}',1,true,true);
 `);
 
-let count = await db.query("select private.sms_actionable_queue_count_at(date '2026-10-06')::int as n");
+let count = await db.query(`select private.sms_actionable_queue_count_at(date '${dueDate}')::int as n`);
 assert.equal(count.rows[0].n, 2, 'Backend counter must count two contractors sharing one phone.');
 
 await db.exec(`
   insert into private.sms_reminder_groups(
     id,customer_key,normalized_phone,anchor_due_date,window_end_date
   ) values(
-    '${groupA}','contractor:${contractorA}','48500111222','2026-10-06','2026-12-07'
+    '${groupA}','contractor:${contractorA}','48500111222','${dueDate}','${windowEnd}'
   );
 
   insert into public.sms_log(
@@ -299,12 +313,12 @@ await db.exec(`
     reminder_group_id,reminder_group_primary
   ) values(
     '74000000-0000-4000-8000-000000000001',
-    '${jobA}','Klient A','48500111222','delivered','2026-10-06T05:00:00Z',
-    1,'2026-10-06','${groupA}',true
+    '${jobA}','Klient A','48500111222','delivered','${dueDate}T05:00:00Z',
+    1,'${dueDate}','${groupA}',true
   );
 `);
 
-count = await db.query("select private.sms_actionable_queue_count_at(date '2026-10-06')::int as n");
+count = await db.query(`select private.sms_actionable_queue_count_at(date '${dueDate}')::int as n`);
 assert.equal(count.rows[0].n, 1, 'Delivered contractor A must not hide contractor B sharing the phone.');
 
 const snapshot = await db.query('select public.admin_get_sms_module_snapshot() as result');

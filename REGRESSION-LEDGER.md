@@ -6,6 +6,7 @@
 - Przyczyna: `webpush.sendNotification` bez opcji → brak nagłówka `Urgency` (domyślnie normal) i TTL domyślne; APNs może odkładać takie powiadomienia na uśpionym iPhonie.
 - Poprawka: `{ urgency: "high", TTL: 86400 }` w 9 miejscach wysyłki. Strażnik: `scripts/smoke-push-urgency-v1509.mjs` (wykrywa każde nowe `sendNotification` bez tych opcji).
 - Obszar chroniony: PUSH (Edge Functions). Zgoda właściciela na wdrożenie funkcji: 09.12.2026.
+- Przy okazji: `smoke-sms-identity-pagination-v1257` miał stałe daty (termin 06.10.2026), a snapshot SMS pokazuje wpisy z ostatnich 62 dni — od 08.12.2026 test padał także na `main`. Daty liczone teraz względem dnia uruchomienia; logika produkcyjna bez zmian.
 
 ## 15.08 — wyceny: rodzaje oferty
 - `quotes.layout` + `quote_save_v1505` (bez pola `layout` w żądaniu — bez zmiany kolumny: zgodność ze starszą aplikacją). `effectiveQuoteLayout`: stare wyceny z etapami = „etapy”.
