@@ -191,7 +191,7 @@ Deno.serve(async (request) => {
             p256dh: subscription.p256dh,
             auth: subscription.auth,
           },
-        }, payload);
+        }, payload, { urgency: "high", TTL: 86400 });
 
         if (attempt?.id) {
           await finalizeDeliveryAttempt(adminClient, attempt.id, {
