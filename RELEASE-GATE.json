@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.09",
+  "version": "15.10",
   "scope": "full",
-  "release_branch": "release/v15.09",
+  "release_branch": "release/v15.10",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "PUSH urgency high + TTL 24h. Backend: ponowne wdrożenie 9 Edge Functions wysyłających PUSH (zgoda właściciela 09.12.2026) — przed scaleniem frontu."
+    "notes": "Ostrzeżenie SMS o zaciętych PUSH. Backend: migracja 20261211140000_push_stall_alert_v1510 (private + pg_cron) i nowa funkcja Edge push-stall-alert (zgoda właściciela 11.12.2026) — przed scaleniem frontu."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.09",
+    "source_branch": "release/v15.10",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.09; get_edge_function: urgency high w 9 funkcjach.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.10; cron.job wawis-push-stall-v1510; push-stall-alert ACTIVE.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.09: PUSH z wysoką pilnością (urgency high, TTL 24h)",
-    "release_ci": "WAWIS PR checks + smoke-push-urgency-v1509",
-    "postdeploy": "Vercel READY/15.09; Edge Functions z urgency high; brak błędów runtime."
+    "code": "15.10: SMS do administratora przy zaciętych PUSH",
+    "release_ci": "WAWIS PR checks + smoke-push-stall-alert-v1510",
+    "postdeploy": "Vercel READY/15.10; zadanie co 5 min; brak błędów runtime."
   }
 }

@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.10 — ostrzeżenie SMS o zaciętych PUSH
+
+- Objaw: 9–11.12.2026 PUSH do administratora (protokół, zakończenie montażu) przyjęte przez Apple (201), ale `received_at` dopiero po 1–24 h; pracownicy w tym czasie odbierali PUSH w 1–2 s. Podobne przerwy u administratora 2–6.11, 12.11 i 22.11. Za każdym razem pomagało wyłączenie i włączenie PUSH w aplikacji (nowy adres u Apple).
+- Przyczyna: po stronie Apple / iOS (aplikacja z ekranu początkowego); serwer wysyła na czas — nie do naprawy po naszej stronie, ale wykrywalne po braku potwierdzenia odbioru.
+- Rozwiązanie: `private.run_push_stall_check_v1510()` co 5 min → `push-stall-alert` → SMS na numer serwisowy. Strażnik: `scripts/smoke-push-stall-alert-v1510.mjs`; test lokalny na PostgreSQL 16 (świeże/zbyt stare/sprzed subskrypcji/pracownik — bez SMS; zacięty → 1 wywołanie; powtórka i kod jednorazowy; limit 6 h; uprawnienia; wycofanie).
+- Obszar chroniony: PUSH / Supabase (nowa tabela w `private`, funkcje, zadanie pg_cron, nowa funkcja Edge). Zgoda właściciela: 11.12.2026 („Ok rób”, kanał SMS na 606 553 984).
+
 ## 15.09 — PUSH z wysoką pilnością
 
 - Objaw: 09.12.2026 PUSH „Protokół podpisany” (10:29 UTC) i „zakończył zlecenie” (10:30 UTC) od Krystiana Swata przyjęte przez Apple (`response_code` 201), a `received_at` dopiero 16:56 UTC — w chwili testu PUSH administratora.

@@ -162,7 +162,8 @@
     "supabase/migrations/20261122130000_push_rekey_v1480.sql",
     "supabase/migrations/20261206100000_quotes_v1505.sql",
     "supabase/migrations/20261206150000_quotes_public_v1507.sql",
-    "supabase/migrations/20261206170000_quote_layout_v1508.sql"
+    "supabase/migrations/20261206170000_quote_layout_v1508.sql",
+    "supabase/migrations/20261211140000_push_stall_alert_v1510.sql"
   ],
   "migrationCoverageFrom": "20260917000000"
 }

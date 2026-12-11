@@ -1,3 +1,8 @@
+## 15.10
+- Ostrzeżenie SMS o zaciętych PUSH (decyzja właściciela 11.12.2026): zadanie bazy co 5 minut (6:00–21:59) sprawdza, czy telefon administratora potwierdził odbiór wysłanych PUSH. Brak potwierdzenia przez 15 minut → SMS na numer serwisowy z ustawień SMS (606 553 984) z instrukcją „przełącz PUSH na OFF, potem na ON”. Najwyżej 1 SMS na 6 godzin; po ponownym włączeniu PUSH stare wpisy się nie liczą.
+- Tło: 9–11.12.2026 (i kilka razy w listopadzie) Apple przyjmował PUSH do iPhone'a administratora, ale doręczał je dopiero po kilku godzinach; pomagało ponowne włączenie PUSH.
+- Nowe: migracja `20261211140000_push_stall_alert_v1510.sql`, funkcja Edge `push-stall-alert` (bez nowych sekretów), wycofanie `docs/push-stall-alert-rollback-v1510.sql`, smoke `scripts/smoke-push-stall-alert-v1510.mjs`.
+
 ## 15.09
 - PUSH: wszystkie wysyłki Web Push (`send-assignment-push`, `send-fuel-entry-push`, `send-protocol-signed-push`, `send-service-visit-assignment-push`, `send-service-visit-completed-push`, `notify-new-login`, `generate-service-sms-queue`, `qr-service-request`, `quote-public`) mają `urgency: "high"` i `TTL: 86400`. Przyczyna: 09.12.2026 powiadomienia o podpisanym protokole i zakończeniu montażu zostały przyjęte przez Apple (201), ale dotarły na telefon dopiero po kilku godzinach — bez nagłówka `Urgency` Apple traktuje PUSH jako zwykły i może wstrzymać go do wybudzenia telefonu.
 - `send-assignment-push`: wdrożona wersja z repozytorium obejmuje też zaległą weryfikację ról odbiorców z 12.69 (Codex P1-05), która nie trafiła wcześniej na produkcję.
