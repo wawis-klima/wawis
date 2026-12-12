@@ -1,3 +1,6 @@
+## 15.11
+- Ostrzeżenie SMS o zaciętych PUSH sprawdzane tylko w godzinach pracy 7:00–16:59 (decyzja właściciela 12.12.2026; w 15.10: 6:00–21:59). Migracja `20261212090000_push_stall_work_hours_v1511.sql` (create or replace zadania), bez zmian danych.
+
 ## 15.10
 - Ostrzeżenie SMS o zaciętych PUSH (decyzja właściciela 11.12.2026): zadanie bazy co 5 minut (6:00–21:59) sprawdza, czy telefon administratora potwierdził odbiór wysłanych PUSH. Brak potwierdzenia przez 15 minut → SMS na numer serwisowy z ustawień SMS (606 553 984) z instrukcją „przełącz PUSH na OFF, potem na ON”. Najwyżej 1 SMS na 6 godzin; po ponownym włączeniu PUSH stare wpisy się nie liczą.
 - Tło: 9–11.12.2026 (i kilka razy w listopadzie) Apple przyjmował PUSH do iPhone'a administratora, ale doręczał je dopiero po kilku godzinach; pomagało ponowne włączenie PUSH.

@@ -16,7 +16,11 @@ ok(/l\.created_at > p_now - interval '3 hours'/.test(sql), 'tylko świeże zdarz
 ok(/in \('administrator', 'admin'\)/.test(sql), 'tylko administratorzy');
 ok(/max\(s\.created_at\) from public\.push_subscriptions s[\s\S]*?s\.is_active = true/.test(sql), 'po ponownym włączeniu PUSH stare wpisy się nie liczą');
 ok(/a\.created_at > p_now - interval '6 hours' or a\.created_at >= l\.created_at/.test(sql), 'najwyżej 1 SMS na 6 h, tylko nowe zacięcia');
-ok(/v_hour < 6 or v_hour >= 22/.test(sql), 'bez SMS w nocy (22:00–5:59)');
+ok(/v_hour < 6 or v_hour >= 22/.test(sql), '15.10: bez SMS w nocy (22:00–5:59)');
+// 15.11: tylko godziny pracy 7:00–16:59 (decyzja właściciela 12.12.2026) — najnowsza definicja zadania.
+const sql1511 = read('supabase/migrations/20261212090000_push_stall_work_hours_v1511.sql').replace(/--[^\n]*/g, '');
+ok(/create or replace function private\.run_push_stall_check_v1510\(\)/.test(sql1511) && /v_hour < 7 or v_hour >= 17/.test(sql1511), '15.11: SMS tylko 7:00–16:59');
+ok(/revoke all on function private\.run_push_stall_check_v1510\(\) from public, anon, authenticated;/.test(sql1511), '15.11: zadanie bez dostępu z aplikacji');
 ok(/claim_push_stall_alert_v1510[\s\S]*?auth\.role\(\), ''\) <> 'service_role'/.test(sql), 'przyjęcie zadania tylko service_role');
 ok(/processed_at is null[\s\S]*?created_at > now\(\) - interval '15 minutes'/.test(sql), 'kod jednorazowy i krótko ważny');
 ok(/grant execute on function public\.claim_push_stall_alert_v1510\(uuid, text\) to service_role;/.test(sql), 'claim: grant tylko service_role');
@@ -27,6 +31,7 @@ ok(/functions\/v1\/push-stall-alert/.test(sql), 'zadanie wywołuje push-stall-al
 ok(!/\b(update|delete from|alter table)\s+public\./i.test(sql), 'bez zmian w istniejących tabelach i danych');
 const manifest = JSON.parse(read('supabase/rebuild/manifest-v1089.json'));
 ok(manifest.files.includes('supabase/migrations/20261211140000_push_stall_alert_v1510.sql'), 'migracja w manifeście odbudowy');
+ok(manifest.files.includes('supabase/migrations/20261212090000_push_stall_work_hours_v1511.sql'), 'migracja 15.11 w manifeście odbudowy');
 const rollback = read('docs/push-stall-alert-rollback-v1510.sql');
 ok(/cron\.unschedule\('wawis-push-stall-v1510'\)/.test(rollback), 'wycofanie wyłącza zadanie');
 ok(/\[functions\.push-stall-alert\]\s*\nverify_jwt = false/.test(read('supabase/config.toml')), 'config: funkcja bez JWT (kod zadania)');

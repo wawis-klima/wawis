@@ -1,5 +1,9 @@
 # WAWIS — Regression Ledger
 
+## 15.11 — ostrzeżenie o zaciętych PUSH w godzinach pracy
+
+- Decyzja właściciela 12.12.2026: sprawdzać tylko 7:00–17:00. `private.run_push_stall_check_v1510()` kończy bez działania poza 7:00–16:59 (Europe/Warsaw). Strażnik: `scripts/smoke-push-stall-alert-v1510.mjs` (sprawdzenie 15.11). Test lokalny PostgreSQL 16: migracja na 15.10, nowa definicja aktywna.
+
 ## 15.10 — ostrzeżenie SMS o zaciętych PUSH
 
 - Objaw: 9–11.12.2026 PUSH do administratora (protokół, zakończenie montażu) przyjęte przez Apple (201), ale `received_at` dopiero po 1–24 h; pracownicy w tym czasie odbierali PUSH w 1–2 s. Podobne przerwy u administratora 2–6.11, 12.11 i 22.11. Za każdym razem pomagało wyłączenie i włączenie PUSH w aplikacji (nowy adres u Apple).
