@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.12 — przedłużenie przypomnień SMS o 5 lat
+
+- Decyzja właściciela 15.12.2026 zmienia K23 z 11.76 (stałe 5 lat): po zakończonym okresie administrator może przedłużyć przypomnienia o 5 lat (maks. 10). CHECK `service_reminder_years in (5, 10)` w `jobs` i `devices`.
+- Ryzyka zamknięte w tej wersji: `admin_upsert_device` ustawiał zawsze 5 lat (cofałby przedłużenie przy edycji), `normalizeDeviceRecord` zamieniał każdą wartość na 5 (lista po przedłużeniu nadal pokazywałaby klienta). Strażnicy: `scripts/smoke-sms-ended-v1512.mjs`, `scripts/smoke-contractors-stage3-v1176.mjs` (10 zostaje, inne → 5), E2E `tests/e2e/desktop-sms-ended-v1512.spec.js`. Test lokalny PostgreSQL 16: pracownik/oba cele/okres trwa/zła data/po okresie/ponownie/powiązany montaż/edycja urządzenia/nowe urządzenie/CHECK 7 lat; migracja powtarzalna.
+- Produkcja 15.12.2026: 40 urządzeń po okresie (import starej bazy, montaże 2020–2021; jedno z datą 0100-04-17 — przycisk zablokowany „Sprawdź datę montażu”).
+
 ## 15.11 — ostrzeżenie o zaciętych PUSH w godzinach pracy
 
 - Decyzja właściciela 12.12.2026: sprawdzać tylko 7:00–17:00. `private.run_push_stall_check_v1510()` kończy bez działania poza 7:00–16:59 (Europe/Warsaw). Strażnik: `scripts/smoke-push-stall-alert-v1510.mjs` (sprawdzenie 15.11). Test lokalny PostgreSQL 16: migracja na 15.10, nowa definicja aktywna.
