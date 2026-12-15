@@ -9,7 +9,7 @@ import SmsClientDetailsCard from './SmsClientDetailsCard.jsx';
 import SmsDeviceDetailsCard from './SmsDeviceDetailsCard.jsx';
 import SmsEndedCard from './SmsEndedCard.jsx';
 import './sms-ended-v1512.css';
-import { buildEndedReminderRows, extendServiceReminders, formatExtensionResult } from '../../modules/sms-ended.js';
+import { buildEndedReminderRows, dismissEndedReminder, extendServiceReminders, formatExtensionResult, loadEndedReminderDismissals } from '../../modules/sms-ended.js';
 import { buildReminderMessage, buildSmsTargets, calculateServiceDueDate, deriveSmsQueue, formatSmsDate, getDefaultSmsSettings, getSentThisMonthLogs, getSmsStatusLabel, getSmsSummary } from '../../modules/sms.js';
 import { loadSmsHistoryPage, loadSmsModuleData, loadSmsSettingsOnly, saveSmsSettings } from '../../modules/sms-fetch.js';
 import { approveAndSendSmsLogs, deleteServiceSmsQueueItems, generateServiceSmsQueue, sendUnsentSmsLog, sendManualServiceSms, sendTestSms } from '../../modules/sms-send.js';
@@ -259,6 +259,7 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
   const [cityFilter, setCityFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [extendBusyKey, setExtendBusyKey] = useState('');
+  const [endedDismissed, setEndedDismissed] = useState(() => new Set());
 
   const targets = useMemo(() => buildSmsTargets({ jobs, devices }), [jobs, devices]);
   const jobById = useMemo(() => new Map((jobs || []).map((job) => [String(job.id), job])), [jobs]);
@@ -1000,7 +1001,17 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
   }), [sentThisMonthLogs, targetByIdentity]);
 
   // 15.12: klienci po okresie przypomnień (ostatnie przypomnienie + 62 dni minęło) — przedłużenie o 5 lat.
-  const endedRows = useMemo(() => buildEndedReminderRows(targets), [targets]);
+  const endedRows = useMemo(() => buildEndedReminderRows(targets, new Date(), endedDismissed), [targets, endedDismissed]);
+
+  // 15.14: pozycje usunięte z listy „Po okresie przypomnień” (przycisk „Usuń”).
+  useEffect(() => {
+    if (!isDesktopAdmin || !supabase || isSettingsOnlyView) return undefined;
+    let cancelled = false;
+    loadEndedReminderDismissals({ supabase })
+      .then((keys) => { if (!cancelled) setEndedDismissed(keys); })
+      .catch((error) => console.warn('Nie udało się pobrać usuniętych pozycji „Po okresie przypomnień”.', error));
+    return () => { cancelled = true; };
+  }, [isDesktopAdmin, supabase, isSettingsOnlyView]);
 
   const cityOptions = useMemo(() => {
     const values = new Set();
@@ -1114,6 +1125,25 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
       const message = formatExtensionResult(row, result, sent);
       if (sent && !sent.ok) setErrorMessage(message);
       else setInfoMessage(message);
+      setExtendBusyKey('');
+    }
+  }
+
+  async function handleDismissEnded(row) {
+    if (!row || extendBusyKey) return;
+    const question = `Usunąć z listy „Po okresie przypomnień”: ${row.client} (${row.model})?\n\n`
+      + 'Bez przedłużenia i bez SMS. Urządzenie, klient i historia SMS zostają w aplikacji.';
+    if (!window.confirm(question)) return;
+    setExtendBusyKey(`${row.key}:dismiss`);
+    setInfoMessage('');
+    setErrorMessage('');
+    try {
+      const key = await dismissEndedReminder({ supabase, row });
+      setEndedDismissed((prev) => new Set([...prev, key]));
+      setInfoMessage(`Usunięto z listy „Po okresie przypomnień”: ${row.client}.`);
+    } catch (error) {
+      setErrorMessage(normalizeDatabaseErrorMessage(error, 'Nie udało się usunąć pozycji z listy.'));
+    } finally {
       setExtendBusyKey('');
     }
   }
@@ -1403,6 +1433,7 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
               totalRows={filteredEndedRows.length}
               busyKey={extendBusyKey}
               onExtend={handleExtendReminders}
+              onDismiss={handleDismissEnded}
               onPageChange={setCurrentPage}
               onSelectClient={(row) => { setSelectedClient(row); setSelectedDevice(null); }}
               onSelectDevice={(row) => { setSelectedDevice(row); setSelectedClient(null); }}

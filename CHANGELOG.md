@@ -1,3 +1,7 @@
+## 15.14
+- Moduł SMS, „Po okresie przypomnień”: trzeci przycisk „Usuń” (decyzja właściciela 15.12.2026) — po potwierdzeniu pozycja znika z listy, bez przedłużenia i bez SMS. Urządzenie, klient, montaż i historia SMS zostają bez zmian; „Usuń” jest też przy pozycjach, których nie da się przedłużyć (np. zła data montażu).
+- Baza: `20261215130000_sms_reminder_dismiss_v1514.sql` — tabela `private.sms_reminder_dismissals_v1514` (kto i kiedy usunął), `admin_dismiss_ended_reminder_v1514`, `admin_list_ended_reminder_dismissals_v1514` (administrator z MFA). Przywrócenie pozycji: wpis usuwany z tej tabeli (SQL). Wycofanie: `docs/sms-reminder-dismiss-rollback-v1514.sql`.
+
 ## 15.13
 - Moduł SMS, „Po okresie przypomnień”: dwa przyciski — „Przedłuż o 5 lat” i „Przedłuż i wyślij SMS teraz” (decyzja właściciela 15.12.2026: przy montażu np. z lipca sam „Przedłuż” dałby pierwszy SMS dopiero w lipcu). Drugi przycisk po potwierdzeniu przedłuża i od razu wysyła SMS tą samą drogą co „Wyślij ponownie” w „Niewysłanych” (zgoda SMS, aktualny telefon, jedna wysyłka na klienta). SMS teraz nie zabiera przyszłej rocznicy: gdy tegoroczna rocznica jeszcze nie nadeszła, przyjdzie normalnie; gdy minęła, ten przegapiony SMS jest właśnie wysyłany teraz.
 - Baza: `20261215110000_sms_reminder_extend_send_now_v1513.sql` — `admin_extend_service_reminders_v1513(p_device_id, p_job_id, p_send_now)`; brak zgody lub telefonu → nic się nie zmienia. Nieudana wysyłka: przedłużenie zostaje, SMS czeka w „Niewysłanych”.

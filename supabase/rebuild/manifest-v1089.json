@@ -166,7 +166,8 @@
     "supabase/migrations/20261211140000_push_stall_alert_v1510.sql",
     "supabase/migrations/20261212090000_push_stall_work_hours_v1511.sql",
     "supabase/migrations/20261215090000_sms_reminder_extend_v1512.sql",
-    "supabase/migrations/20261215110000_sms_reminder_extend_send_now_v1513.sql"
+    "supabase/migrations/20261215110000_sms_reminder_extend_send_now_v1513.sql",
+    "supabase/migrations/20261215130000_sms_reminder_dismiss_v1514.sql"
   ],
   "migrationCoverageFrom": "20260917000000"
 }

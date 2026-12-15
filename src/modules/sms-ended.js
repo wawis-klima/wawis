@@ -31,10 +31,12 @@ function hasPhone(value) {
  * wysyłki minęło. Przedłużenie (+5 lat, maks. 10) ma sens tylko ze zgodą SMS, telefonem i gdy w kolejnych 5 latach
  * jest jeszcze termin do wysłania (zła data montażu, np. rok 0100, go nie ma).
  */
-export function buildEndedReminderRows(targets = [], now = new Date()) {
+export function buildEndedReminderRows(targets = [], now = new Date(), dismissed = null) {
   const todayDay = isoDay(getWarsawTodayIso(now));
   const rows = [];
   for (const target of targets || []) {
+    // 15.14: pozycje zamknięte przyciskiem „Usuń” nie wracają na listę.
+    if (dismissed && isDismissedTarget(target, dismissed)) continue;
     const installationDate = text(target.installation_date);
     const years = Math.max(1, Number.parseInt(String(target.service_reminder_years ?? ''), 10) || 5);
     const schedule = getReminderSchedule(installationDate, years);
@@ -81,17 +83,54 @@ export function buildEndedReminderRows(targets = [], now = new Date()) {
     || left.client.localeCompare(right.client, 'pl', { sensitivity: 'base' }));
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function baseJobId(row) {
+  return text(row?.source_job_id || row?.job_id).split('::')[0];
+}
+
+/** Urządzenie z katalogu → po id urządzenia; wiersz zastępczy z montażu (katalog niedostępny) → po montażu. */
+function resolveReminderTarget(row) {
+  const useDevice = row?.target_type === 'device' && UUID_PATTERN.test(text(row.id)) && row.source_kind !== 'job_fallback';
+  const jobId = row?.target_type === 'job' ? text(row.id) : baseJobId(row);
+  if (!useDevice && !jobId) throw new Error('Nie rozpoznano urządzenia — odśwież listę i spróbuj ponownie.');
+  return { deviceId: useDevice ? text(row.id) : null, jobId: useDevice ? null : jobId };
+}
+
+export function isDismissedTarget(target, dismissed) {
+  if (!dismissed || !target) return false;
+  if (target.target_type === 'device' && dismissed.has(`device:${text(target.id)}`)) return true;
+  if (target.target_type === 'job' && dismissed.has(`job:${text(target.id)}`)) return true;
+  return target.source_kind === 'job_fallback' && dismissed.has(`job:${baseJobId(target)}`);
+}
+
+export async function loadEndedReminderDismissals({ supabase }) {
+  if (!supabase) return new Set();
+  const { data, error } = await supabase.rpc('admin_list_ended_reminder_dismissals_v1514');
+  if (error) throw error;
+  const keys = new Set();
+  for (const item of Array.isArray(data) ? data : []) {
+    if (item?.device_id) keys.add(`device:${item.device_id}`);
+    if (item?.job_id) keys.add(`job:${item.job_id}`);
+  }
+  return keys;
+}
+
+/** 15.14: „Usuń” — bez przedłużenia i bez SMS; urządzenie, klient i historia zostają. Zwraca klucz do ukrycia. */
+export async function dismissEndedReminder({ supabase, row }) {
+  if (!supabase || !row) throw new Error('Brak danych do usunięcia z listy.');
+  const target = resolveReminderTarget(row);
+  const { error } = await supabase.rpc('admin_dismiss_ended_reminder_v1514', { p_device_id: target.deviceId, p_job_id: target.jobId });
+  if (error) throw error;
+  return target.deviceId ? `device:${target.deviceId}` : `job:${target.jobId}`;
+}
+
 export async function extendServiceReminders({ supabase, row, sendNow = false }) {
   if (!supabase || !row) throw new Error('Brak danych do przedłużenia przypomnień.');
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const jobId = text(row.source_job_id || row.job_id).split('::')[0];
-  // Urządzenie z katalogu → po id urządzenia; wiersz zastępczy z montażu (katalog niedostępny) → po montażu.
-  const useDevice = row.target_type === 'device' && uuid.test(text(row.id)) && row.source_kind !== 'job_fallback';
-  const targetJobId = row.target_type === 'job' ? text(row.id) : jobId;
-  if (!useDevice && !targetJobId) throw new Error('Nie rozpoznano urządzenia — odśwież listę i spróbuj ponownie.');
+  const target = resolveReminderTarget(row);
   const { data, error } = await supabase.rpc('admin_extend_service_reminders_v1513', {
-    p_device_id: useDevice ? row.id : null,
-    p_job_id: useDevice ? null : targetJobId,
+    p_device_id: target.deviceId,
+    p_job_id: target.jobId,
     p_send_now: sendNow === true,
   });
   if (error) throw error;

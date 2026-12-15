@@ -1,7 +1,7 @@
 import React from 'react';
 
 // WAWIS 15.12 — klienci po okresie przypomnień SMS: przedłużenie o kolejne 5 lat (rocznice montażu).
-// 15.13: drugi przycisk „Przedłuż i wyślij SMS teraz”.
+// 15.13: drugi przycisk „Przedłuż i wyślij SMS teraz”. 15.14: „Usuń” — bez przedłużenia i bez SMS.
 export default function SmsEndedCard({
   pageRows,
   currentPage,
@@ -9,6 +9,7 @@ export default function SmsEndedCard({
   totalRows,
   busyKey = '',
   onExtend,
+  onDismiss,
   onPageChange,
   onSelectClient,
   onSelectDevice,
@@ -76,6 +77,9 @@ export default function SmsEndedCard({
                         <span>{row.blockReason}</span>
                       </div>
                     )}
+                    <button type="button" className="smsDesktopGhostBtn" disabled={Boolean(busyKey)} onClick={() => onDismiss?.(row)}>
+                      {busyKey === `${row.key}:dismiss` ? 'Usuwanie…' : 'Usuń'}
+                    </button>
                   </div>
                 </td>
               </tr>
