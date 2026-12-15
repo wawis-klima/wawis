@@ -1,3 +1,8 @@
+## 15.16
+- Numer telefonu obowiązkowy przy każdym nowym kliencie (Kontrahenci, komputer i telefon) i nowym montażu (administrator i pracownik) — decyzja właściciela 15.12.2026. Co najmniej 9 cyfr (numer zagraniczny też przejdzie). Administrator może wybrać klienta z katalogu — wtedy montaż dostaje jego numer. Edycja starych klientów i montaży bez numeru działa jak dotąd.
+- Import XLSX kontrahentów: wiersz bez numeru trafia do „błędnych” zamiast przerywać import.
+- Moduł SMS: usunięty kafelek „Brak telefonu” (15.15) — po uzupełnieniu numerów zostali klienci z importu, do których nie ma numeru; zgoda na SMS zostaje, przypomnienia ruszą, jeśli numer zostanie wpisany w karcie klienta. Kolejka nadal nie tworzy wpisów za minione lata (15.15).
+
 ## 15.15
 - Moduł SMS (decyzja właściciela 15.12.2026, przegląd modułu):
   - piąty kafelek „Brak telefonu”: klienci ze zgodą na SMS bez prawidłowego numeru (dotąd kolejka pomijała ich po cichu; 15.12.2026: 75 urządzeń). Numer wpisuje się wprost w tabeli; starsze urządzenie → telefon klienta, montaż → numer do SMS (`sms_recipient_phone`, kontakt w montażu bez zmian). Baza: `admin_set_sms_phone_v1515` (administrator z MFA, ta sama walidacja co przy wysyłce);

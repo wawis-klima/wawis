@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.16 — numer telefonu obowiązkowy, bez kafelka „Brak telefonu”
+
+- Decyzja właściciela 15.12.2026: numer konieczny przy każdym nowym kliencie; lista „Brak telefonu” niepotrzebna. Sprawdzenie w `contractors.js` (`hasClientPhone`), `contractors-fetch.js` (tylko nowy klient, bez `id`) i `jobs-form.js` (`withRequiredClientPhone` w `addJobRecord`, przed utworzeniem klienta i montażu); komputer i telefon. Edycja bez zmian (stare dane z importu: 745 kontrahentów bez numeru).
+- Import XLSX: wiersz bez numeru → „Brak numeru telefonu” w błędnych (nie przerywa importu w połowie).
+- Usunięte: `SmsMissingPhoneCard.jsx`, `sms-missing-phone.js`, `smoke-sms-v1515.mjs`, atrapa `admin_set_sms_phone_v1515`. Funkcja bazy `admin_set_sms_phone_v1515` zostaje (nieużywana, bez zmian schematu).
+- Zaktualizowane dane testów (nowy klient/montaż z numerem): `smoke-auth-refresh.cjs`, `smoke-p1-data-integrity-v1261.mjs`; E2E 15.12–15.15 na 4 kafelkach.
+- Strażnicy: `scripts/smoke-client-phone-v1516.mjs`, `tests/e2e/desktop-client-phone-required-v1516.spec.js`.
+
 ## 15.15 — SMS: brak telefonu, bez zaległych lat, zaznaczanie wielu
 
 - Incydent 15.12.2026: po uzupełnieniu numerów 6 kontrahentów kolejka utworzyła 29 wpisów „niewysłanych” za lata 2021–2026 (usunięte za zgodą właściciela). Poprawka: `generate-service-sms-queue` — `if (!existing && targetStatus === "not_sent")` → pominięcie (licznik `skippedExpiredCount`), przed utworzeniem grupy SMS.

@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.15",
+  "version": "15.16",
   "scope": "full",
-  "release_branch": "release/v15.15",
+  "release_branch": "release/v15.16",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "SMS: „Brak telefonu”, kolejka bez zaległych lat, zaznaczanie wielu. Backend: migracja 20261215140000_sms_missing_phone_v1515 + ponowne wdrożenie generate-service-sms-queue (zgoda właściciela 15.12.2026) — przed scaleniem frontu."
+    "notes": "Numer telefonu obowiązkowy przy nowym kliencie i montażu (decyzja właściciela 15.12.2026); moduł SMS bez kafelka „Brak telefonu”. Bez zmian bazy i funkcji serwera."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.15",
+    "source_branch": "release/v15.16",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.15; RPC v1515; generate-service-sms-queue z pominięciem zaległych lat.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.16; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.15: SMS — brak telefonu, bez zaległych lat, zaznaczanie wielu",
-    "release_ci": "WAWIS PR checks + smoke-sms-v1515 + E2E 15.15",
-    "postdeploy": "Vercel READY/15.15; brak błędów runtime; kolejka SMS bez błędów."
+    "code": "15.16: numer telefonu obowiązkowy, bez kafelka „Brak telefonu”",
+    "release_ci": "WAWIS PR checks + smoke-client-phone-v1516 + E2E 15.16",
+    "postdeploy": "Vercel READY/15.16; brak błędów runtime."
   }
 }

@@ -36,6 +36,13 @@ export async function loadContractors({ supabase, isAdmin }) {
   return (Array.isArray(legacyData) ? legacyData : []).map((item) => normalizeContractorRecord(item));
 }
 
+// 15.16: nowy klient tylko z numerem telefonu (to samo sprawdzenie co hasClientPhone w contractors.js).
+function requireNewContractorPhone(value) {
+  const raw = String(value ?? '').trim();
+  const valid = Boolean(raw) && /^[0-9+()\s./-]+$/.test(raw) && raw.replace(/\D+/g, '').length >= 9;
+  if (!valid) throw new Error('Podaj numer telefonu klienta (np. 600 100 200). Bez numeru nie zapiszemy nowego klienta ani montażu.');
+}
+
 export async function saveContractor({ supabase, contractor, isAdmin }) {
   if (!supabase) throw new Error('Brak połączenia z Supabase.');
   if (!isAdmin) throw new Error('Tylko administrator może zapisywać kontrahentów.');
@@ -44,6 +51,8 @@ export async function saveContractor({ supabase, contractor, isAdmin }) {
   if (!payload.p_company_name) {
     throw new Error('Nazwa kontrahenta jest wymagana.');
   }
+  // 15.16: nowy klient tylko z numerem telefonu (edycja starych wpisów bez numeru — bez zmian).
+  if (!String(contractor?.id || '').trim()) requireNewContractorPhone(payload.p_phone);
 
   const { data, error } = await supabase.rpc('admin_upsert_contractor', payload);
   if (error) throw error;
