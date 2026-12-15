@@ -83,3 +83,42 @@ test('15.13 komputer: „Przedłuż i wyślij SMS teraz” wysyła SMS od razu',
   expect(dialogs[0]).toContain('Wysyłki nie można cofnąć');
   expect(dialogs[0]).toContain('następne 10.02.2027');
 });
+
+// 15.14 (decyzja właściciela 15.12.2026): „Usuń” — bez przedłużenia i bez SMS, pozycja znika z listy.
+test('15.14 komputer: „Usuń” zdejmuje klienta z listy po okresie przypomnień', async ({ page }) => {
+  await resetMockSupabase(page);
+  await page.evaluate(() => {
+    window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+      const job = store.jobs.find((item) => item.id === 'mock-job-001');
+      job.installation_date = '2021-03-10';
+      job.service_reminder_years = 5;
+      job.sms_consent = true;
+      job.sms_reminder_enabled = true;
+    });
+  });
+  await page.locator('input[name="email"]').fill(ADMIN.email);
+  await page.locator('input[name="password"]').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Zaloguj' }).click();
+  await page.getByRole('button', { name: /^SMS$/ }).click();
+  const endedCard = page.locator('.smsDesktopSummaryGrid4 .smsDesktopMetricCard').nth(3);
+  await expect(endedCard.locator('.smsDesktopMetricValue')).toHaveText('1');
+  await endedCard.click();
+
+  const row = page.locator('.smsDesktopTableCard tr', { hasText: 'Klient Testowy A' });
+  const dialogs = [];
+  page.on('dialog', async (dialog) => { dialogs.push(dialog.message()); await dialog.accept(); });
+  await row.getByRole('button', { name: 'Usuń', exact: true }).click();
+  await expect(page.locator('.successBox')).toContainText('Usunięto z listy „Po okresie przypomnień”: Klient Testowy A.');
+  await expect(row).toHaveCount(0);
+  await expect(endedCard.locator('.smsDesktopMetricValue')).toHaveText('0');
+  expect(dialogs[0]).toContain('Bez przedłużenia i bez SMS');
+  // Nic nie wysłano i nic nie przedłużono.
+  const state = await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => ({
+    years: store.jobs.find((item) => item.id === 'mock-job-001')?.service_reminder_years,
+    extendLogs: store.sms_log.filter((log) => String(log.id).startsWith('mock-sms-extend-')).length,
+  })));
+  if (state && typeof state.years === 'number') {
+    expect(state.years).toBe(5);
+    expect(state.extendLogs).toBe(0);
+  }
+});

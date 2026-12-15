@@ -930,6 +930,13 @@ export function createMockSupabaseClient() {
       }
       if (name === 'admin_list_contractors') return { data: clone(store.contractors), error: null };
       if (name === 'admin_list_devices_with_contractor') return { data: clone(store.devices), error: null };
+      // 15.14: „Usuń” z listy „Po okresie przypomnień”.
+      if (name === 'admin_list_ended_reminder_dismissals_v1514') return { data: clone(store.sms_reminder_dismissals || []), error: null };
+      if (name === 'admin_dismiss_ended_reminder_v1514') {
+        if (!Array.isArray(store.sms_reminder_dismissals)) store.sms_reminder_dismissals = [];
+        store.sms_reminder_dismissals.push({ device_id: payload.p_device_id || null, job_id: payload.p_job_id || null });
+        return { data: true, error: null };
+      }
       if (name === 'admin_extend_service_reminders_v1512' || name === 'admin_extend_service_reminders_v1513') {
         // 15.12: przedłużenie przypomnień SMS o 5 lat (atrapa: bez liczenia okresu — liczy baza).
         const job = store.jobs.find((item) => item.id === payload.p_job_id) || null;

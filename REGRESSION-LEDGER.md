@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.14 — „Usuń” w „Po okresie przypomnień”
+
+- Decyzja właściciela 15.12.2026: „po prostu usuń i koniec” — bez przedłużenia i bez SMS. Nie usuwamy danych klienta: osobna tabela `private.sms_reminder_dismissals_v1514`, lista w aplikacji pomija zapisane pozycje (urządzenie, montaż, wiersz zastępczy z montażu).
+- Test lokalny PostgreSQL 16: pracownik (odmowa, także odczyt listy), oba cele, brak urządzenia, ponowne „Usuń”, montaż, zapis administratora, dane urządzenia bez zmian, uprawnienia, wycofanie. Strażnicy: `scripts/smoke-sms-ended-dismiss-v1514.mjs`, E2E 15.14 w `desktop-sms-ended-v1512.spec.js`.
+
 ## 15.13 — „Przedłuż i wyślij SMS teraz”
 
 - Decyzja właściciela 15.12.2026: drugi przycisk w „Po okresie przypomnień”. `admin_extend_service_reminders_v1513` przedłuża (15.12) i przygotowuje wpis „niewysłany”; aplikacja wysyła go przez `send-service-sms` (retry_not_sent) — bez nowej ścieżki wysyłki i bez zmian w funkcjach Edge.
