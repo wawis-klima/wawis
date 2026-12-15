@@ -622,12 +622,17 @@ async function runContractorsModuleSmoke() {
         return { data: { id: 'con-2', company_name: payload.p_company_name, is_active: payload.p_is_active }, error: null };
       },
     },
-    contractor: { company_name: ' Hurtownia Test ', phone: ' 123 ', city: ' Warszawa ', is_active: true },
+    // 15.16: nowy klient wymaga numeru telefonu (co najmniej 9 cyfr).
+    contractor: { company_name: ' Hurtownia Test ', phone: ' 600 100 200 ', city: ' Warszawa ', is_active: true },
     isAdmin: true,
   });
   assert.equal(saveRpcCall.name, 'admin_upsert_contractor');
   assert.equal(saveRpcCall.payload.p_company_name, 'Hurtownia Test');
-  assert.equal(saveRpcCall.payload.p_phone, '123');
+  assert.equal(saveRpcCall.payload.p_phone, '600 100 200');
+  await assert.rejects(
+    () => saveContractor({ supabase: { async rpc() { throw new Error('nie powinno dojść do zapisu'); } }, contractor: { company_name: 'Bez numeru', phone: ' 123 ' }, isAdmin: true }),
+    /Podaj numer telefonu klienta/,
+  );
   assert.equal(saveRpcCall.payload.p_city, 'Warszawa');
   assert.equal(saveRpcCall.payload.p_nip, null);
   assert.equal(savedContractor.company_name, 'Hurtownia Test');

@@ -88,7 +88,7 @@ await check('F03 create job is idempotent after commit-with-lost-response', asyn
   const form = {
     client: 'Idempotencja P1',
     email: '',
-    phone: '',
+    phone: '600100200', // 15.16: nowy montaż wymaga numeru telefonu
     nip: '',
     city: 'Zawiercie',
     street: 'Testowa 1',

@@ -50,7 +50,7 @@ ok(/drop function if exists public\.admin_extend_service_reminders_v1512/.test(r
 // ---------- Moduł SMS ----------
 const panel = read('src/components/sms/SmsPanel.jsx');
 ok(/import '\.\/sms-ended-v1512\.css';/.test(panel), 'style 15.12 w osobnym pliku (styles.css bez zmian)');
-ok(/<strong>Po okresie przypomnień<\/strong>/.test(panel) && /smsDesktopSummaryGrid5/.test(panel), 'kafelek w module SMS (15.15: pięć kafelków)');
+ok(/<strong>Po okresie przypomnień<\/strong>/.test(panel) && /smsDesktopSummaryGrid4/.test(panel), 'czwarty kafelek w module SMS (15.16: „Brak telefonu” usunięty)');
 ok(/activeSummaryView === 'ended' \? \(\s*<SmsEndedCard/.test(panel), 'widok listy po okresie');
 ok(/window\.confirm\(question\)/.test(panel) && /extendServiceReminders\(\{ supabase, row(?:, sendNow)? \}\)/.test(panel), 'przedłużenie po potwierdzeniu');
 ok(/Przedłuż o 5 lat/.test(read('src/components/sms/SmsEndedCard.jsx')), 'przycisk „Przedłuż o 5 lat”');

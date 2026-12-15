@@ -240,6 +240,36 @@ async function resolveNewJobFormForSave({ supabase, form = {}, contractors = [],
   return contractor?.id ? mergeContractorSnapshotIntoForm(workerForm, contractor) : workerForm;
 }
 
+// 15.16: numer telefonu obowiązkowy przy nowym montażu (to samo sprawdzenie co w contractors.js).
+const CLIENT_PHONE_REQUIRED_MESSAGE = 'Podaj numer telefonu klienta (np. 600 100 200). Bez numeru nie zapiszemy nowego klienta ani montażu.';
+
+function hasClientPhone(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw || !/^[0-9+()\s./-]+$/.test(raw)) return false;
+  return raw.replace(/\D+/g, '').length >= 9;
+}
+
+function requireClientPhone(value) {
+  if (!hasClientPhone(value)) throw new Error(CLIENT_PHONE_REQUIRED_MESSAGE);
+}
+
+// 15.16: numer telefonu obowiązkowy przy nowym montażu. Administrator może wybrać klienta z katalogu — wtedy
+// bierzemy jego numer, jeśli w formularzu nie wpisano innego (montaż i przypomnienia SMS dostają ten numer).
+function withRequiredClientPhone(form = {}, contractors = [], isAdmin = false) {
+  const typed = normalizeJobText(form.phone);
+  if (typed) {
+    requireClientPhone(typed);
+    return form;
+  }
+  if (isAdmin) {
+    const linkedId = normalizeJobText(applyAutoLinkedContractorToJobForm(form, contractors).form.contractor_id);
+    const linked = linkedId ? contractors.find((item) => String(item?.id || '') === linkedId) : null;
+    const contractorPhone = normalizeJobText(linked?.phone);
+    if (hasClientPhone(contractorPhone)) return { ...form, phone: contractorPhone };
+  }
+  throw new Error(CLIENT_PHONE_REQUIRED_MESSAGE);
+}
+
 export async function addJobRecord({
   supabase,
   profile,
@@ -254,6 +284,8 @@ export async function addJobRecord({
   if (!form.client.trim()) throw new Error('Podaj klienta.');
   if (!form.city.trim()) throw new Error('Podaj miejscowość.');
   if (!form.street.trim()) throw new Error('Podaj ulicę.');
+  // 15.16: nowy montaż tylko z numerem telefonu klienta (wpisanym albo z wybranego klienta z katalogu).
+  form = withRequiredClientPhone(form, contractors, isAdmin);
 
   const resolvedForm = await resolveNewJobFormForSave({ supabase, form, contractors, isAdmin });
   const deviceFields = serializeJobDevicesToFields(resolvedForm);

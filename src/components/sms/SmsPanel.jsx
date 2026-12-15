@@ -8,8 +8,6 @@ import SmsUnsentCard from './SmsUnsentCard.jsx';
 import SmsClientDetailsCard from './SmsClientDetailsCard.jsx';
 import SmsDeviceDetailsCard from './SmsDeviceDetailsCard.jsx';
 import SmsEndedCard from './SmsEndedCard.jsx';
-import SmsMissingPhoneCard from './SmsMissingPhoneCard.jsx';
-import { buildMissingPhoneRows, formatPhoneForDisplay, saveSmsPhone } from '../../modules/sms-missing-phone.js';
 import './sms-ended-v1512.css';
 import { buildEndedReminderRows, dismissEndedReminder, extendServiceReminders, formatExtensionResult, loadEndedReminderDismissals } from '../../modules/sms-ended.js';
 import { buildReminderMessage, buildSmsTargets, calculateServiceDueDate, deriveSmsQueue, formatSmsDate, getDefaultSmsSettings, getSentThisMonthLogs, getSmsStatusLabel, getSmsSummary } from '../../modules/sms.js';
@@ -102,7 +100,7 @@ function exportRowsAsCsv(rows, activeSummaryView) {
     'Numer seryjny',
     'Miasto',
     'Kontakt',
-    activeSummaryView === 'sentThisMonth' ? 'Data wysyłki' : activeSummaryView === 'ended' ? 'Ostatnie przypomnienie' : activeSummaryView === 'missingPhone' ? 'Przypomnienie' : 'Termin serwisu',
+    activeSummaryView === 'sentThisMonth' ? 'Data wysyłki' : activeSummaryView === 'ended' ? 'Ostatnie przypomnienie' : 'Termin serwisu',
     'Status SMS',
   ];
 
@@ -130,8 +128,6 @@ function exportRowsAsCsv(rows, activeSummaryView) {
       ? `sms-niewyslane-${stamp}.csv`
       : activeSummaryView === 'ended'
         ? `sms-po-okresie-${stamp}.csv`
-        : activeSummaryView === 'missingPhone'
-          ? `sms-brak-telefonu-${stamp}.csv`
         : `sms-wyslane-${stamp}.csv`;
   document.body.appendChild(link);
   link.click();
@@ -265,7 +261,6 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
   const [extendBusyKey, setExtendBusyKey] = useState('');
   const [endedDismissed, setEndedDismissed] = useState(() => new Set());
   const [selectedEndedKeys, setSelectedEndedKeys] = useState([]);
-  const [savedPhoneKeys, setSavedPhoneKeys] = useState(() => new Set());
 
   const targets = useMemo(() => buildSmsTargets({ jobs, devices }), [jobs, devices]);
   const jobById = useMemo(() => new Map((jobs || []).map((job) => [String(job.id), job])), [jobs]);
@@ -1008,8 +1003,6 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
 
   // 15.12: klienci po okresie przypomnień (ostatnie przypomnienie + 62 dni minęło) — przedłużenie o 5 lat.
   const endedRows = useMemo(() => buildEndedReminderRows(targets, new Date(), endedDismissed), [targets, endedDismissed]);
-  // 15.15: klienci ze zgodą na SMS bez prawidłowego numeru (kolejka ich pomija).
-  const missingPhoneRows = useMemo(() => buildMissingPhoneRows(targets, new Date(), savedPhoneKeys), [targets, savedPhoneKeys]);
 
   // 15.14: pozycje usunięte z listy „Po okresie przypomnień” (przycisk „Usuń”).
   useEffect(() => {
@@ -1023,11 +1016,11 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
 
   const cityOptions = useMemo(() => {
     const values = new Set();
-    [...queueRows, ...sentRows, ...unsentRows, ...endedRows, ...missingPhoneRows].forEach((row) => {
+    [...queueRows, ...sentRows, ...unsentRows, ...endedRows].forEach((row) => {
       if (row.city && row.city !== '—') values.add(row.city);
     });
     return [...values].sort((left, right) => left.localeCompare(right, 'pl', { sensitivity: 'base' }));
-  }, [queueRows, sentRows, unsentRows, endedRows, missingPhoneRows]);
+  }, [queueRows, sentRows, unsentRows, endedRows]);
 
   const filteredQueueRows = useMemo(() => {
     const search = normalizeSearch(searchQuery);
@@ -1069,15 +1062,6 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
     });
   }, [endedRows, searchQuery, cityFilter]);
 
-  const filteredMissingPhoneRows = useMemo(() => {
-    const search = normalizeSearch(searchQuery);
-    return missingPhoneRows.filter((row) => {
-      if (cityFilter !== 'all' && row.city !== cityFilter) return false;
-      if (!search) return true;
-      const haystack = normalizeSearch([row.client, row.model, row.serial_number, row.city, row.currentPhone, row.addressLine].join(' '));
-      return haystack.includes(search);
-    });
-  }, [missingPhoneRows, searchQuery, cityFilter]);
 
   const activeRows = activeSummaryView === 'queue'
     ? filteredQueueRows
@@ -1085,9 +1069,7 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
       ? filteredUnsentRows
       : activeSummaryView === 'ended'
         ? filteredEndedRows
-        : activeSummaryView === 'missingPhone'
-          ? filteredMissingPhoneRows
-          : filteredSentRows;
+        : filteredSentRows;
   const pageSize = 10;
   const totalPages = Math.max(1, Math.ceil(activeRows.length / pageSize));
   const currentPageSafe = Math.min(currentPage, totalPages);
@@ -1215,24 +1197,6 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
     }
   }
 
-  async function handleSaveSmsPhone(row, phone) {
-    if (extendBusyKey) return;
-    setExtendBusyKey(row.key);
-    setInfoMessage('');
-    setErrorMessage('');
-    try {
-      const result = await saveSmsPhone({ supabase, row, phone });
-      setSavedPhoneKeys((prev) => new Set([...prev, row.key]));
-      setInfoMessage(`Zapisano numer ${formatPhoneForDisplay(result.phone)} dla: ${row.client}.${row.nextDueNow ? ' Przypomnienie trafi do kolejki do zatwierdzenia.' : ` Przypomnienie przyjdzie w terminie (${row.formattedNextDueDate}).`}`);
-      await refreshDeviceCatalog();
-      if (result.target === 'job') await refreshAll?.();
-      if (row.nextDueNow) await refreshQueueAutomatically();
-    } catch (error) {
-      setErrorMessage(normalizeDatabaseErrorMessage(error, 'Nie udało się zapisać numeru telefonu.'));
-    } finally {
-      setExtendBusyKey('');
-    }
-  }
 
   async function handleDismissEnded(row) {
     if (!row || extendBusyKey) return;
@@ -1417,7 +1381,7 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
         </div>
       </section>
 
-      <section className="smsDesktopSummaryGrid smsDesktopSummaryGrid5">
+      <section className="smsDesktopSummaryGrid smsDesktopSummaryGrid4">
         <button type="button" className={`smsDesktopMetricCard ${activeSummaryView === 'queue' ? 'active' : ''}`} onClick={() => setActiveSummaryView('queue')}>
           <div className="smsDesktopMetricBody">
             <strong>Klienci na liście</strong>
@@ -1448,14 +1412,6 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
             <strong>Po okresie przypomnień</strong>
             <div className="smsDesktopMetricValue">{endedRows.length}</div>
             <small>Klienci po 5 latach przypomnień — można przedłużyć</small>
-          </div>
-          <span className="smsDesktopMetricArrow">›</span>
-        </button>
-        <button type="button" className={`smsDesktopMetricCard ${activeSummaryView === 'missingPhone' ? 'active' : ''}`} onClick={() => setActiveSummaryView('missingPhone')}>
-          <div className="smsDesktopMetricBody">
-            <strong>Brak telefonu</strong>
-            <div className="smsDesktopMetricValue">{missingPhoneRows.length}</div>
-            <small>Zgoda na SMS, ale bez prawidłowego numeru — nie dostaną przypomnień</small>
           </div>
           <span className="smsDesktopMetricArrow">›</span>
         </button>
@@ -1537,18 +1493,6 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
               onPageChange={setCurrentPage}
               onSelectLog={(row) => { setSelectedClient(buildSmsDetailsRow(row, jobById)); setSelectedDevice(null); }}
               onSelectDevice={(row) => { setSelectedDevice(row?.target_type ? row : buildSmsDetailsRow(row, jobById)); setSelectedClient(null); }}
-            />
-          ) : activeSummaryView === 'missingPhone' ? (
-            <SmsMissingPhoneCard
-              pageRows={pagedRows}
-              currentPage={currentPageSafe}
-              totalPages={totalPages}
-              totalRows={filteredMissingPhoneRows.length}
-              busyKey={extendBusyKey}
-              onSave={handleSaveSmsPhone}
-              onPageChange={setCurrentPage}
-              onSelectClient={(row) => { setSelectedClient(row); setSelectedDevice(null); }}
-              onSelectDevice={(row) => { setSelectedDevice(row); setSelectedClient(null); }}
             />
           ) : activeSummaryView === 'ended' ? (
             <SmsEndedCard

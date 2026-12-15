@@ -10,14 +10,3 @@
 .smsEndedTableV1513 .smsDesktopColModel{width:20%}
 .smsEndedTableV1513 .smsDesktopColDate{width:12%}
 .smsEndedTableV1513 .smsEndedColActionV1513{width:24%}
-/* 15.15: piąty kafelek „Brak telefonu” i tabela z wpisywaniem numeru. */
-.smsDesktopSummaryGrid.smsDesktopSummaryGrid5{grid-template-columns:repeat(5,minmax(0,1fr))}
-@media (max-width:1200px){
-  .smsDesktopSummaryGrid.smsDesktopSummaryGrid5{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-.smsMissingPhoneFormV1515{display:flex;gap:6px;align-items:center}
-.smsMissingPhoneFormV1515 input{min-width:0;flex:1 1 auto}
-.smsMissingPhoneTableV1515 .smsDesktopColClientWide{width:26%}
-.smsMissingPhoneTableV1515 .smsDesktopColModel{width:20%}
-.smsMissingPhoneTableV1515 .smsDesktopColDate{width:13%}
-.smsMissingPhoneTableV1515 .smsMissingPhoneColEditV1515{width:28%}
