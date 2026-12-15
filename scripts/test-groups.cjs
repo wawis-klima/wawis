@@ -303,6 +303,7 @@ const GROUPS = {
     'node scripts/smoke-sms-ended-v1512.mjs',
     'node scripts/smoke-sms-ended-send-now-v1513.mjs',
     'node scripts/smoke-sms-ended-dismiss-v1514.mjs',
+    'node scripts/smoke-sms-v1515.mjs',
     'node scripts/smoke-postal-code-v1196.mjs',
     'node scripts/smoke-fakturownia-v1195.cjs',
     'node scripts/smoke-fakturownia-verify-v1203.cjs',

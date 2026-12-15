@@ -930,6 +930,16 @@ export function createMockSupabaseClient() {
       }
       if (name === 'admin_list_contractors') return { data: clone(store.contractors), error: null };
       if (name === 'admin_list_devices_with_contractor') return { data: clone(store.devices), error: null };
+      // 15.15: numer do SMS z kafelka „Brak telefonu” (atrapa: montaż → sms_recipient_phone, urządzenie → telefon klienta).
+      if (name === 'admin_set_sms_phone_v1515') {
+        const digits = String(payload.p_phone || '').replace(/\D+/g, '');
+        if (digits.length !== 9) return { data: null, error: { message: 'Numer telefonu powinien mieć 9 cyfr (polski numer).' } };
+        const job = store.jobs.find((item) => item.id === payload.p_job_id) || null;
+        const device = store.devices.find((item) => item.id === payload.p_device_id) || null;
+        if (job) { job.sms_recipient_phone = digits; return { data: { phone: digits, target: 'job' }, error: null }; }
+        if (device) { device.contractor_phone = digits; return { data: { phone: digits, target: 'contractor' }, error: null }; }
+        return { data: null, error: { message: 'Nie znaleziono urządzenia.' } };
+      }
       // 15.14: „Usuń” z listy „Po okresie przypomnień”.
       if (name === 'admin_list_ended_reminder_dismissals_v1514') return { data: clone(store.sms_reminder_dismissals || []), error: null };
       if (name === 'admin_dismiss_ended_reminder_v1514') {

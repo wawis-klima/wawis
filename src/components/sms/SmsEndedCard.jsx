@@ -2,7 +2,13 @@ import React from 'react';
 
 // WAWIS 15.12 — klienci po okresie przypomnień SMS: przedłużenie o kolejne 5 lat (rocznice montażu).
 // 15.13: drugi przycisk „Przedłuż i wyślij SMS teraz”. 15.14: „Usuń” — bez przedłużenia i bez SMS.
+// 15.15: zaznaczanie wielu i akcje dla zaznaczonych.
 export default function SmsEndedCard({
+  rows = [],
+  selectedKeys = [],
+  onToggleOne,
+  onToggleAll,
+  onBulk,
   pageRows,
   currentPage,
   totalPages,
@@ -14,11 +20,33 @@ export default function SmsEndedCard({
   onSelectClient,
   onSelectDevice,
 }) {
+  const allChecked = pageRows.length > 0 && pageRows.every((row) => selectedKeys.includes(row.key));
+  const selectedRows = rows.filter((row) => selectedKeys.includes(row.key));
+  const extendableCount = selectedRows.filter((row) => row.canExtend).length;
+  const bulkBusy = Boolean(busyKey);
+
   return (
     <section className="smsDesktopTableCard">
+      {selectedKeys.length > 0 ? (
+        <div className="smsDesktopSelectionBar">
+          <span>Zaznaczono {selectedKeys.length}{extendableCount < selectedKeys.length ? ` (do przedłużenia: ${extendableCount})` : ''}.</span>
+          <div>
+            <button type="button" className="smsDesktopGhostBtn" disabled={bulkBusy} onClick={() => onBulk?.('dismiss')}>
+              {busyKey === 'bulk:dismiss' ? 'Usuwanie…' : 'Usuń zaznaczone'}
+            </button>
+            <button type="button" className="smsDesktopGhostBtn" disabled={bulkBusy || extendableCount === 0} onClick={() => onBulk?.('plain')}>
+              {busyKey === 'bulk:plain' ? 'Przedłużanie…' : 'Przedłuż zaznaczone'}
+            </button>
+            <button type="button" className="smsDesktopPrimaryBtn" disabled={bulkBusy || extendableCount === 0} onClick={() => onBulk?.('now')}>
+              {busyKey === 'bulk:now' ? 'Wysyłanie…' : 'Przedłuż i wyślij zaznaczone'}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className="tableWrap smsDesktopTableWrap">
         <table className="smsDesktopTable smsDesktopTableCompact smsEndedTableV1513">
           <colgroup>
+            <col className="smsDesktopColCheckbox" />
             <col className="smsDesktopColClientWide" />
             <col className="smsDesktopColModel" />
             <col className="smsDesktopColDate" />
@@ -27,6 +55,9 @@ export default function SmsEndedCard({
           </colgroup>
           <thead>
             <tr>
+              <th className="smsDesktopCheckboxCol">
+                <input type="checkbox" checked={allChecked} onChange={(event) => onToggleAll?.(event.target.checked)} aria-label="Zaznacz wszystkich klientów na tej stronie" />
+              </th>
               <th>KLIENT</th>
               <th>URZĄDZENIE</th>
               <th>MONTAŻ</th>
@@ -37,6 +68,9 @@ export default function SmsEndedCard({
           <tbody>
             {pageRows.map((row) => (
               <tr key={row.key}>
+                <td className="smsDesktopCheckboxCol">
+                  <input type="checkbox" checked={selectedKeys.includes(row.key)} onChange={() => onToggleOne?.(row.key)} aria-label={`Zaznacz ${row.client}`} />
+                </td>
                 <td>
                   <button type="button" className="smsDesktopClientButton smsClientLink" onClick={() => onSelectClient?.(row)}>
                     <strong>{row.client}</strong>
@@ -86,7 +120,7 @@ export default function SmsEndedCard({
             ))}
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="smsDesktopEmptyState">Brak klientów po okresie przypomnień.</td>
+                <td colSpan={6} className="smsDesktopEmptyState">Brak klientów po okresie przypomnień.</td>
               </tr>
             ) : null}
           </tbody>

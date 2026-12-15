@@ -169,6 +169,7 @@ Deno.serve(async (request) => {
 
     let createdCount = 0;
     let expiredCount = 0;
+    let skippedExpiredCount = 0;
     let refreshedCount = 0;
     let skippedOrphanCount = 0;
     const queueItems: Array<{ item: Record<string, unknown>; identities: string[] }> = [];
@@ -250,6 +251,13 @@ Deno.serve(async (request) => {
       }, settings);
 
       const targetStatus = todayDay <= Number(item.expiresDay || 0) ? "pending_approval" : "not_sent";
+      // WAWIS 15.15 (decyzja właściciela 15.12.2026): nie tworzymy nowych wpisów za lata, których okno wysyłki już
+      // minęło (np. po uzupełnieniu numeru telefonu albo przedłużeniu przypomnień) — tylko bieżący termin. Wpis, który
+      // już był w kolejce i przegapił okno, nadal przechodzi do „Niewysłanych” (gałąź existing poniżej).
+      if (!existing && targetStatus === "not_sent") {
+        skippedExpiredCount += 1;
+        return;
+      }
       const targetErrorMessage = targetStatus === "not_sent"
         ? "Przekroczono 62-dniowe okno wysyłki przypomnienia."
         : "";
@@ -423,7 +431,7 @@ Deno.serve(async (request) => {
       await insertQueueItem(entry.item, entry.identities);
     }
 
-    return json(await finishIfDaily({ ok: true, createdCount, expiredCount, refreshedCount, skippedOrphanCount }));
+    return json(await finishIfDaily({ ok: true, createdCount, expiredCount, refreshedCount, skippedOrphanCount, skippedExpiredCount }));
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : String(error) }, 500);
   }
