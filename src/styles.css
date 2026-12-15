@@ -10941,9 +10941,3 @@ img.previewImage{
 .diagnosticsSignatureItem { display: grid; gap: 4px; border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 14px; padding: 10px 12px; background: var(--wr-bg-white); }
 .diagnosticsSignatureItem span { color: var(--wr-text-c-5a6b80); font-size: 13px; }
 .diagnosticsSignatureItem img { max-width: 100%; max-height: 80px; justify-self: start; background: var(--wr-bg-white); }
-
-/* --- 15.12 SMS: czwarty kafelek „Po okresie przypomnień” --- */
-.smsDesktopSummaryGrid.smsDesktopSummaryGrid4{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media (max-width:1200px){
-  .smsDesktopSummaryGrid.smsDesktopSummaryGrid4{grid-template-columns:repeat(2,minmax(0,1fr))}
-}

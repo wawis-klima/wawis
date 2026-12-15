@@ -8,6 +8,7 @@ import SmsUnsentCard from './SmsUnsentCard.jsx';
 import SmsClientDetailsCard from './SmsClientDetailsCard.jsx';
 import SmsDeviceDetailsCard from './SmsDeviceDetailsCard.jsx';
 import SmsEndedCard from './SmsEndedCard.jsx';
+import './sms-ended-v1512.css';
 import { buildEndedReminderRows, extendServiceReminders, formatExtensionResult } from '../../modules/sms-ended.js';
 import { buildReminderMessage, buildSmsTargets, calculateServiceDueDate, deriveSmsQueue, formatSmsDate, getDefaultSmsSettings, getSentThisMonthLogs, getSmsStatusLabel, getSmsSummary } from '../../modules/sms.js';
 import { loadSmsHistoryPage, loadSmsModuleData, loadSmsSettingsOnly, saveSmsSettings } from '../../modules/sms-fetch.js';

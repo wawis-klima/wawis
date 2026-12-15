@@ -49,10 +49,11 @@ ok(/drop function if exists public\.admin_extend_service_reminders_v1512/.test(r
 
 // ---------- Moduł SMS ----------
 const panel = read('src/components/sms/SmsPanel.jsx');
+ok(/import '\.\/sms-ended-v1512\.css';/.test(panel), 'style 15.12 w osobnym pliku (styles.css bez zmian)');
 ok(/<strong>Po okresie przypomnień<\/strong>/.test(panel) && /smsDesktopSummaryGrid4/.test(panel), 'czwarty kafelek w module SMS');
 ok(/activeSummaryView === 'ended' \? \(\s*<SmsEndedCard/.test(panel), 'widok listy po okresie');
 ok(/window\.confirm\(question\)/.test(panel) && /extendServiceReminders\(\{ supabase, row \}\)/.test(panel), 'przedłużenie po potwierdzeniu');
 ok(/Przedłuż o 5 lat/.test(read('src/components/sms/SmsEndedCard.jsx')), 'przycisk „Przedłuż o 5 lat”');
-ok(/\.smsDesktopSummaryGrid\.smsDesktopSummaryGrid4\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/.test(read('src/styles.css')), '4 kafelki w rzędzie');
+ok(/\.smsDesktopSummaryGrid\.smsDesktopSummaryGrid4\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/.test(read('src/components/sms/sms-ended-v1512.css')), '4 kafelki w rzędzie');
 
 console.log(`PASS: WAWIS 15.12 klienci po okresie przypomnień SMS i przedłużenie (${checks} sprawdzeń)`);
