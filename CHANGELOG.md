@@ -1,3 +1,8 @@
+## 15.12
+- Moduł SMS (komputer): czwarty kafelek „Po okresie przypomnień” — urządzenia i montaże, którym minął 5-letni okres przypomnień (ostatnie przypomnienie + 62 dni okna wysyłki). Przycisk „Przedłuż o 5 lat” (po potwierdzeniu) — przypomnienia wracają w kolejne rocznice montażu, najwyżej do 10 lat od montażu. Bez zgody SMS, bez telefonu albo przy złej dacie montażu przycisk jest zablokowany z powodem. Decyzja właściciela 15.12.2026.
+- Baza: migracja `20261215090000_sms_reminder_extend_v1512.sql` — `admin_extend_service_reminders_v1512` (administrator z MFA), stały okres z 11.76 (`= 5`) zmieniony na „5 albo 10 lat”, `admin_upsert_device` nie cofa przedłużenia przy edycji urządzenia. Aplikacja zachowuje 10 lat w danych urządzenia (`normalizeDeviceRecord`). Style kafelka w `src/components/sms/sms-ended-v1512.css` (`styles.css` bez zmian). Wycofanie: `docs/sms-reminder-extend-rollback-v1512.sql`.
+- Uwaga: jeśli pierwsza rocznica po przedłużeniu minęła ponad 62 dni temu, kolejka SMS zapisze ją jako niewysłaną (jak każdy przegapiony termin); następne przypomnienie w kolejną rocznicę.
+
 ## 15.11
 - Ostrzeżenie SMS o zaciętych PUSH sprawdzane tylko w godzinach pracy 7:00–16:59 (decyzja właściciela 12.12.2026; w 15.10: 6:00–21:59). Migracja `20261212090000_push_stall_work_hours_v1511.sql` (create or replace zadania), bez zmian danych.
 

@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.11",
+  "version": "15.12",
   "scope": "full",
-  "release_branch": "release/v15.11",
+  "release_branch": "release/v15.12",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Ostrzeżenie SMS o zaciętych PUSH tylko 7:00–16:59. Backend: migracja 20261212090000_push_stall_work_hours_v1511 (create or replace zadania; zgoda właściciela 12.12.2026) — przed scaleniem frontu."
+    "notes": "Moduł SMS: klienci po okresie przypomnień i przedłużenie o 5 lat. Backend: migracja 20261215090000_sms_reminder_extend_v1512 (CHECK 5/10, nowa RPC, admin_upsert_device; zgoda właściciela 15.12.2026) — przed scaleniem frontu."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.11",
+    "source_branch": "release/v15.12",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.11; definicja zadania z godzinami 7–17.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.12; RPC admin_extend_service_reminders_v1512 i CHECK 5/10 w bazie.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.11: ostrzeżenie o zaciętych PUSH w godzinach 7:00–16:59",
-    "release_ci": "WAWIS PR checks + smoke-push-stall-alert-v1510",
-    "postdeploy": "Vercel READY/15.11; brak błędów runtime."
+    "code": "15.12: SMS — po okresie przypomnień, przedłużenie o 5 lat",
+    "release_ci": "WAWIS PR checks + smoke-sms-ended-v1512 + E2E desktop-sms-ended-v1512",
+    "postdeploy": "Vercel READY/15.12; brak błędów runtime."
   }
 }

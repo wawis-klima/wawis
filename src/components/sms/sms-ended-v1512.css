@@ -1,0 +1,5 @@
+/* WAWIS 15.12 — moduł SMS: czwarty kafelek „Po okresie przypomnień” (4 kafelki w rzędzie). */
+.smsDesktopSummaryGrid.smsDesktopSummaryGrid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1200px){
+  .smsDesktopSummaryGrid.smsDesktopSummaryGrid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

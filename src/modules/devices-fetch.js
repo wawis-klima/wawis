@@ -7,6 +7,11 @@ function normalizeText(value) {
   return String(value || '').trim();
 }
 
+function normalizeReminderYears(value) {
+  // 11.76: stałe 5 lat; 15.12: po przedłużeniu 10 lat (baza dopuszcza tylko 5 albo 10).
+  return Number.parseInt(String(value ?? ''), 10) === 10 ? 10 : SERVICE_REMINDER_YEARS;
+}
+
 function normalizeDeviceStatus(value) {
   const normalized = normalizeText(value).toLocaleLowerCase('pl-PL');
   if (DEVICE_STATUSES.includes(normalized)) return normalized;
@@ -53,7 +58,8 @@ export function normalizeDeviceRecord(device = {}) {
 
   return {
     ...createEmptyDeviceForm(device.contractor_id || ''),
-    service_reminder_years: SERVICE_REMINDER_YEARS,
+    // 15.12: przedłużone przypomnienia (10 lat) zostają; każda inna wartość = 5.
+    service_reminder_years: normalizeReminderYears(device.service_reminder_years),
     sms_consent: device.sms_consent !== false,
     sms_reminder_enabled: device.sms_reminder_enabled !== false,
     id: device.id || '',

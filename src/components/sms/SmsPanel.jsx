@@ -7,6 +7,9 @@ import SmsSentThisMonthCard from './SmsSentThisMonthCard.jsx';
 import SmsUnsentCard from './SmsUnsentCard.jsx';
 import SmsClientDetailsCard from './SmsClientDetailsCard.jsx';
 import SmsDeviceDetailsCard from './SmsDeviceDetailsCard.jsx';
+import SmsEndedCard from './SmsEndedCard.jsx';
+import './sms-ended-v1512.css';
+import { buildEndedReminderRows, extendServiceReminders, formatExtensionResult } from '../../modules/sms-ended.js';
 import { buildReminderMessage, buildSmsTargets, calculateServiceDueDate, deriveSmsQueue, formatSmsDate, getDefaultSmsSettings, getSentThisMonthLogs, getSmsStatusLabel, getSmsSummary } from '../../modules/sms.js';
 import { loadSmsHistoryPage, loadSmsModuleData, loadSmsSettingsOnly, saveSmsSettings } from '../../modules/sms-fetch.js';
 import { approveAndSendSmsLogs, deleteServiceSmsQueueItems, generateServiceSmsQueue, sendUnsentSmsLog, sendManualServiceSms, sendTestSms } from '../../modules/sms-send.js';
@@ -97,7 +100,7 @@ function exportRowsAsCsv(rows, activeSummaryView) {
     'Numer seryjny',
     'Miasto',
     'Kontakt',
-    activeSummaryView === 'sentThisMonth' ? 'Data wysyłki' : 'Termin serwisu',
+    activeSummaryView === 'sentThisMonth' ? 'Data wysyłki' : activeSummaryView === 'ended' ? 'Ostatnie przypomnienie' : 'Termin serwisu',
     'Status SMS',
   ];
 
@@ -123,7 +126,9 @@ function exportRowsAsCsv(rows, activeSummaryView) {
     ? `sms-kolejka-${stamp}.csv`
     : activeSummaryView === 'unsent'
       ? `sms-niewyslane-${stamp}.csv`
-      : `sms-wyslane-${stamp}.csv`;
+      : activeSummaryView === 'ended'
+        ? `sms-po-okresie-${stamp}.csv`
+        : `sms-wyslane-${stamp}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -253,6 +258,7 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
   const [searchQuery, setSearchQuery] = useState('');
   const [cityFilter, setCityFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [extendBusyKey, setExtendBusyKey] = useState('');
 
   const targets = useMemo(() => buildSmsTargets({ jobs, devices }), [jobs, devices]);
   const jobById = useMemo(() => new Map((jobs || []).map((job) => [String(job.id), job])), [jobs]);
@@ -993,13 +999,16 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
     };
   }), [sentThisMonthLogs, targetByIdentity]);
 
+  // 15.12: klienci po okresie przypomnień (ostatnie przypomnienie + 62 dni minęło) — przedłużenie o 5 lat.
+  const endedRows = useMemo(() => buildEndedReminderRows(targets), [targets]);
+
   const cityOptions = useMemo(() => {
     const values = new Set();
-    [...queueRows, ...sentRows, ...unsentRows].forEach((row) => {
+    [...queueRows, ...sentRows, ...unsentRows, ...endedRows].forEach((row) => {
       if (row.city && row.city !== '—') values.add(row.city);
     });
     return [...values].sort((left, right) => left.localeCompare(right, 'pl', { sensitivity: 'base' }));
-  }, [queueRows, sentRows, unsentRows]);
+  }, [queueRows, sentRows, unsentRows, endedRows]);
 
   const filteredQueueRows = useMemo(() => {
     const search = normalizeSearch(searchQuery);
@@ -1031,11 +1040,23 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
     });
   }, [unsentRows, searchQuery, cityFilter]);
 
+  const filteredEndedRows = useMemo(() => {
+    const search = normalizeSearch(searchQuery);
+    return endedRows.filter((row) => {
+      if (cityFilter !== 'all' && row.city !== cityFilter) return false;
+      if (!search) return true;
+      const haystack = normalizeSearch([row.client, row.model, row.serial_number, row.city, row.phone, row.addressLine].join(' '));
+      return haystack.includes(search);
+    });
+  }, [endedRows, searchQuery, cityFilter]);
+
   const activeRows = activeSummaryView === 'queue'
     ? filteredQueueRows
     : activeSummaryView === 'unsent'
       ? filteredUnsentRows
-      : filteredSentRows;
+      : activeSummaryView === 'ended'
+        ? filteredEndedRows
+        : filteredSentRows;
   const pageSize = 10;
   const totalPages = Math.max(1, Math.ceil(activeRows.length / pageSize));
   const currentPageSafe = Math.min(currentPage, totalPages);
@@ -1053,6 +1074,26 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
   function clearFilters() {
     setSearchQuery('');
     setCityFilter('all');
+  }
+
+  async function handleExtendReminders(row) {
+    if (!row?.canExtend || extendBusyKey) return;
+    const question = `Przedłużyć przypomnienia SMS dla: ${row.client} (${row.model}) o kolejne 5 lat?\n\n`
+      + `Przypomnienia wrócą co roku w rocznicę montażu${row.formattedNextDueDate ? ` — najbliższe ${row.formattedNextDueDate}` : ''}.`;
+    if (!window.confirm(question)) return;
+    setExtendBusyKey(row.key);
+    setInfoMessage('');
+    setErrorMessage('');
+    try {
+      const result = await extendServiceReminders({ supabase, row });
+      await refreshDeviceCatalog();
+      setInfoMessage(formatExtensionResult(row, result));
+      if (result.nextDueNow) await refreshQueueAutomatically();
+    } catch (error) {
+      setErrorMessage(normalizeDatabaseErrorMessage(error, 'Nie udało się przedłużyć przypomnień SMS.'));
+    } finally {
+      setExtendBusyKey('');
+    }
   }
 
   function handleExportCurrentView() {
@@ -1219,7 +1260,7 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
         </div>
       </section>
 
-      <section className="smsDesktopSummaryGrid">
+      <section className="smsDesktopSummaryGrid smsDesktopSummaryGrid4">
         <button type="button" className={`smsDesktopMetricCard ${activeSummaryView === 'queue' ? 'active' : ''}`} onClick={() => setActiveSummaryView('queue')}>
           <div className="smsDesktopMetricBody">
             <strong>Klienci na liście</strong>
@@ -1242,6 +1283,14 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
             <strong>Niewysłane</strong>
             <div className="smsDesktopMetricValue">{unsentRows.length}</div>
             <small>Przypomnienia oczekujące na zatwierdzenie lub ponowną wysyłkę</small>
+          </div>
+          <span className="smsDesktopMetricArrow">›</span>
+        </button>
+        <button type="button" className={`smsDesktopMetricCard ${activeSummaryView === 'ended' ? 'active' : ''}`} onClick={() => setActiveSummaryView('ended')}>
+          <div className="smsDesktopMetricBody">
+            <strong>Po okresie przypomnień</strong>
+            <div className="smsDesktopMetricValue">{endedRows.length}</div>
+            <small>Klienci po 5 latach przypomnień — można przedłużyć</small>
           </div>
           <span className="smsDesktopMetricArrow">›</span>
         </button>
@@ -1323,6 +1372,18 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
               onPageChange={setCurrentPage}
               onSelectLog={(row) => { setSelectedClient(buildSmsDetailsRow(row, jobById)); setSelectedDevice(null); }}
               onSelectDevice={(row) => { setSelectedDevice(row?.target_type ? row : buildSmsDetailsRow(row, jobById)); setSelectedClient(null); }}
+            />
+          ) : activeSummaryView === 'ended' ? (
+            <SmsEndedCard
+              pageRows={pagedRows}
+              currentPage={currentPageSafe}
+              totalPages={totalPages}
+              totalRows={filteredEndedRows.length}
+              busyKey={extendBusyKey}
+              onExtend={handleExtendReminders}
+              onPageChange={setCurrentPage}
+              onSelectClient={(row) => { setSelectedClient(row); setSelectedDevice(null); }}
+              onSelectDevice={(row) => { setSelectedDevice(row); setSelectedClient(null); }}
             />
           ) : (
             <SmsSentThisMonthCard

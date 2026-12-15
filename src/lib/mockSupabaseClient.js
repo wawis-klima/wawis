@@ -930,6 +930,16 @@ export function createMockSupabaseClient() {
       }
       if (name === 'admin_list_contractors') return { data: clone(store.contractors), error: null };
       if (name === 'admin_list_devices_with_contractor') return { data: clone(store.devices), error: null };
+      if (name === 'admin_extend_service_reminders_v1512') {
+        // 15.12: przedłużenie przypomnień SMS o 5 lat (atrapa: bez liczenia okresu — liczy baza).
+        const job = store.jobs.find((item) => item.id === payload.p_job_id) || null;
+        const device = store.devices.find((item) => item.id === payload.p_device_id) || null;
+        if (!job && !device) return { data: null, error: { message: 'Nie znaleziono urządzenia.' } };
+        if (job) job.service_reminder_years = 10;
+        if (device) device.service_reminder_years = 10;
+        store.devices.filter((item) => job && item.source_job_id === job.id).forEach((item) => { item.service_reminder_years = 10; });
+        return { data: { years: 10, nextDueDate: '2027-02-10', nextDueNow: false }, error: null };
+      }
       if (name === 'admin_get_contractor_devices') return { data: clone(store.devices.filter((device) => device.contractor_id === payload.p_contractor_id)), error: null };
       if (name === 'save_job_contractor_nip') {
         const contractor = store.contractors.find((item) => String(item.id || '') === String(payload.p_contractor_id || ''));

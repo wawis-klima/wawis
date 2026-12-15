@@ -1,0 +1,13 @@
+-- WAWIS 15.12 — wycofanie przedłużania przypomnień SMS.
+-- Usuwa funkcję przedłużenia. Przywrócenie poprzedniej admin_upsert_device (zawsze 5 lat) cofałoby wykonane
+-- przedłużenia przy kolejnej edycji urządzenia — dlatego zostaje wersja 15.12 (zachowuje 5 albo 10 lat).
+-- Wykonane przedłużenia zostają w danych (service_reminder_years = 10); cofnięcie pojedynczego urządzenia:
+--   update public.devices set service_reminder_years = 5 where id = '<id>';
+drop function if exists public.admin_extend_service_reminders_v1512(uuid, uuid);
+-- Powrót do stałych 5 lat (11.76) — tylko gdy nie ma już przedłużeń, inaczej CHECK się nie doda:
+--   update public.devices set service_reminder_years = 5 where service_reminder_years <> 5;
+--   update public.jobs set service_reminder_years = 5 where service_reminder_years <> 5;
+--   alter table public.devices drop constraint devices_service_reminder_years_check;
+--   alter table public.devices add constraint devices_service_reminder_years_check check (service_reminder_years = 5);
+--   alter table public.jobs drop constraint jobs_service_reminder_years_check;
+--   alter table public.jobs add constraint jobs_service_reminder_years_check check (service_reminder_years = 5);

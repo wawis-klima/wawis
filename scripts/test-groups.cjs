@@ -300,6 +300,7 @@ const GROUPS = {
     'node scripts/smoke-quotes-public-v1507.mjs',
     'node scripts/smoke-push-urgency-v1509.mjs',
     'node scripts/smoke-push-stall-alert-v1510.mjs',
+    'node scripts/smoke-sms-ended-v1512.mjs',
     'node scripts/smoke-postal-code-v1196.mjs',
     'node scripts/smoke-fakturownia-v1195.cjs',
     'node scripts/smoke-fakturownia-verify-v1203.cjs',

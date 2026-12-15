@@ -127,7 +127,9 @@ assert.match(
 
 // K23 zgodnie z decyzją biznesową: zawsze dokładnie 5 lat.
 assert.equal(normalizeDeviceRecord({ service_reminder_years: 1 }).service_reminder_years, 5);
-assert.equal(normalizeDeviceRecord({ service_reminder_years: 10 }).service_reminder_years, 5);
+// 15.12 (decyzja właściciela 15.12.2026): przedłużenie przypomnień do 10 lat zostaje w aplikacji.
+assert.equal(normalizeDeviceRecord({ service_reminder_years: 10 }).service_reminder_years, 10);
+assert.equal(normalizeDeviceRecord({ service_reminder_years: 7 }).service_reminder_years, 5);
 
 let rpcPayload = null;
 await upsertDevice({
