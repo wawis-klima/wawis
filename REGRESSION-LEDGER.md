@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.13 — „Przedłuż i wyślij SMS teraz”
+
+- Decyzja właściciela 15.12.2026: drugi przycisk w „Po okresie przypomnień”. `admin_extend_service_reminders_v1513` przedłuża (15.12) i przygotowuje wpis „niewysłany”; aplikacja wysyła go przez `send-service-sms` (retry_not_sent) — bez nowej ścieżki wysyłki i bez zmian w funkcjach Edge.
+- Zasada: SMS teraz nie zabiera przyszłej rocznicy (cykl 6 przed nami → wpis jako zaległe przypomnienie cyklu 5 z dzisiejszą datą; cykl 6 minął/trwa → wysyłany cykl 6). Test lokalny PostgreSQL 16: pracownik, brak telefonu/zgody (nic nie zmienione), montaż z lipca (następne 15.06.2027), przegapiona rocznica z istniejącym wpisem (bez duplikatu), urządzenie z montażu (telefon i klient z montażu), samo przedłużenie bez wpisu. Strażnicy: `scripts/smoke-sms-ended-send-now-v1513.mjs`, E2E `desktop-sms-ended-v1512.spec.js` (test 15.13).
+
 ## 15.12 — przedłużenie przypomnień SMS o 5 lat
 
 - Decyzja właściciela 15.12.2026 zmienia K23 z 11.76 (stałe 5 lat): po zakończonym okresie administrator może przedłużyć przypomnienia o 5 lat (maks. 10). CHECK `service_reminder_years in (5, 10)` w `jobs` i `devices`.

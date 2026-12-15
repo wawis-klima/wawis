@@ -43,6 +43,8 @@ export function buildEndedReminderRows(targets = [], now = new Date()) {
 
     const extended = getReminderSchedule(installationDate, years + SMS_REMINDER_EXTENSION_YEARS).slice(years);
     const next = extended.find((item) => item.expiresDay >= todayDay) || null;
+    // 15.13: po „wyślij SMS teraz” kolejne przypomnienie to pierwsza rocznica, która jeszcze nie nadeszła.
+    const nextAfterNow = extended.find((item) => item.dueDay > todayDay) || null;
     const phone = text(target.sms_recipient_phone || target.phone);
     let blockReason = '';
     if (years + SMS_REMINDER_EXTENSION_YEARS > SMS_REMINDER_MAX_YEARS) blockReason = `Przedłużono już do ${years} lat.`;
@@ -68,6 +70,8 @@ export function buildEndedReminderRows(targets = [], now = new Date()) {
       service_due_date: last.dueDate,
       next_due_date: next?.dueDate || '',
       formattedNextDueDate: next ? formatSmsDate(next.dueDate) : '',
+      next_due_after_now: nextAfterNow?.dueDate || '',
+      formattedNextDueAfterNow: nextAfterNow ? formatSmsDate(nextAfterNow.dueDate) : '',
       statusLabel: `Po ${years} latach przypomnień`,
       canExtend: !blockReason,
       blockReason,
@@ -77,7 +81,7 @@ export function buildEndedReminderRows(targets = [], now = new Date()) {
     || left.client.localeCompare(right.client, 'pl', { sensitivity: 'base' }));
 }
 
-export async function extendServiceReminders({ supabase, row }) {
+export async function extendServiceReminders({ supabase, row, sendNow = false }) {
   if (!supabase || !row) throw new Error('Brak danych do przedłużenia przypomnień.');
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const jobId = text(row.source_job_id || row.job_id).split('::')[0];
@@ -85,21 +89,29 @@ export async function extendServiceReminders({ supabase, row }) {
   const useDevice = row.target_type === 'device' && uuid.test(text(row.id)) && row.source_kind !== 'job_fallback';
   const targetJobId = row.target_type === 'job' ? text(row.id) : jobId;
   if (!useDevice && !targetJobId) throw new Error('Nie rozpoznano urządzenia — odśwież listę i spróbuj ponownie.');
-  const { data, error } = await supabase.rpc('admin_extend_service_reminders_v1512', {
+  const { data, error } = await supabase.rpc('admin_extend_service_reminders_v1513', {
     p_device_id: useDevice ? row.id : null,
     p_job_id: useDevice ? null : targetJobId,
+    p_send_now: sendNow === true,
   });
   if (error) throw error;
   return {
     years: Number(data?.years) || null,
     nextDueDate: text(data?.nextDueDate),
     nextDueNow: data?.nextDueNow === true,
+    sendLog: data?.sendLogId ? { id: text(data.sendLogId), status: text(data.sendLogStatus) || 'not_sent' } : null,
   };
 }
 
-export function formatExtensionResult(row, result) {
+export function formatExtensionResult(row, result, sent = null) {
   const next = result?.nextDueDate ? formatSmsDate(result.nextDueDate) : '';
   const base = `Przedłużono przypomnienia SMS dla: ${row?.client || 'klient'} (do ${result?.years || SMS_REMINDER_MAX_YEARS} lat od montażu).`;
+  if (sent) {
+    const sms = sent.ok
+      ? ' SMS wysłany teraz.'
+      : ` SMS nie został wysłany${sent.error ? `: ${sent.error}` : ''} — jest w „Niewysłanych”.`;
+    return `${base}${sms}${next ? ` Następne przypomnienie: ${next}.` : ''}`;
+  }
   if (!next) return base;
   return result?.nextDueNow
     ? `${base} Najbliższe przypomnienie (${next}) trafi teraz do kolejki do zatwierdzenia.`

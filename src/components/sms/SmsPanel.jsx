@@ -1076,22 +1076,44 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
     setCityFilter('all');
   }
 
-  async function handleExtendReminders(row) {
-    if (!row?.canExtend || extendBusyKey) return;
-    const question = `Przedłużyć przypomnienia SMS dla: ${row.client} (${row.model}) o kolejne 5 lat?\n\n`
-      + `Przypomnienia wrócą co roku w rocznicę montażu${row.formattedNextDueDate ? ` — najbliższe ${row.formattedNextDueDate}` : ''}.`;
+  async function handleExtendReminders(row, { sendNow = false } = {}) {
+    if (!row?.canExtend || extendBusyKey || smsSendLockRef.current) return;
+    const question = sendNow
+      ? `Przedłużyć przypomnienia SMS dla: ${row.client} (${row.model}) o kolejne 5 lat i od razu wysłać SMS na numer ${row.phone}?\n\n`
+        + `Wysyłki nie można cofnąć. Kolejne przypomnienia w rocznice montażu${row.formattedNextDueAfterNow ? ` — następne ${row.formattedNextDueAfterNow}` : ''}.`
+      : `Przedłużyć przypomnienia SMS dla: ${row.client} (${row.model}) o kolejne 5 lat?\n\n`
+        + `Przypomnienia wrócą co roku w rocznicę montażu${row.formattedNextDueDate ? ` — najbliższe ${row.formattedNextDueDate}` : ''}.`;
     if (!window.confirm(question)) return;
-    setExtendBusyKey(row.key);
+    setExtendBusyKey(`${row.key}:${sendNow ? 'now' : 'plain'}`);
     setInfoMessage('');
     setErrorMessage('');
+    let result = null;
     try {
-      const result = await extendServiceReminders({ supabase, row });
-      await refreshDeviceCatalog();
-      setInfoMessage(formatExtensionResult(row, result));
-      if (result.nextDueNow) await refreshQueueAutomatically();
+      result = await extendServiceReminders({ supabase, row, sendNow });
     } catch (error) {
       setErrorMessage(normalizeDatabaseErrorMessage(error, 'Nie udało się przedłużyć przypomnień SMS.'));
+      setExtendBusyKey('');
+      return;
+    }
+    let sent = null;
+    if (sendNow && result.sendLog) {
+      smsSendLockRef.current = true;
+      try {
+        await sendUnsentSmsLog({ supabase, log: result.sendLog });
+        sent = { ok: true };
+      } catch (error) {
+        sent = { ok: false, error: normalizeDatabaseErrorMessage(error, '') };
+      } finally {
+        smsSendLockRef.current = false;
+      }
+    }
+    try {
+      await refreshDeviceCatalog();
+      if (sendNow || result.nextDueNow) await refreshQueueAutomatically();
     } finally {
+      const message = formatExtensionResult(row, result, sent);
+      if (sent && !sent.ok) setErrorMessage(message);
+      else setInfoMessage(message);
       setExtendBusyKey('');
     }
   }

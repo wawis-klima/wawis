@@ -1,6 +1,7 @@
 import React from 'react';
 
 // WAWIS 15.12 — klienci po okresie przypomnień SMS: przedłużenie o kolejne 5 lat (rocznice montażu).
+// 15.13: drugi przycisk „Przedłuż i wyślij SMS teraz”.
 export default function SmsEndedCard({
   pageRows,
   currentPage,
@@ -15,13 +16,13 @@ export default function SmsEndedCard({
   return (
     <section className="smsDesktopTableCard">
       <div className="tableWrap smsDesktopTableWrap">
-        <table className="smsDesktopTable smsDesktopTableCompact">
+        <table className="smsDesktopTable smsDesktopTableCompact smsEndedTableV1513">
           <colgroup>
             <col className="smsDesktopColClientWide" />
             <col className="smsDesktopColModel" />
             <col className="smsDesktopColDate" />
             <col className="smsDesktopColDate" />
-            <col className="smsDesktopColStatus" />
+            <col className="smsEndedColActionV1513" />
           </colgroup>
           <thead>
             <tr>
@@ -59,11 +60,16 @@ export default function SmsEndedCard({
                   </div>
                 </td>
                 <td>
-                  <div className="smsDesktopRowActions">
+                  <div className="smsDesktopRowActions smsEndedActionsV1513">
                     {row.canExtend ? (
-                      <button type="button" className="smsDesktopPrimaryBtn" disabled={Boolean(busyKey)} onClick={() => onExtend?.(row)}>
-                        {busyKey === row.key ? 'Przedłużanie…' : 'Przedłuż o 5 lat'}
-                      </button>
+                      <>
+                        <button type="button" className="smsDesktopGhostBtn" disabled={Boolean(busyKey)} onClick={() => onExtend?.(row, { sendNow: false })}>
+                          {busyKey === `${row.key}:plain` ? 'Przedłużanie…' : 'Przedłuż o 5 lat'}
+                        </button>
+                        <button type="button" className="smsDesktopPrimaryBtn" disabled={Boolean(busyKey)} onClick={() => onExtend?.(row, { sendNow: true })}>
+                          {busyKey === `${row.key}:now` ? 'Wysyłanie…' : 'Przedłuż i wyślij SMS teraz'}
+                        </button>
+                      </>
                     ) : (
                       <div className="smsDesktopModelCell">
                         <strong>Nie można przedłużyć</strong>
