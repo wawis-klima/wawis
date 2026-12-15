@@ -930,7 +930,7 @@ export function createMockSupabaseClient() {
       }
       if (name === 'admin_list_contractors') return { data: clone(store.contractors), error: null };
       if (name === 'admin_list_devices_with_contractor') return { data: clone(store.devices), error: null };
-      if (name === 'admin_extend_service_reminders_v1512') {
+      if (name === 'admin_extend_service_reminders_v1512' || name === 'admin_extend_service_reminders_v1513') {
         // 15.12: przedłużenie przypomnień SMS o 5 lat (atrapa: bez liczenia okresu — liczy baza).
         const job = store.jobs.find((item) => item.id === payload.p_job_id) || null;
         const device = store.devices.find((item) => item.id === payload.p_device_id) || null;
@@ -938,6 +938,14 @@ export function createMockSupabaseClient() {
         if (job) job.service_reminder_years = 10;
         if (device) device.service_reminder_years = 10;
         store.devices.filter((item) => job && item.source_job_id === job.id).forEach((item) => { item.service_reminder_years = 10; });
+        if (payload.p_send_now) {
+          // 15.13: wpis „niewysłany” do wysyłki od razu (wysyła atrapa send-service-sms, retry_not_sent).
+          const log = { id: `mock-sms-extend-${Date.now()}`, job_id: job?.id || null, device_id: device?.id || null, client: job?.client || device?.contractor_name || 'Klient',
+            phone: job?.phone || device?.contractor_phone || '', message: 'Przypomnienie wysyłane od razu po przedłużeniu przypomnień.', sms_type: 'service_reminder',
+            status: 'not_sent', reminder_cycle: 6, reminder_due_date: nowIso().slice(0, 10), created_at: nowIso() };
+          store.sms_log.push(log);
+          return { data: { years: 10, nextDueDate: '2027-02-10', nextDueNow: false, sendLogId: log.id, sendLogStatus: 'not_sent', sendCycle: 6 }, error: null };
+        }
         return { data: { years: 10, nextDueDate: '2027-02-10', nextDueNow: false }, error: null };
       }
       if (name === 'admin_get_contractor_devices') return { data: clone(store.devices.filter((device) => device.contractor_id === payload.p_contractor_id)), error: null };
@@ -1028,6 +1036,18 @@ export function createMockSupabaseClient() {
           const job = store.jobs.find((item) => String(item.id) === String(body.jobId));
           if (!job?.vat_invoice_fakturownia_confirmed) return { data: { error: 'Ten montaż nie ma potwierdzonej faktury z Fakturowni.' }, error: null };
           return { data: { ok: true, invoiceNumber: job.vat_invoice_fakturownia_invoice_number || '', fileName: 'faktura-mock.pdf', pdfBase64: 'JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCAyMDAgMjAwXS9SZXNvdXJjZXM8PD4+Pj4KZW5kb2JqCnhyZWYKMCA0CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMDUgMDAwMDAgbiAKdHJhaWxlcgo8PC9TaXplIDQvUm9vdCAxIDAgUj4+CnN0YXJ0eHJlZgoxODQKJSVFT0YK' }, error: null };
+        }
+        // 15.13: ponowna wysyłka niewysłanego SMS (atrapa send-service-sms, tryb retry_not_sent) — bez SMSAPI.
+        if (name === 'send-service-sms' && body.mode === 'retry_not_sent') {
+          const ids = Array.isArray(body.logIds) ? body.logIds : [];
+          let sentCount = 0;
+          for (const id of ids) {
+            const log = store.sms_log.find((item) => item.id === id && item.status === 'not_sent');
+            if (!log) continue;
+            store.sms_log.push({ ...log, id: `${log.id}-sent`, status: 'provider_sent', sent_at: nowIso(), provider_message_id: `mock-${log.id}`, retry_of_log_id: log.id, created_at: nowIso() });
+            sentCount += 1;
+          }
+          return { data: { ok: sentCount > 0, sentCount }, error: null };
         }
         // 15.07: wysyłka wyceny (atrapa quote-send — bez SMSAPI i poczty; kod linku stały do testów).
         if (name === 'quote-send') {

@@ -3,3 +3,10 @@
 @media (max-width:1200px){
   .smsDesktopSummaryGrid.smsDesktopSummaryGrid4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* 15.13: dwa przyciski w kolumnie akcji, jeden pod drugim. */
+.smsEndedActionsV1513{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.smsEndedTableV1513 .smsDesktopColClientWide{width:28%}
+.smsEndedTableV1513 .smsDesktopColModel{width:22%}
+.smsEndedTableV1513 .smsDesktopColDate{width:13%}
+.smsEndedTableV1513 .smsEndedColActionV1513{width:24%}

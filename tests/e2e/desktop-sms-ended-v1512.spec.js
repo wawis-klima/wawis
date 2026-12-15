@@ -46,3 +46,40 @@ test('15.12 komputer: lista klientów po okresie przypomnień i przedłużenie o
   expect(dialogs[0]).toContain('o kolejne 5 lat');
   expect(dialogs[0]).toContain('najbliższe 10.02.2027');
 });
+
+// 15.13 (decyzja właściciela 15.12.2026): drugi przycisk — przedłużenie i SMS od razu.
+test('15.13 komputer: „Przedłuż i wyślij SMS teraz” wysyła SMS od razu', async ({ page }) => {
+  await resetMockSupabase(page);
+  await page.evaluate(() => {
+    window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+      const job = store.jobs.find((item) => item.id === 'mock-job-001');
+      job.installation_date = '2021-03-10';
+      job.service_reminder_years = 5;
+      job.sms_consent = true;
+      job.sms_reminder_enabled = true;
+    });
+  });
+  await page.locator('input[name="email"]').fill(ADMIN.email);
+  await page.locator('input[name="password"]').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Zaloguj' }).click();
+  await page.getByRole('button', { name: /^SMS$/ }).click();
+  await page.locator('.smsDesktopSummaryGrid4 .smsDesktopMetricCard').nth(3).click();
+
+  const row = page.locator('.smsDesktopTableCard tr', { hasText: 'Klient Testowy A' });
+  await expect(row.getByRole('button', { name: 'Przedłuż o 5 lat' })).toBeVisible();
+  const sendNow = row.getByRole('button', { name: 'Przedłuż i wyślij SMS teraz' });
+  await expect(sendNow).toBeVisible();
+  // Przyciski jeden pod drugim, w granicach kolumny.
+  const plainBox = await row.getByRole('button', { name: 'Przedłuż o 5 lat' }).boundingBox();
+  const nowBox = await sendNow.boundingBox();
+  expect(nowBox.y).toBeGreaterThan(plainBox.y + plainBox.height - 1);
+
+  const dialogs = [];
+  page.on('dialog', async (dialog) => { dialogs.push(dialog.message()); await dialog.accept(); });
+  await sendNow.click();
+  await expect(page.locator('.successBox')).toContainText('Przedłużono przypomnienia SMS dla: Klient Testowy A');
+  await expect(page.locator('.successBox')).toContainText('SMS wysłany teraz.');
+  expect(dialogs[0]).toContain('od razu wysłać SMS na numer 500100200');
+  expect(dialogs[0]).toContain('Wysyłki nie można cofnąć');
+  expect(dialogs[0]).toContain('następne 10.02.2027');
+});
