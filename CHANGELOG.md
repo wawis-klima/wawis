@@ -1,3 +1,10 @@
+## 15.15
+- Moduł SMS (decyzja właściciela 15.12.2026, przegląd modułu):
+  - piąty kafelek „Brak telefonu”: klienci ze zgodą na SMS bez prawidłowego numeru (dotąd kolejka pomijała ich po cichu; 15.12.2026: 75 urządzeń). Numer wpisuje się wprost w tabeli; starsze urządzenie → telefon klienta, montaż → numer do SMS (`sms_recipient_phone`, kontakt w montażu bez zmian). Baza: `admin_set_sms_phone_v1515` (administrator z MFA, ta sama walidacja co przy wysyłce);
+  - kolejka (`generate-service-sms-queue`) nie tworzy już nowych wpisów za lata, których okno wysyłki minęło (np. po uzupełnieniu numeru albo przedłużeniu) — tylko bieżący termin. Wpis, który był w kolejce i przegapił okno, nadal trafia do „Niewysłanych”;
+  - „Po okresie przypomnień”: zaznaczanie wielu i przyciski „Usuń zaznaczone”, „Przedłuż zaznaczone”, „Przedłuż i wyślij zaznaczone” (jedno potwierdzenie, podsumowanie, błędy pojedynczych pozycji nie zatrzymują reszty).
+- Punkt 4 przeglądu (więcej SMS-ów wiosną) — bez osobnej zmiany; obsługują go punkty 1 i 3.
+
 ## 15.14
 - Moduł SMS, „Po okresie przypomnień”: trzeci przycisk „Usuń” (decyzja właściciela 15.12.2026) — po potwierdzeniu pozycja znika z listy, bez przedłużenia i bez SMS. Urządzenie, klient, montaż i historia SMS zostają bez zmian; „Usuń” jest też przy pozycjach, których nie da się przedłużyć (np. zła data montażu).
 - Baza: `20261215130000_sms_reminder_dismiss_v1514.sql` — tabela `private.sms_reminder_dismissals_v1514` (kto i kiedy usunął), `admin_dismiss_ended_reminder_v1514`, `admin_list_ended_reminder_dismissals_v1514` (administrator z MFA). Przywrócenie pozycji: wpis usuwany z tej tabeli (SQL). Wycofanie: `docs/sms-reminder-dismiss-rollback-v1514.sql`.

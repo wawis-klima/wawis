@@ -90,7 +90,7 @@ function baseJobId(row) {
 }
 
 /** Urządzenie z katalogu → po id urządzenia; wiersz zastępczy z montażu (katalog niedostępny) → po montażu. */
-function resolveReminderTarget(row) {
+export function resolveReminderTarget(row) {
   const useDevice = row?.target_type === 'device' && UUID_PATTERN.test(text(row.id)) && row.source_kind !== 'job_fallback';
   const jobId = row?.target_type === 'job' ? text(row.id) : baseJobId(row);
   if (!useDevice && !jobId) throw new Error('Nie rozpoznano urządzenia — odśwież listę i spróbuj ponownie.');

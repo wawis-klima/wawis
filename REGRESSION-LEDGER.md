@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.15 — SMS: brak telefonu, bez zaległych lat, zaznaczanie wielu
+
+- Incydent 15.12.2026: po uzupełnieniu numerów 6 kontrahentów kolejka utworzyła 29 wpisów „niewysłanych” za lata 2021–2026 (usunięte za zgodą właściciela). Poprawka: `generate-service-sms-queue` — `if (!existing && targetStatus === "not_sent")` → pominięcie (licznik `skippedExpiredCount`), przed utworzeniem grupy SMS.
+- „Brak telefonu”: `admin_set_sms_phone_v1515`; test lokalny PostgreSQL 16 (pracownik, zły numer, oba cele, starsze urządzenie → kontrahent, urządzenie z montażu i montaż → `sms_recipient_phone` bez zmiany `phone`, brak urządzenia, uprawnienia, migracja powtarzalna).
+- Strażnicy: `scripts/smoke-sms-v1515.mjs`, E2E 15.15 w `desktop-sms-ended-v1512.spec.js` (zaznaczanie wielu, zapis numeru).
+
 ## 15.14 — „Usuń” w „Po okresie przypomnień”
 
 - Decyzja właściciela 15.12.2026: „po prostu usuń i koniec” — bez przedłużenia i bez SMS. Nie usuwamy danych klienta: osobna tabela `private.sms_reminder_dismissals_v1514`, lista w aplikacji pomija zapisane pozycje (urządzenie, montaż, wiersz zastępczy z montażu).
