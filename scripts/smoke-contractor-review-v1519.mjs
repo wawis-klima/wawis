@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   CONTRACTOR_REVIEW_KINDS, DISMISSED_DUPLICATES_STORAGE_KEY, buildContractorReview, dismissDuplicateGroup, duplicatePairKey,
-  deleteUnusedContractor, isBadEmail, isBadPhone, isForeignPhone, isNameAnAddress, loadDeviceCountsByContractor, mergeContractors, nameKey,
+  deleteUnusedContractor, mergeContractorAddresses, isBadEmail, isBadPhone, isForeignPhone, isNameAnAddress, loadDeviceCountsByContractor, mergeContractors, nameKey,
   normalizeReviewPhone, readDismissedDuplicatePairs,
 } from '../src/modules/contractor-review.js';
 
@@ -218,6 +218,70 @@ for (const scenario of ['requests', 'request-via-device', 'visits', 'requests-ov
   assert.equal(db.tables.quotes[0].contractor_id, 'keep');
 }
 await assert.rejects(() => mergeContractors({ supabase: createFakeDb(seed()), keep: { id: 'x' }, remove: { id: 'x' }, removeContractor: async () => {} }), /dwie różne/);
+
+// 4a. 15.21 (prośba właściciela): adresy duplikatu dopisywane do karty, która zostaje — jeden numer, kilka adresów.
+{
+  const keep = { id: 'keep', company_name: 'Jan Kowalski', addresses: [
+    { id: 'address-primary', label: 'Adres główny', city: '42-400 Zawiercie', street: 'Hoża 2', is_primary: true },
+  ] };
+  const remove = { id: 'dup', company_name: 'Maria Kowalska', addresses: [
+    { id: 'address-primary', label: 'Adres główny', city: '42-421 Włodowice', street: 'Różana 6', is_primary: true },
+    { id: 'dzialka', label: 'Działka', city: '42-400 zawiercie', street: 'hoża 2' },
+    { id: 'garaz', label: 'Garaż', city: '42-400 Zawiercie', street: 'Polna 1' },
+  ] };
+  const result = mergeContractorAddresses(keep, remove);
+  assert.equal(result.addresses.length, 3, 'ten sam adres (inne wielkości liter) nie jest dublowany');
+  assert.equal(result.addresses[0].id, 'address-primary');
+  assert.equal(result.addresses[0].street, 'Hoża 2');
+  assert.deepEqual(result.addresses.map((a) => a.is_primary), [true, false, false], 'adres główny karty, która zostaje, bez zmian');
+  const wlodowice = result.addresses.find((a) => a.city === '42-421 Włodowice');
+  assert.notEqual(wlodowice.id, 'address-primary', 'kolizja identyfikatora → nowy identyfikator');
+  assert.equal(wlodowice.label, 'Maria Kowalska', 'adres główny duplikatu opisany nazwą duplikatu');
+  assert.equal(result.addresses.find((a) => a.street === 'Polna 1').label, 'Garaż', 'własna nazwa adresu zostaje');
+  assert.deepEqual(result.idMap, { 'address-primary': wlodowice.id, dzialka: 'address-primary', garaz: 'garaz' });
+  assert.equal(result.added.length, 2);
+  // Stara karta bez listy adresów (tylko miasto i ulica).
+  const legacy = mergeContractorAddresses({ city: 'A', street: 'B 1' }, { company_name: 'X', city: 'C', street: 'D 2' });
+  assert.deepEqual(legacy.addresses.map((a) => [a.city, a.street, a.is_primary]), [['A', 'B 1', true], ['C', 'D 2', false]]);
+  // Karta, która zostaje, bez adresu — pierwszy dopisany adres zostaje głównym.
+  const empty = mergeContractorAddresses({}, { company_name: 'X', city: 'C', street: 'D 2' });
+  assert.equal(empty.addresses[0].is_primary, true);
+}
+// Łączenie z adresami: montaże duplikatu wskazują adresy na karcie, która zostaje (także zamiana A↔B), notatka o połączeniu.
+{
+  const tables = seed();
+  tables.contractors[0].addresses = [
+    { id: 'a', label: 'Adres główny', city: 'Zawiercie', street: 'Hoża 2', is_primary: true },
+    { id: 'b', label: 'Garaż', city: 'Zawiercie', street: 'Polna 1' },
+  ];
+  tables.contractors[0].notes = 'Stały klient';
+  tables.contractors[1].addresses = [
+    { id: 'b', label: 'Adres główny', city: 'Zawiercie', street: 'Hoża 2', is_primary: true },
+    { id: 'a', label: 'Dom mamy', city: 'Włodowice', street: 'Różana 6' },
+  ];
+  tables.jobs = [
+    { id: 'j-hoza', contractor_id: 'dup', contractor_address_id: 'b' },
+    { id: 'j-rozana', contractor_id: 'dup', contractor_address_id: 'a' },
+    { id: 'j-keep', contractor_id: 'keep', contractor_address_id: 'b' },
+  ];
+  const db = createFakeDb(tables);
+  const result = await mergeContractors({ supabase: db, keep: { ...tables.contractors[0] }, remove: { ...tables.contractors[1] }, removeContractor: async () => {} });
+  const keepRow = tables.contractors[0];
+  const rozana = keepRow.addresses.find((a) => a.street === 'Różana 6');
+  assert.ok(rozana, 'adres duplikatu dopisany');
+  assert.equal(rozana.label, 'Dom mamy');
+  assert.notEqual(rozana.id, 'a');
+  assert.equal(keepRow.addresses.length, 3);
+  const jobsById = Object.fromEntries(tables.jobs.map((job) => [job.id, job]));
+  assert.equal(jobsById['j-hoza'].contractor_address_id, 'a', 'montaż „Hoża 2” wskazuje adres Hoża 2 karty, która zostaje');
+  assert.equal(jobsById['j-rozana'].contractor_address_id, rozana.id, 'montaż „Różana 6” wskazuje dopisany adres');
+  assert.equal(jobsById['j-keep'].contractor_address_id, 'b', 'montaże karty, która zostaje, bez zmian');
+  assert.ok(Object.values(jobsById).every((job) => job.contractor_id === 'keep'));
+  assert.match(keepRow.notes, /^Stały klient\nPołączono z kartą „ANDRZEJ KITA” \(\d{2}\.\d{2}\.\d{4}\)\.$/);
+  assert.equal(result.addedAddresses, 1);
+  assert.equal(result.mergedKeep.addresses.length, 3);
+  assert.ok(!result.filled.includes('addresses') && !result.filled.includes('notes'));
+}
 
 // 4b. 15.20: „Usuń” jednej karty z grupy — tylko pusta; karta z urządzeniem, montażem, wyceną, wizytą albo zgłoszeniem
 // nie jest usuwana (urządzenia ze starej bazy bez kontrahenta wypadają z przypomnień SMS).

@@ -133,6 +133,11 @@ test.describe('desktop 15.19: Kontrahenci — Do poprawienia', () => {
     await expect(mergeResult).toContainText('500280688');
     await expect(mergeResult).toContainText('1 urządzenie, 0 montaży, 0 wycen');
     await expect(mergeResult).toContainText('uzupełniono: e-mail');
+    // 15.21: adres duplikatu dopisany do karty, która została (jeden numer, dwa adresy).
+    await expect(mergeResult).toContainText('dopisano 1 adres');
+    await expect(mergeResult).toContainText('Adresy');
+    await expect(mergeResult).toContainText('Wisniowa 41');
+    await expect(mergeResult).toContainText('ANDRZEJ KITA 1519: 42-400 Zawiercie, Ul.wiśniowa 41');
     await expect(mergeResult).toContainText('Teraz przy tej karcie');
     await expect(mergeResult).toContainText('1 urządzenie');
     await expect(page.getByText(/permission denied/i)).toHaveCount(0);
@@ -151,6 +156,8 @@ test.describe('desktop 15.19: Kontrahenci — Do poprawienia', () => {
     expect(store.contractors.some((row) => row.id === 'rev-kita-2')).toBe(false);
     expect(store.devices.find((row) => row.id === 'rev-device-1').contractor_id).toBe('rev-kita-1');
     expect(store.contractors.find((row) => row.id === 'rev-kita-1').email).toBe('kita1519@example.pl');
+    expect(store.contractors.find((row) => row.id === 'rev-kita-1').addresses.map((row) => row.street)).toEqual(['Wisniowa 41', 'Ul.wiśniowa 41']);
+    expect(store.contractors.find((row) => row.id === 'rev-kita-1').notes).toContain('Połączono z kartą „ANDRZEJ KITA 1519”');
     expect(store.contractors.some((row) => row.id === 'rev-stal-2')).toBe(false);
     expect(store.contractors.some((row) => row.id === 'rev-stal-1')).toBe(true);
     expect(store.devices.find((row) => row.id === 'rev-device-2').contractor_id).toBe('rev-stal-1');

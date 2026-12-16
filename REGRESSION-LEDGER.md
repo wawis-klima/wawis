@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.21 — łączenie kontrahentów z adresami
+
+- Prośba właściciela 16.12.2026: duplikaty różniące się adresem (i nazwą) pod jednym numerem — po połączeniu jeden klient z kilkoma adresami. `mergeContractorAddresses` (bez dublowania, adres główny bez zmian, nowy identyfikator przy kolizji).
+- Pułapka pokryta testem: montaże wskazują adres przez `contractor_address_id`; po przeniesieniu wskazywałyby adres, którego nie ma na karcie, albo — przy kolizji identyfikatorów (`address-primary`, zamiana A↔B) — zły adres. Przepinanie w dwóch krokach przez identyfikator tymczasowy przed przeniesieniem montaży.
+- Strażnicy: `scripts/smoke-contractor-review-v1519.mjs` (scalanie adresów, karta bez listy adresów, zamiana A↔B na montażach, notatka), E2E `desktop-contractor-review-v1519.spec.js` (dwa adresy na karcie „Po połączeniu” i w atrapie). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.20 — łączenie kontrahentów: uprawnienia do zgłoszeń
 
 - Objaw (produkcja, 16.12.2026, zrzut właściciela): każde „Zostaw tę, połącz resztę” → „Nie udało się sprawdzić zgłoszeń: permission denied for table service_requests”. Bez zmian w danych (kontrola była pierwszym krokiem).

@@ -1,3 +1,9 @@
+## 15.21
+- Kontrahenci, „Zostaw tę, połącz resztę”: adresy łączonej karty są dopisywane do karty, która zostaje, jako dodatkowe adresy klienta (prośba właściciela 16.12.2026 — np. starsza osoba z dwoma adresami pod jednym numerem). Adres główny się nie zmienia; ten sam adres nie jest dublowany; adres główny duplikatu dostaje nazwę z nazwy duplikatu (np. „Maria Kowalska”), własne nazwy adresów (np. „Działka”) zostają.
+- Przeniesione montaże wskazują właściwy adres na karcie, która zostaje (`contractor_address_id` przepinany w dwóch krokach, bezpiecznie także przy zamianie identyfikatorów).
+- Uzupełniana też pusta osoba kontaktowa; w notatce karty zapis „Połączono z kartą „…” (data)”. Karta „Po połączeniu” pokazuje wszystkie adresy i „dopisano N adresów”.
+- Bez zmian bazy i aplikacji na telefonie. Testy: `smoke-contractor-review-v1519.mjs`, E2E `desktop-contractor-review-v1519.spec.js` (rozszerzone).
+
 ## 15.20
 - Kontrahenci, „Do poprawienia” → „Zostaw tę, połącz resztę”: naprawiony błąd „Nie udało się sprawdzić zgłoszeń: permission denied for table service_requests” (zgłoszenie właściciela 16.12.2026). Zgłoszenia klientów (QR) są teraz sprawdzane tak jak w module Zgłoszenia (funkcją bazy), a wizyty serwisowe tylko odczytem — przy zgłoszeniach albo wizytach duplikatu łączenie jest blokowane przed jakąkolwiek zmianą. Błąd zatrzymywał łączenie na samym początku, więc żadne dane nie zostały zmienione.
 - Po połączeniu pojawia się karta „Po połączeniu” z aktualnymi danymi klienta, który został (telefon, e-mail, NIP, osoba kontaktowa, adresy, liczba montaży i urządzeń, co przeniesiono i co uzupełniono) oraz przyciski „Edytuj” i „Pokaż kartę klienta” (prośba właściciela).

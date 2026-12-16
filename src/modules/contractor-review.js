@@ -11,6 +11,7 @@
 //  - missing_phone: brak numeru w karcie, choć montaż tego kontrahenta ma numer.
 
 import { fetchAllOrderedTableRows } from './paginated-read.js';
+import { normalizeComparable, normalizeContractorAddresses } from './contractors.js';
 
 export const CONTRACTOR_REVIEW_KINDS = [
   { key: 'duplicate', label: 'Możliwe duplikaty', hint: 'Ten sam telefon, NIP, e-mail albo te same słowa w nazwie. Połącz karty albo oznacz „To nie duplikat”.' },
@@ -261,6 +262,60 @@ async function assertNoBlockingLinks(supabase, removeId) {
   }
 }
 
+function isGenericAddressLabel(label) {
+  const value = text(label).toLocaleLowerCase('pl-PL');
+  return !value || value === 'adres główny' || /^adres \d+$/.test(value);
+}
+
+function newAddressId(taken) {
+  let id = '';
+  do {
+    id = `address-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+  } while (taken.has(id));
+  return id;
+}
+
+/**
+ * 15.21 (prośba właściciela 16.12.2026): adresy duplikatu dopisywane do karty, która zostaje — jeden klient, jeden
+ * numer, kilka adresów (np. starsza osoba z dwoma domami). Adres główny karty, która zostaje, się nie zmienia.
+ * Ten sam adres (miejscowość + ulica) nie jest dublowany. Zwraca nową listę adresów i mapę identyfikatorów adresów
+ * duplikatu → identyfikator na karcie, która zostaje (montaże wskazują adres przez `contractor_address_id`).
+ */
+export function mergeContractorAddresses(keep = {}, remove = {}) {
+  const keepAddresses = normalizeContractorAddresses(keep);
+  const removeAddresses = normalizeContractorAddresses(remove);
+  const merged = keepAddresses.map((address) => ({ ...address }));
+  const takenIds = new Set(merged.map((address) => address.id));
+  const idMap = {};
+  const added = [];
+  const sameAs = (a, b) => normalizeComparable(a.city) === normalizeComparable(b.city) && normalizeComparable(a.street) === normalizeComparable(b.street);
+
+  for (const address of removeAddresses) {
+    const existing = merged.find((item) => sameAs(item, address));
+    if (existing) {
+      idMap[address.id] = existing.id;
+      continue;
+    }
+    const id = takenIds.has(address.id) ? newAddressId(takenIds) : address.id;
+    takenIds.add(id);
+    const entry = {
+      ...address,
+      id,
+      label: isGenericAddressLabel(address.label) ? (text(remove.company_name) || `Adres ${merged.length + 1}`) : address.label,
+      is_primary: merged.length === 0,
+    };
+    merged.push(entry);
+    added.push(entry);
+    idMap[address.id] = id;
+  }
+  if (merged.length && !merged.some((address) => address.is_primary)) merged[0].is_primary = true;
+  return { addresses: merged, idMap, added };
+}
+
+function todayLabel() {
+  return new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+}
+
 /**
  * Łączy duplikat z kartą, która zostaje: przepina urządzenia, montaże i wyceny, uzupełnia puste pola
  * (telefon, e-mail, NIP) i dopiero po sprawdzeniu, że przy duplikacie nic nie zostało, usuwa duplikat.
@@ -273,6 +328,21 @@ export async function mergeContractors({ supabase, keep, remove, removeContracto
 
   await assertNoBlockingLinks(supabase, removeId);
 
+  // 15.21: adresy duplikatu → karta, która zostaje. Montaże duplikatu, których adres dostaje nowy identyfikator,
+  // są przepinane na ten identyfikator jeszcze przed przeniesieniem montaży (inaczej wskazywałyby nieistniejący adres).
+  const { addresses, idMap, added } = mergeContractorAddresses(keep, remove);
+  // Dwa kroki przez tymczasowy identyfikator, żeby zamiana A→B i B→A nie pomieszała montaży.
+  const remaps = Object.entries(idMap).filter(([fromId, toId]) => fromId !== toId);
+  for (const [phase, pairs] of [
+    ['temp', remaps.map(([fromId, toId]) => [fromId, `__merge__${toId}`])],
+    ['final', remaps.map(([, toId]) => [`__merge__${toId}`, toId])],
+  ]) {
+    for (const [fromId, toId] of pairs) {
+      const result = await supabase.from('jobs').update({ contractor_address_id: toId }).eq('contractor_id', removeId).eq('contractor_address_id', fromId).select('id');
+      if (result.error) throw new Error(`Nie udało się przepiąć adresu montażu (${phase}): ${result.error.message}`);
+    }
+  }
+
   const moved = {};
   for (const { table } of MERGE_TABLES) {
     const result = await supabase.from(table).update({ contractor_id: keepId }).eq('contractor_id', removeId).select('id');
@@ -284,6 +354,10 @@ export async function mergeContractors({ supabase, keep, remove, removeContracto
   if (!text(keep.phone) && text(remove.phone)) patch.phone = text(remove.phone);
   if (!text(keep.email) && text(remove.email)) patch.email = text(remove.email);
   if (!text(keep.nip) && text(remove.nip)) patch.nip = text(remove.nip);
+  if (!text(keep.contact_person) && text(remove.contact_person)) patch.contact_person = text(remove.contact_person);
+  if (added.length) patch.addresses = addresses;
+  const mergeNote = `Połączono z kartą „${text(remove.company_name) || 'bez nazwy'}” (${todayLabel()}).`;
+  patch.notes = [text(keep.notes), mergeNote].filter(Boolean).join('\n');
   if (Object.keys(patch).length) {
     const result = await supabase.from('contractors').update(patch).eq('id', keepId).select('id');
     if (result.error) throw new Error(`Nie udało się uzupełnić danych karty: ${result.error.message}`);
@@ -298,7 +372,12 @@ export async function mergeContractors({ supabase, keep, remove, removeContracto
   await assertNoBlockingLinks(supabase, removeId);
 
   await removeContractor({ supabase, contractorId: removeId });
-  return { moved, filled: Object.keys(patch) };
+  return {
+    moved,
+    filled: Object.keys(patch).filter((field) => !['addresses', 'notes'].includes(field)),
+    addedAddresses: added.length,
+    mergedKeep: { ...keep, ...patch },
+  };
 }
 
 /**
