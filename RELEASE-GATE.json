@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.17",
+  "version": "15.18",
   "scope": "full",
-  "release_branch": "release/v15.17",
+  "release_branch": "release/v15.18",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Audyt 16.12.2026 (tylko SELECT): 24 h bez błędów Supabase i Vercel. Nowy widok „Kontrola montaży” (komputer, tylko odczyt) — bez zmian bazy, uprawnień i funkcji serwera."
+    "notes": "„Kontrola montaży” bez zakładki „Bez protokołu” (decyzja właściciela 16.12.2026). Bez zmian bazy, uprawnień i funkcji serwera."
   },
   "drive_backup": {
     "required": false,
@@ -14,15 +14,15 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.17",
-    "ready_for_main": true,
-    "status": "GO_AFTER_GREEN_CI",
+    "source_branch": "release/v15.18",
+    "ready_for_main": false,
+    "status": "PENDING_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
   },
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.17; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.18; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.17: „Kontrola montaży” — zakończone montaże bez urządzenia, daty montażu albo protokołu",
-    "release_ci": "WAWIS PR checks + smoke-job-verification-v1517 + E2E 15.17",
-    "postdeploy": "Vercel READY/15.17; brak błędów runtime."
+    "code": "15.18: „Kontrola montaży” bez zakładki „Bez protokołu”",
+    "release_ci": "WAWIS PR checks + smoke-job-verification-v1517 + E2E 15.17/15.18",
+    "postdeploy": "Vercel READY/15.18; brak błędów runtime."
   }
 }
