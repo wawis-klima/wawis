@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getJobDeviceRows } from '../../modules/job-devices.js';
 import { buildContractorsWithJobFallback } from '../../modules/contractors.js';
 import { getJobTypeClass, getJobTypeLabel, renderInitialBadges } from '../../utils/jobHelpers.jsx';
+import { buildJobVerification, loadJobVerificationSources } from '../../modules/job-verification.js';
 
 function startOfDay(date) {
   const next = new Date(date);
@@ -148,8 +149,24 @@ function Sparkline({ tone = 'blue' }) {
   );
 }
 
-export default function Centrum360Panel({ jobs = [], contractors = [], profiles = [], profile = null, smsDueTodayCount = 0, metrics = null, onNavigate = () => {} }) {
+export default function Centrum360Panel({ jobs = [], contractors = [], profiles = [], profile = null, smsDueTodayCount = 0, metrics = null, onNavigate = () => {}, supabase = null }) {
   const greetingName = useMemo(() => getGreetingName(profile), [profile]);
+
+  // 15.17: licznik „Montaże do sprawdzenia” (moduł Kontrola montaży). Błąd odczytu → „—”, nigdy fałszywe 0.
+  const [verificationSources, setVerificationSources] = useState(null);
+  const [verificationFailed, setVerificationFailed] = useState(false);
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let cancelled = false;
+    loadJobVerificationSources({ supabase })
+      .then((sources) => { if (!cancelled) { setVerificationSources(sources); setVerificationFailed(false); } })
+      .catch(() => { if (!cancelled) setVerificationFailed(true); });
+    return () => { cancelled = true; };
+  }, [supabase]);
+  const verificationCount = useMemo(
+    () => (verificationSources ? buildJobVerification({ jobs, ...verificationSources }).total : null),
+    [jobs, verificationSources],
+  );
 
   const stats = useMemo(() => {
     const contractorsById = buildContractorsById(contractors);
@@ -336,6 +353,11 @@ export default function Centrum360Panel({ jobs = [], contractors = [], profiles 
             </div>
           </div>
           <div className="centrum360QuickList">
+            {supabase ? (
+              <button type="button" data-testid="center360-job-verification" onClick={() => onNavigate('verification', 'center360')}>
+                <span>Montaże do sprawdzenia</span><strong>{verificationFailed ? '—' : (verificationCount ?? '…')}</strong>
+              </button>
+            ) : null}
             <button type="button" onClick={() => onNavigate('contractors', 'contractors')}><span>Klienci bez telefonu</span><strong>{dashboardCounts.clientsWithoutPhone}</strong></button>
             <button type="button" onClick={() => onNavigate('jobs', 'orders')}><span>Zlecenia bez montera</span><strong>{dashboardCounts.jobsWithoutInstaller}</strong></button>
             <button type="button" onClick={() => onNavigate('devices', 'devices')}><span>Urządzenia bez daty</span><strong>{dashboardCounts.devicesWithoutDate}</strong></button>

@@ -1,0 +1,33 @@
+/* WAWIS 15.17 — „Kontrola montaży” (komputer, administrator). */
+.jobVerificationPanel { display: grid; gap: 14px; align-content: start; }
+.jobVerificationHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.jobVerificationHead h2 { margin: 0; }
+.jobVerificationLead { margin: 4px 0 0; color: var(--wr-text-c-5a6b80); max-width: 760px; }
+.jobVerificationTools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.jobVerificationCount { font-weight: 700; color: var(--wr-text-blue-700); font-variant-numeric: tabular-nums; }
+.jobVerificationFilter { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--wr-line-c-dbe6f2); padding-bottom: 10px; }
+.jobVerificationTab { border: 1px solid var(--wr-line-c-dbe6f2); background: var(--wr-bg-white); color: var(--wr-text-c-10203a); border-radius: 999px;
+  padding: 7px 14px; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.jobVerificationTab strong { font-variant-numeric: tabular-nums; }
+.jobVerificationTab.active { border-color: var(--wr-line-blue-600); background: var(--wr-bg-blue-100); color: var(--wr-text-blue-700); }
+.jobVerificationHint { margin: 0; color: var(--wr-text-c-5a6b80); }
+.jobVerificationError { color: var(--wr-text-red-700); font-weight: 600; margin: 0; }
+.jobVerificationEmpty { color: var(--wr-text-c-5a6b80); margin: 8px 0; }
+.jobVerificationList { display: grid; gap: 10px; }
+.jobVerificationRow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; text-align: left; width: 100%;
+  border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 14px; padding: 12px 14px; background: var(--wr-bg-white); color: var(--wr-text-c-10203a);
+  font: inherit; cursor: pointer; }
+.jobVerificationRow:hover, .jobVerificationRow:focus-visible { border-color: var(--wr-line-blue-600); background: var(--wr-bg-blue-50); }
+.jobVerificationInfo { display: grid; gap: 2px; min-width: 0; }
+.jobVerificationInfo strong, .jobVerificationInfo span { overflow-wrap: anywhere; }
+.jobVerificationMeta { color: var(--wr-text-c-5a6b80); font-size: 13px; }
+.jobVerificationReasons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.jobVerificationBadge { border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; border: 1px solid var(--wr-line-c-dbe6f2); white-space: nowrap; }
+.jobVerificationBadge.reason-no_device { background: var(--wr-bg-c-ffeaea); border-color: var(--wr-line-red-200); color: var(--wr-text-red-700); }
+.jobVerificationBadge.reason-no_installation_date { background: var(--wr-bg-amber-50); border-color: var(--wr-line-amber-300); color: var(--wr-text-amber-800); }
+.jobVerificationBadge.reason-no_protocol { background: var(--wr-bg-blue-50); border-color: var(--wr-line-blue-100); color: var(--wr-text-blue-700); }
+.jobVerificationOpen { font-weight: 700; color: var(--wr-text-blue-700); white-space: nowrap; }
+@media (max-width: 1100px) {
+  .jobVerificationRow { grid-template-columns: minmax(0, 1fr) auto; }
+  .jobVerificationReasons { grid-column: 1 / -1; justify-content: flex-start; }
+}

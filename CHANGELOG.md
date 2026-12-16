@@ -1,3 +1,12 @@
+## 15.17
+- Nowy widok „Kontrola montaży” (komputer, administrator, tylko odczyt) — prośba właściciela 16.12.2026 po audycie. Wejście: Centrum 360 → „Szybkie filtry” → „Montaże do sprawdzenia” (z licznikiem). Bez nowej pozycji w menu bocznym — menu ma się mieścić bez przewijania (14.92).
+- Lista zakończonych montaży, którym czegoś brakuje, z zakładkami i licznikami:
+  - „Bez urządzenia” — montaż nie ma rekordu w module Urządzenia, więc klient nie dostanie przypomnienia SMS o przeglądzie (audyt 16.12.2026: 18 montaży, 15 ze zgodą na SMS);
+  - „Bez daty montażu” — bez daty nie da się wyliczyć terminu przeglądu;
+  - „Bez protokołu” — zakończony po wprowadzeniu protokołów (od pierwszego protokołu w bazie), a bez podpisanego protokołu PDF.
+- Kliknięcie otwiera montaż w Montażach; pozycja znika sama, gdy brak zostanie uzupełniony. Błąd odczytu pokazuje komunikat (licznik w Centrum 360: „—”), nigdy pustą listę. Urządzenia i protokoły czytane stronami (>1000 rekordów).
+- Bez zmian bazy, uprawnień, funkcji serwera i aplikacji na telefonie. Test: `scripts/smoke-job-verification-v1517.mjs` (grupa desktop) i E2E `tests/e2e/desktop-job-verification-v1517.spec.js`.
+
 ## 15.16
 - Numer telefonu obowiązkowy przy każdym nowym kliencie (Kontrahenci, komputer i telefon) i nowym montażu (administrator i pracownik) — decyzja właściciela 15.12.2026. Co najmniej 9 cyfr (numer zagraniczny też przejdzie). Administrator może wybrać klienta z katalogu — wtedy montaż dostaje jego numer. Edycja starych klientów i montaży bez numeru działa jak dotąd.
 - Import XLSX kontrahentów: wiersz bez numeru trafia do „błędnych” zamiast przerywać import.
