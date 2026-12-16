@@ -1,0 +1,216 @@
+// WAWIS 15.19 — Kontrahenci „Do poprawienia”: wykonuje prawdziwy kod modułu (bez regexów po źródle jako dowodu).
+// Regresja: audyt kontrahentów 16.12.2026 — duplikaty (np. „KITA ANDRZEJ” / „ANDRZEJ KITA”, „Beza Paulina Szota” /
+// „Beza, paulina szota”), błędne e-maile, numery nie do SMS, kontrahent o nazwie „Świerkowa 3”, karta bez numeru
+// przy montażu z numerem. Usunięcie duplikatu z urządzeniami zostawiało urządzenia bez kontrahenta (ON DELETE SET NULL)
+// → „Połącz” najpierw przenosi powiązania, sprawdza, i dopiero potem usuwa.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  CONTRACTOR_REVIEW_KINDS, DISMISSED_DUPLICATES_STORAGE_KEY, buildContractorReview, dismissDuplicateGroup, duplicatePairKey,
+  isBadEmail, isBadPhone, isForeignPhone, isNameAnAddress, loadDeviceCountsByContractor, mergeContractors, nameKey,
+  normalizeReviewPhone, readDismissedDuplicatePairs,
+} from '../src/modules/contractor-review.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// 1. Reguły pojedynczych pól.
+assert.equal(normalizeReviewPhone('500 280 688'), '48500280688');
+assert.equal(normalizeReviewPhone('+48 535 027 028'), '48535027028');
+assert.equal(normalizeReviewPhone('0048535027028'), '48535027028');
+assert.equal(isBadPhone('503703111       /   515766929'), true, 'dwa numery w jednym polu');
+assert.equal(isBadPhone('00606816084'), true, '„00” przed polskim numerem');
+assert.equal(isBadPhone('12345'), true);
+assert.equal(isBadPhone(''), false, 'brak numeru to nie błędny numer');
+assert.equal(isForeignPhone('+31644827113'), true);
+assert.equal(isForeignPhone('0031644827113'), true);
+assert.equal(isBadPhone('0031644827113'), false, 'numer zagraniczny jest świadomym wyjątkiem (decyzja właściciela)');
+assert.equal(isBadEmail('artur siennicki@interia.pl'), true);
+assert.equal(isBadEmail('rafal.makiela1994@gmail@com'), true);
+assert.equal(isBadEmail('dakar@biuro@cimal.com'), true);
+assert.equal(isBadEmail('klient@example.pl'), false);
+assert.equal(isBadEmail(''), false);
+assert.equal(nameKey('Beza, paulina szota'), nameKey('Beza Paulina Szota'));
+assert.equal(nameKey('KITA ANDRZEJ'), nameKey('ANDRZEJ KITA'));
+assert.equal(isNameAnAddress({ company_name: 'Świerkowa 3', street: 'Świerkowa 3' }), true);
+assert.equal(isNameAnAddress({ company_name: 'Jan Kowalski', street: 'Świerkowa 3' }), false);
+
+// 2. Lista poprawek — wszystkie rodzaje, kontrprzykłady i wpisy „z montażu” bez kontrahenta.
+const contractors = [
+  { id: 'kita-1', company_name: 'KITA ANDRZEJ', phone: '500280688', city: '42-400 Zawiercie', street: 'Wisniowa 41' },
+  { id: 'kita-2', company_name: 'ANDRZEJ KITA', phone: '500 280 688', city: '42-400 Zawiercie', street: 'Ul.wiśniowa 41' },
+  { id: 'nip-1', company_name: 'Firma A', nip: '649-100-21-00', phone: '' },
+  { id: 'nip-2', company_name: 'Firma A Oddział', nip: '6491002100' },
+  { id: 'mail-1', company_name: 'Szota Marek', email: 'Szoszek@interia.pl' },
+  { id: 'mail-2', company_name: 'JEMES Józef', email: 'szoszek@interia.pl ' },
+  { id: 'street', company_name: 'Świerkowa 3', street: 'Świerkowa 3', phone: '609555121' },
+  { id: 'bad-mail', company_name: 'Artur Siennicki', email: 'artur siennicki@interia.pl', phone: '501000001' },
+  { id: 'bad-phone', company_name: 'Monika Bratek', phone: '503703111       /   515766929' },
+  { id: 'foreign', company_name: 'Grzesiek Adamczyk', phone: '0031644827113' },
+  { id: 'no-phone', company_name: 'Przedszkole 15' },
+  { id: 'single-word', company_name: 'Piotr', phone: '501000002' },
+  { id: 'single-word-2', company_name: 'piotr.', phone: '501000003' },
+  { id: 'job-derived', company_name: 'Z montażu', phone: '500280688', is_job_derived: true },
+];
+const jobs = [
+  { contractor_id: 'no-phone', phone: '517501564' },
+  { contractor_id: 'street', phone: '661670408' },
+];
+const review = buildContractorReview({ contractors, jobs });
+const groups = review.duplicates.map((group) => group.members.map((member) => member.id).sort().join(','));
+assert.deepEqual(groups.sort(), ['kita-1,kita-2', 'mail-1,mail-2', 'nip-1,nip-2']);
+assert.deepEqual(review.duplicates.find((g) => g.members.some((m) => m.id === 'kita-1')).reasons.sort(), ['nazwa', 'telefon']);
+assert.deepEqual(review.bad_email.map((row) => row.contractor.id), ['bad-mail']);
+assert.deepEqual(review.bad_phone.map((row) => row.contractor.id), ['bad-phone']);
+assert.deepEqual(review.name_is_address.map((row) => row.contractor.id), ['street']);
+assert.deepEqual(review.missing_phone.map((row) => row.contractor.id), ['no-phone']);
+assert.equal(review.missing_phone[0].detail, '517501564');
+assert.deepEqual(review.counts, { duplicate: 3, bad_email: 1, bad_phone: 1, name_is_address: 1, missing_phone: 1 });
+assert.equal(review.total, 7);
+assert.deepEqual(CONTRACTOR_REVIEW_KINDS.map((kind) => kind.key), ['duplicate', 'bad_email', 'bad_phone', 'name_is_address', 'missing_phone']);
+
+// 3. Grupa przechodnia (A~B po telefonie, B~C po NIP) to jedna grupa; „To nie duplikat” zapamiętane w przeglądarce.
+{
+  const chain = [
+    { id: 'a', company_name: 'Alfa', phone: '600000001' },
+    { id: 'b', company_name: 'Beta', phone: '600000001', nip: '6491021700' },
+    { id: 'c', company_name: 'Gamma', nip: '649 102 17 00' },
+  ];
+  const result = buildContractorReview({ contractors: chain });
+  assert.equal(result.duplicates.length, 1);
+  assert.deepEqual(result.duplicates[0].members.map((m) => m.id), ['a', 'b', 'c']);
+
+  const memory = new Map();
+  const storage = { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, value) };
+  const dismissed = dismissDuplicateGroup(storage, result.duplicates[0].members);
+  assert.ok(memory.has(DISMISSED_DUPLICATES_STORAGE_KEY));
+  assert.deepEqual(readDismissedDuplicatePairs(storage).sort(), dismissed.sort());
+  assert.ok(dismissed.includes(duplicatePairKey('c', 'a')));
+  assert.equal(buildContractorReview({ contractors: chain, dismissedPairs: dismissed }).duplicates.length, 0);
+  // Uszkodzony zapis albo brak dostępu do pamięci przeglądarki nie psuje listy.
+  assert.deepEqual(readDismissedDuplicatePairs({ getItem: () => '{zły json' }), []);
+  assert.deepEqual(readDismissedDuplicatePairs({ getItem: () => { throw new Error('SecurityError'); } }), []);
+  assert.doesNotThrow(() => dismissDuplicateGroup({ getItem: () => null, setItem: () => { throw new Error('QuotaExceeded'); } }, chain));
+}
+
+// 4. „Połącz” na atrapie bazy: przeniesienie, uzupełnienie pustych pól, kontrola i dopiero potem usunięcie.
+function createFakeDb(tables) {
+  const calls = [];
+  const db = {
+    calls,
+    tables,
+    failUpdateOn: null,
+    keepLeftoverIn: null,
+    from(table) {
+      const state = { table, filters: [], update: null };
+      const query = {
+        select() { return query; },
+        update(values) { state.update = values; return query; },
+        eq(field, value) { state.filters.push([field, value]); return query; },
+        then(resolve, reject) { return Promise.resolve(run()).then(resolve, reject); },
+      };
+      function run() {
+        const rows = (tables[table] ||= []).filter((row) => state.filters.every(([field, value]) => String(row[field]) === String(value)));
+        if (state.update) {
+          calls.push(['update', table, { ...state.update }]);
+          if (db.failUpdateOn === table) return { data: null, error: { message: `zablokowano ${table}` } };
+          if (db.keepLeftoverIn === table) return { data: [], error: null };
+          rows.forEach((row) => Object.assign(row, state.update));
+          return { data: rows.map((row) => ({ id: row.id })), error: null };
+        }
+        calls.push(['select', table]);
+        return { data: rows.map((row) => ({ id: row.id })), error: null };
+      }
+      return query;
+    },
+  };
+  return db;
+}
+const seed = () => ({
+  contractors: [
+    { id: 'keep', company_name: 'KITA ANDRZEJ', phone: '', email: '', nip: '' },
+    { id: 'dup', company_name: 'ANDRZEJ KITA', phone: '500280688', email: 'kita@example.pl', nip: '' },
+  ],
+  devices: [{ id: 'd1', contractor_id: 'dup' }, { id: 'd2', contractor_id: 'keep' }],
+  jobs: [{ id: 'j1', contractor_id: 'dup' }],
+  quotes: [{ id: 'q1', contractor_id: 'dup' }],
+  service_visits: [],
+  service_requests: [],
+});
+{
+  const db = createFakeDb(seed());
+  const removed = [];
+  const result = await mergeContractors({
+    supabase: db,
+    keep: db.tables.contractors[0],
+    remove: db.tables.contractors[1],
+    removeContractor: async ({ contractorId }) => { removed.push(contractorId); },
+  });
+  assert.deepEqual(removed, ['dup']);
+  assert.deepEqual(db.tables.devices.map((row) => row.contractor_id), ['keep', 'keep']);
+  assert.equal(db.tables.jobs[0].contractor_id, 'keep');
+  assert.equal(db.tables.quotes[0].contractor_id, 'keep');
+  assert.deepEqual(result.moved, { devices: 1, jobs: 1, quotes: 1, service_visits: 0 });
+  assert.deepEqual(result.filled.sort(), ['email', 'phone']);
+  assert.equal(db.tables.contractors[0].phone, '500280688');
+  // Kolejność: przeniesienia → kontrola → usunięcie (usunięcie zawsze ostatnie).
+  const lastSelect = db.calls.map((call) => call[0]).lastIndexOf('select');
+  const lastUpdate = db.calls.map((call) => call[0]).lastIndexOf('update');
+  assert.ok(lastUpdate < lastSelect, 'kontrola po przeniesieniu');
+}
+// Kontrprzykłady: zgłoszenia klienta, błąd przeniesienia, pozostałe powiązania — nic nie jest usuwane.
+for (const scenario of ['requests', 'fail', 'leftover']) {
+  const tables = seed();
+  if (scenario === 'requests') tables.service_requests.push({ id: 'r1', contractor_id: 'dup' });
+  const db = createFakeDb(tables);
+  if (scenario === 'fail') db.failUpdateOn = 'jobs';
+  if (scenario === 'leftover') db.keepLeftoverIn = 'quotes';
+  const removed = [];
+  await assert.rejects(() => mergeContractors({
+    supabase: db, keep: tables.contractors[0], remove: tables.contractors[1],
+    removeContractor: async ({ contractorId }) => { removed.push(contractorId); },
+  }));
+  assert.deepEqual(removed, [], `${scenario}: duplikat nie może zostać usunięty`);
+}
+// Powtórzenie po przerwie: drugie „Połącz” kończy pracę bez błędów (operacje idempotentne).
+{
+  const db = createFakeDb(seed());
+  db.keepLeftoverIn = 'quotes';
+  await assert.rejects(() => mergeContractors({ supabase: db, keep: db.tables.contractors[0], remove: db.tables.contractors[1], removeContractor: async () => {} }));
+  db.keepLeftoverIn = null;
+  const removed = [];
+  await mergeContractors({ supabase: db, keep: db.tables.contractors[0], remove: db.tables.contractors[1], removeContractor: async ({ contractorId }) => { removed.push(contractorId); } });
+  assert.deepEqual(removed, ['dup']);
+  assert.equal(db.tables.quotes[0].contractor_id, 'keep');
+}
+await assert.rejects(() => mergeContractors({ supabase: createFakeDb(seed()), keep: { id: 'x' }, remove: { id: 'x' }, removeContractor: async () => {} }), /dwie różne/);
+
+// 5. Liczniki urządzeń: >1000 rekordów czytane stronami.
+{
+  const devices = Array.from({ length: 2100 }, (_, i) => ({ id: `d${String(i).padStart(5, '0')}`, contractor_id: i % 2 ? 'c1' : 'c2' }));
+  let pages = 0;
+  const supabase = {
+    from() {
+      const query = { select: () => query, order: () => query, range: async (from, to) => { pages += 1; return { data: devices.slice(from, to + 1), error: null }; } };
+      return query;
+    },
+  };
+  const counts = await loadDeviceCountsByContractor({ supabase });
+  assert.equal(counts.get('c1') + counts.get('c2'), 2100);
+  assert.ok(pages >= 3);
+}
+
+// 6. Moduł Kontrahenci bez importu/eksportu XLSX; „Do poprawienia” tylko na komputerze.
+{
+  const panel = fs.readFileSync(path.join(root, 'src/components/contractors/ContractorsPanel.jsx'), 'utf8');
+  assert.doesNotMatch(panel, /Import XLSX|Export XLSX|handleExportXlsx|handleImportFileChange|xlsxImport|xlsxExport/);
+  assert.match(panel, /Do poprawienia/);
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (
+    entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
+  for (const file of walk(path.join(root, 'src/mobile791'))) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /contractor-review|ContractorReviewPanel/, `mobile bez „Do poprawienia”: ${file}`);
+  }
+}
+
+console.log('WAWIS 15.19 contractor review smoke OK');

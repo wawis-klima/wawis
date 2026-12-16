@@ -1,3 +1,10 @@
+## 15.19
+- Kontrahenci (komputer): usunięte „Import XLSX” i „Export XLSX” (decyzja właściciela 16.12.2026 — nie będą już używane). W ich miejscu przycisk „Do poprawienia” z licznikiem.
+- „Do poprawienia” — zakładki: „Możliwe duplikaty” (ten sam telefon, NIP, e-mail albo te same słowa w nazwie, np. „KITA ANDRZEJ” / „ANDRZEJ KITA”), „Błędny e-mail”, „Numer nie do SMS” (np. dwa numery w polu; numer zagraniczny nie jest zgłaszany), „Nazwa to adres” (np. „Świerkowa 3”), „Brak telefonu w karcie” (montaż ma numer, karta nie).
+- „Edytuj” otwiera zwykłą edycję kontrahenta; po zapisie wraca do „Do poprawienia”. Pozycja znika sama po poprawieniu.
+- Duplikaty: „Zostaw tę, połącz resztę” przenosi urządzenia, montaże, wyceny i wizyty serwisowe na kartę, która zostaje, uzupełnia jej puste pola (telefon, e-mail, NIP) i dopiero po sprawdzeniu, że przy duplikacie nic nie zostało, usuwa duplikat. Zwykłe „Usuń” zostawiało urządzenia bez kontrahenta (przypomnienia SMS dla urządzeń ze starej bazy przestawały działać). Przy zgłoszeniach klienta (QR) łączenie jest blokowane. „To nie duplikat” (np. rodzina z jednym numerem) — zapamiętane na tym komputerze.
+- Bez zmian bazy i aplikacji na telefonie. Testy: `smoke-contractor-review-v1519.mjs` (grupa desktop), E2E `desktop-contractor-review-v1519.spec.js`.
+
 ## 15.18
 - „Kontrola montaży” bez zakładki „Bez protokołu” (decyzja właściciela 16.12.2026): protokół wystawia się wyłącznie w aplikacji na iPhonie z odręcznym podpisem klienta, więc z komputera nie da się tego braku uzupełnić. Zostają „Bez urządzenia” i „Bez daty montażu”; licznik w Centrum 360 liczy tylko je. Widok nie czyta już tabeli protokołów.
 - Bez zmian bazy, funkcji serwera i aplikacji na telefonie. Testy: `smoke-job-verification-v1517.mjs`, E2E `desktop-job-verification-v1517.spec.js` (zaktualizowane).

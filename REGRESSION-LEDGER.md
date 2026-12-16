@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.19 — Kontrahenci „Do poprawienia”
+
+- Audyt kontrahentów 16.12.2026 (produkcja, SELECT): duplikaty tej samej osoby (telefon/nazwa w innej kolejności), 3 błędne e-maile, numery nie do SMS (dwa numery w polu, „00” przed polskim numerem), kontrahent o nazwie „Świerkowa 3”, 5 kart bez numeru przy montażu z numerem. Braki widoczne tylko zapytaniem do bazy. Poprawione za zgodą właściciela: 5 numerów, „Kotlety”, e-mail R. Makieły, pusty duplikat „Beza, paulina szota”.
+- Ryzyko znalezione przy projektowaniu: `admin_delete_contractor` usuwa kartę, a `devices.contractor_id` ma `ON DELETE SET NULL` — usunięcie duplikatu z urządzeniami ze starej bazy wyłączało im przypomnienia SMS (kolejka pomija urządzenia bez kontrahenta). „Połącz” najpierw przenosi powiązania (devices, jobs, quotes, service_visits), sprawdza, że nic nie zostało, i dopiero wtedy usuwa; przy `service_requests` blokuje.
+- Strażnicy: `scripts/smoke-contractor-review-v1519.mjs` (reguły pól, grupy przechodnie, „To nie duplikat” z uszkodzoną pamięcią przeglądarki, łączenie: kolejność, kontrprzykłady bez usunięcia, powtórzenie po przerwie, >1000 urządzeń), `tests/e2e/desktop-contractor-review-v1519.spec.js` (brak importu, licznik, edycja z powrotem, „To nie duplikat”, łączenie w atrapie). Zaktualizowane: `smoke-auth-refresh.cjs`, `smoke-contractors-stage4-v1177.mjs` (asercje usuniętego importu). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.18 — „Kontrola montaży” bez protokołów
 
 - Uwaga właściciela 16.12.2026 po wdrożeniu 15.17: zakładki „Bez protokołu” nie da się obsłużyć z komputera — protokół powstaje wyłącznie na iPhonie z podpisem klienta (`ProtocolTestModal`). Decyzja: usunąć zakładkę. `buildJobVerification` nie przyjmuje już protokołów, `loadJobVerificationSources` czyta tylko `devices`.

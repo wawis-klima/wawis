@@ -566,10 +566,13 @@ async function runContractorsModuleSmoke() {
   assert.match(contractorsPanelSource, /Wszyscy kontrahenci/);
   assert.match(contractorsPanelSource, /Tabela kontrahentów/);
   assert.match(contractorsPanelSource, /Nowy kontrahent/);
-  assert.match(contractorsPanelSource, /Import XLSX/);
+  // 15.19 (decyzja właściciela 16.12.2026): bez importu/eksportu XLSX w Kontrahentach — w ich miejscu „Do poprawienia”.
+  assert.doesNotMatch(contractorsPanelSource, /Import XLSX/);
+  assert.match(contractorsPanelSource, /Do poprawienia/);
   assert.match(contractorsPanelSource, /Zapisz kontrahenta/);
   assert.match(contractorsPanelSource, /Podobny kontrahent już istnieje w bazie/);
-  assert.match(contractorsPanelSource, /Duplikat po:/);
+  // 15.19: „Duplikat po:” było tylko w oknie importu XLSX (usunięte); ostrzeżenie formularza zostaje.
+  assert.match(contractorsPanelSource, /Konflikt po/);
   assert.match(contractorsPanelSource, /Edytuj istniejącego kontrahenta/);
   assert.match(contractorsPanelSource, /NIP \(opcjonalnie\)/);
   assert.match(contractorsPanelSource, /handleSort\('street'\)/);
