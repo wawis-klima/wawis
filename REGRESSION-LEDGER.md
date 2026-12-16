@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.17 — „Kontrola montaży”
+
+- Audyt 16.12.2026 (produkcja, tylko SELECT): 18 zakończonych montaży bez rekordu w `devices` (15 ze zgodą na SMS — kolejka SMS bierze klientów wyłącznie z urządzeń, więc nigdy nie dostaliby przypomnienia; przyczyna: montaż zakończony bez modelu, trigger `sync_device_from_job` nie miał z czego utworzyć urządzenia), 1 montaż zakończony bez daty montażu, 18 montaży zakończonych po pierwszym protokole (02.09.2026) bez `job_protocols`. Braki były widoczne tylko zapytaniem do bazy.
+- Prośba właściciela: widok do przejrzenia i weryfikacji. `src/modules/job-verification.js` (`buildJobVerification`, `loadJobVerificationSources`), `JobVerificationPanel.jsx`, wejście z Centrum 360. Tylko odczyt — bez zmian bazy i danych; uzupełnianie w istniejącej edycji montażu.
+- Pułapki pokryte testem: `source_job_id` w postaci `<id>::<n>`, montaże bez `completed_at` (data utworzenia), granica protokołów (pierwszy protokół w bazie), >1000 urządzeń/protokołów (paginacja), błąd odczytu ≠ pusta lista (licznik „—”), montaże niezakończone pomijane.
+- Strażnicy: `scripts/smoke-job-verification-v1517.mjs`, `tests/e2e/desktop-job-verification-v1517.spec.js`. Status: CLOSED po zielonym Closure Gate.
+
 ## 15.16 — numer telefonu obowiązkowy, bez kafelka „Brak telefonu”
 
 - Decyzja właściciela 15.12.2026: numer konieczny przy każdym nowym kliencie; lista „Brak telefonu” niepotrzebna. Sprawdzenie w `contractors.js` (`hasClientPhone`), `contractors-fetch.js` (tylko nowy klient, bez `id`) i `jobs-form.js` (`withRequiredClientPhone` w `addJobRecord`, przed utworzeniem klienta i montażu); komputer i telefon. Edycja bez zmian (stare dane z importu: 745 kontrahentów bez numeru).
