@@ -75,7 +75,7 @@ export default function ContractorReviewPanel({ supabase, review, contractors = 
     const others = group.members.filter((member) => member.id !== keep.id);
     const names = others.map((member) => `„${member.company_name}”`).join(', ');
     const confirmed = window.confirm(
-      `Zostaje karta „${keep.company_name}”.\n\nZ ${names} przejdą na nią urządzenia, montaże i wyceny, `
+      `Zostaje karta „${keep.company_name}”.\n\nZ ${names} przejdą na nią urządzenia, montaże i wyceny, adresy zostaną dopisane jako dodatkowe adresy klienta, `
       + 'puste pola (telefon, e-mail, NIP) zostaną uzupełnione, a potem duplikat zostanie usunięty.\n\nPołączyć?',
     );
     if (!confirmed) return;
@@ -84,28 +84,26 @@ export default function ContractorReviewPanel({ supabase, review, contractors = 
     let mergedCount = 0;
     const moved = { devices: 0, jobs: 0, quotes: 0 };
     const filled = new Set();
+    let addedAddresses = 0;
     try {
       let current = keep;
       for (const remove of others) {
         const result = await mergeContractors({ supabase, keep: current, remove, removeContractor: removeContractorRecord });
         for (const [table, count] of Object.entries(result.moved || {})) moved[table] = (moved[table] || 0) + count;
         for (const field of result.filled || []) filled.add(field);
-        current = {
-          ...current,
-          phone: text(current.phone) || text(remove.phone),
-          email: text(current.email) || text(remove.email),
-          nip: text(current.nip) || text(remove.nip),
-        };
+        addedAddresses += result.addedAddresses || 0;
+        // 15.21: kolejny duplikat łączony z kartą już uzupełnioną (adresy, telefon, notatka) z poprzedniego kroku.
+        current = result.mergedKeep || current;
         mergedCount += 1;
       }
-      setMergeResult({ keepId: keep.id, keepName: keep.company_name, mergedNames: names, moved, filled: [...filled] });
+      setMergeResult({ keepId: keep.id, keepName: keep.company_name, mergedNames: names, moved, filled: [...filled], addedAddresses });
       setCountsVersion((value) => value + 1);
       await onChanged?.(`Połączono z kartą „${keep.company_name}”: ${names}.`);
     } catch (error) {
       const message = normalizeDatabaseErrorMessage(error, 'Nie udało się połączyć kontrahentów.');
       onError?.(`${mergedCount ? `Połączono ${mergedCount} z ${others.length}. ` : ''}${message || 'Nie udało się połączyć kontrahentów.'}`);
       if (mergedCount) {
-        setMergeResult({ keepId: keep.id, keepName: keep.company_name, mergedNames: names, moved, filled: [...filled], partial: true });
+        setMergeResult({ keepId: keep.id, keepName: keep.company_name, mergedNames: names, moved, filled: [...filled], addedAddresses, partial: true });
         setCountsVersion((value) => value + 1);
         await onChanged?.('');
       }
@@ -161,7 +159,7 @@ export default function ContractorReviewPanel({ supabase, review, contractors = 
 
       {mergeResult ? (() => {
         const kept = contractors.find((item) => text(item.id) === text(mergeResult.keepId)) || null;
-        const filledLabels = { phone: 'telefon', email: 'e-mail', nip: 'NIP' };
+        const filledLabels = { phone: 'telefon', email: 'e-mail', nip: 'NIP', contact_person: 'osoba kontaktowa' };
         const addresses = Array.isArray(kept?.addresses) ? kept.addresses : [];
         const addressLines = addresses.length
           ? addresses.map((address) => [address.label, [address.city, address.street].filter(Boolean).join(', ')].filter(Boolean).join(': '))
@@ -188,6 +186,7 @@ export default function ContractorReviewPanel({ supabase, review, contractors = 
                   {`${mergeResult.moved.devices} ${pluralize(mergeResult.moved.devices, 'urządzenie', 'urządzenia', 'urządzeń')}, `}
                   {`${mergeResult.moved.jobs} ${pluralize(mergeResult.moved.jobs, 'montaż', 'montaże', 'montaży')}, `}
                   {`${mergeResult.moved.quotes} ${pluralize(mergeResult.moved.quotes, 'wycena', 'wyceny', 'wycen')}`}
+                  {mergeResult.addedAddresses ? ` • dopisano ${mergeResult.addedAddresses} ${pluralize(mergeResult.addedAddresses, 'adres', 'adresy', 'adresów')}` : ''}
                   {mergeResult.filled.length ? ` • uzupełniono: ${mergeResult.filled.map((field) => filledLabels[field] || field).join(', ')}` : ''}
                 </dd></div>
               </dl>

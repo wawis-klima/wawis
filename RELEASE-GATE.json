@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.20",
+  "version": "15.21",
   "scope": "full",
-  "release_branch": "release/v15.20",
+  "release_branch": "release/v15.21",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Zgłoszenie właściciela 16.12.2026: łączenie kontrahentów kończyło się „permission denied for table service_requests”. Bez zmian bazy, uprawnień i funkcji serwera."
+    "notes": "Prośba właściciela 16.12.2026: przy łączeniu duplikatów adresy dopisywane do karty, która zostaje. Bez zmian bazy, uprawnień i funkcji serwera."
   },
   "drive_backup": {
     "required": false,
@@ -14,15 +14,15 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.20",
-    "ready_for_main": true,
-    "status": "GO_AFTER_GREEN_CI",
+    "source_branch": "release/v15.21",
+    "ready_for_main": false,
+    "status": "PENDING_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
   },
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.20; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.21; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.20: łączenie kontrahentów bez błędu uprawnień + karta „Po połączeniu”",
-    "release_ci": "WAWIS PR checks + smoke-contractor-review-v1519 (RED/GREEN) + E2E 15.19/15.20",
-    "postdeploy": "Vercel READY/15.20; brak błędów runtime."
+    "code": "15.21: łączenie kontrahentów z adresami",
+    "release_ci": "WAWIS PR checks + smoke-contractor-review-v1519 + E2E 15.19–15.21",
+    "postdeploy": "Vercel READY/15.21; brak błędów runtime."
   }
 }
