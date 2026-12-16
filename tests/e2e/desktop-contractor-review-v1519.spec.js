@@ -3,6 +3,7 @@ import { ADMIN, resetMockSupabase } from './mock-helpers.js';
 
 // WAWIS 15.19 — Kontrahenci: bez importu/eksportu XLSX, w ich miejscu „Do poprawienia” (prośba właściciela 16.12.2026).
 // Pełny przepływ: przycisk → lista → edycja i powrót → „To nie duplikat” → „Połącz” (urządzenie przechodzi, duplikat znika).
+// 15.20: atrapa odmawia bezpośredniego odczytu `service_requests` jak produkcja; po połączeniu karta „Po połączeniu”.
 
 const now = '2026-12-16T12:00:00.000Z';
 const contractor = (id, patch) => ({
@@ -24,9 +25,13 @@ async function seed(page) {
       contractor('rev-family-2', { company_name: 'ERAFARM MARTA 1519', phone: '502785301' }),
       contractor('rev-email', { company_name: 'Artur Siennicki 1519', phone: '501000001', email: 'artur siennicki@interia.pl' }),
       contractor('rev-street', { company_name: 'Świerkowa 3', street: 'Świerkowa 3', phone: '609555121' }),
+      // 15.20: pusta karta-duplikat do „Usuń” (literówka w nazwie, ten sam numer).
+      contractor('rev-stal-1', { company_name: 'JAN STALINGWA 1519', phone: '511170567', street: 'Leśniaki 21A' }),
+      contractor('rev-stal-2', { company_name: 'JAN STOLINGWA 1519', phone: '511170567', street: 'Leśniaki 21a' }),
     ],
     devices: [
       { id: 'rev-device-1', contractor_id: 'rev-kita-2', model: 'Rotenso 1519', serial_number: 'R1519', installation_date: '2023-01-26', status: 'aktywne', source_job_id: null, source_kind: 'manual_import', created_at: now, updated_at: now },
+      { id: 'rev-device-2', contractor_id: 'rev-stal-1', model: 'Rotenso 1520', serial_number: 'R1520', installation_date: '2024-08-06', status: 'aktywne', source_job_id: null, source_kind: 'manual_import', created_at: now, updated_at: now },
     ],
   });
 }
@@ -63,17 +68,17 @@ test.describe('desktop 15.19: Kontrahenci — Do poprawienia', () => {
 
     const reviewButton = page.getByTestId('contractors-review-button');
     await expect(reviewButton).toContainText('Do poprawienia');
-    await expect(reviewButton.locator('strong')).toHaveText('4');
+    await expect(reviewButton.locator('strong')).toHaveText('5');
     await expectClickable(reviewButton);
     await reviewButton.click();
 
     const panel = page.getByTestId('contractor-review-panel');
     await expect(panel).toBeVisible();
-    await expect(page.getByTestId('contractor-review-tab-duplicate')).toContainText('2');
+    await expect(page.getByTestId('contractor-review-tab-duplicate')).toContainText('3');
     await expect(page.getByTestId('contractor-review-tab-bad_email')).toContainText('1');
     await expect(page.getByTestId('contractor-review-tab-name_is_address')).toContainText('1');
     const groups = page.getByTestId('contractor-review-group');
-    await expect(groups).toHaveCount(2);
+    await expect(groups).toHaveCount(3);
     await expect(groups.filter({ hasText: 'ANDRZEJ KITA 1519' })).toContainText('1 urządzenie');
     await page.screenshot({ path: testInfo.outputPath('do-poprawienia.png') });
     expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
@@ -87,7 +92,22 @@ test.describe('desktop 15.19: Kontrahenci — Do poprawienia', () => {
     await page.getByRole('button', { name: 'Zapisz kontrahenta' }).click();
     await expect(panel).toBeVisible();
     await expect(page.getByTestId('contractor-review-tab-bad_email')).toContainText('0');
-    await expect(reviewButton.locator('strong')).toHaveText('3');
+    await expect(reviewButton.locator('strong')).toHaveText('4');
+
+    // 15.20: „Usuń” — pusta karta z literówką znika; karta z urządzeniem ma „Usuń” zablokowane.
+    await page.getByTestId('contractor-review-tab-duplicate').click();
+    const stalGroup = groups.filter({ hasText: 'JAN STOLINGWA 1519' });
+    const usedRow = stalGroup.locator('.contractorReviewMember').filter({ hasText: 'JAN STALINGWA 1519' });
+    const emptyRow = stalGroup.locator('.contractorReviewMember').filter({ hasText: 'JAN STOLINGWA 1519' });
+    await expect(usedRow.getByTestId('contractor-review-delete')).toBeDisabled();
+    const deleteButton = emptyRow.getByTestId('contractor-review-delete');
+    await expect(deleteButton).toBeEnabled();
+    await expectClickable(deleteButton);
+    await deleteButton.click();
+    await expect(page.getByText('Usunięto kartę „JAN STOLINGWA 1519”.')).toBeVisible();
+    await expect(groups.filter({ hasText: 'JAN STALINGWA 1519' })).toHaveCount(0);
+    await expect(groups).toHaveCount(2);
+    expect(dialogs.some((text) => text.includes('Usunąć kartę „JAN STOLINGWA 1519”'))).toBe(true);
 
     // „To nie duplikat” — rodzina z jednym numerem.
     await page.getByTestId('contractor-review-tab-duplicate').click();
@@ -104,6 +124,19 @@ test.describe('desktop 15.19: Kontrahenci — Do poprawienia', () => {
     await mergeButton.click();
     await expect(page.getByText('Połączono z kartą „KITA ANDRZEJ 1519”', { exact: false })).toBeVisible();
     await expect(groups).toHaveCount(0);
+    // 15.20: po połączeniu karta z aktualnymi danymi klienta, który został (prośba właściciela).
+    const mergeResult = page.getByTestId('contractor-review-merge-result');
+    await expect(mergeResult).toBeVisible();
+    await expect(mergeResult).toContainText('Po połączeniu');
+    await expect(mergeResult).toContainText('KITA ANDRZEJ 1519');
+    await expect(mergeResult).toContainText('kita1519@example.pl');
+    await expect(mergeResult).toContainText('500280688');
+    await expect(mergeResult).toContainText('1 urządzenie, 0 montaży, 0 wycen');
+    await expect(mergeResult).toContainText('uzupełniono: e-mail');
+    await expect(mergeResult).toContainText('Teraz przy tej karcie');
+    await expect(mergeResult).toContainText('1 urządzenie');
+    await expect(page.getByText(/permission denied/i)).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('po-polaczeniu.png') });
     await expect(page.getByTestId('contractor-review-empty')).toBeVisible();
     expect(dialogs.some((text) => text.includes('Zostaje karta „KITA ANDRZEJ 1519”'))).toBe(true);
 
@@ -118,6 +151,16 @@ test.describe('desktop 15.19: Kontrahenci — Do poprawienia', () => {
     expect(store.contractors.some((row) => row.id === 'rev-kita-2')).toBe(false);
     expect(store.devices.find((row) => row.id === 'rev-device-1').contractor_id).toBe('rev-kita-1');
     expect(store.contractors.find((row) => row.id === 'rev-kita-1').email).toBe('kita1519@example.pl');
+    expect(store.contractors.some((row) => row.id === 'rev-stal-2')).toBe(false);
+    expect(store.contractors.some((row) => row.id === 'rev-stal-1')).toBe(true);
+    expect(store.devices.find((row) => row.id === 'rev-device-2').contractor_id).toBe('rev-stal-1');
+
+    // „Pokaż kartę klienta” — lista kontrahentów z tą kartą.
+    const showCard = mergeResult.getByRole('button', { name: 'Pokaż kartę klienta' });
+    await expectClickable(showCard);
+    await showCard.click();
+    await expect(page.getByRole('heading', { name: 'Wszyscy kontrahenci' })).toBeVisible();
+    await expect(page.locator('.contractorsTable').getByText('KITA ANDRZEJ 1519')).toBeVisible();
 
     // „To nie duplikat” zostaje po ponownym otwarciu modułu (ta przeglądarka).
     await page.locator('.adminDesktopNavItem', { hasText: /^Centrum 360$/ }).click();

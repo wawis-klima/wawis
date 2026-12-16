@@ -29,3 +29,14 @@
   .contractorReviewMember { grid-template-columns: minmax(0, 1fr); }
   .contractorReviewActions { justify-content: flex-start; }
 }
+/* 15.20: karta „Po połączeniu” z aktualnymi danymi klienta. */
+.contractorReviewMergeResult { border: 1px solid var(--wr-line-green-200); background: var(--wr-bg-green-50); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px; }
+.contractorReviewMergeResultHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.contractorReviewMergeResultHead h3 { margin: 4px 0 2px; }
+.contractorReviewMergeResultPill { font-size: 12px; font-weight: 800; color: var(--wr-text-c-1d7a46); }
+.contractorReviewMergeResultGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; margin: 0; }
+.contractorReviewMergeResultGrid div { min-width: 0; }
+.contractorReviewMergeResultGrid .wide { grid-column: 1 / -1; }
+.contractorReviewMergeResultGrid dt { font-size: 12px; font-weight: 700; color: var(--wr-text-c-5a6b80); }
+.contractorReviewMergeResultGrid dd { margin: 0; overflow-wrap: anywhere; display: grid; gap: 2px; }
+@media (max-width: 1100px) { .contractorReviewMergeResultGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

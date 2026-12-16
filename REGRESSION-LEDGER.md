@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.20 — łączenie kontrahentów: uprawnienia do zgłoszeń
+
+- Objaw (produkcja, 16.12.2026, zrzut właściciela): każde „Zostaw tę, połącz resztę” → „Nie udało się sprawdzić zgłoszeń: permission denied for table service_requests”. Bez zmian w danych (kontrola była pierwszym krokiem).
+- Przyczyna: 15.19 czytało `service_requests` wprost; konto `authenticated` nie ma uprawnień do tej tabeli (zgłoszenia tylko przez `service_requests_list_v1420`). Atrapa testowa przepuszczała odczyt, więc testy 15.19 tego nie wykryły. Dodatkowo `service_visits` nie ma prawa UPDATE dla `authenticated` — przy wizytach łączenie też by się wysypało w połowie.
+- Naprawa: zgłoszenia przez `service_requests_list_v1420` (blokada także przy przepełnieniu listy), wizyty tylko odczytem z blokadą; kontrola przed zmianami i tuż przed usunięciem. Atrapa odwzorowuje uprawnienia produkcji.
+- „Usuń” w grupie duplikatów (prośba właściciela): `deleteUnusedContractor` usuwa tylko kartę bez urządzeń, montaży, wycen, wizyt i zgłoszeń; test: pusta usunięta, każda z powiązaniem odrzucona bez usunięcia, E2E — przycisk zablokowany przy karcie z urządzeniem.
+- Dowód RED/GREEN: `scripts/smoke-contractor-review-v1519.mjs` na kodzie 15.19 kończy się dokładnie błędem ze zrzutu, na 15.20 przechodzi; E2E `desktop-contractor-review-v1519.spec.js` (łączenie przy atrapie z uprawnieniami produkcji, karta „Po połączeniu”, „Pokaż kartę klienta”). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.19 — Kontrahenci „Do poprawienia”
 
 - Audyt kontrahentów 16.12.2026 (produkcja, SELECT): duplikaty tej samej osoby (telefon/nazwa w innej kolejności), 3 błędne e-maile, numery nie do SMS (dwa numery w polu, „00” przed polskim numerem), kontrahent o nazwie „Świerkowa 3”, 5 kart bez numeru przy montażu z numerem. Braki widoczne tylko zapytaniem do bazy. Poprawione za zgodą właściciela: 5 numerów, „Kotlety”, e-mail R. Makieły, pusty duplikat „Beza, paulina szota”.
