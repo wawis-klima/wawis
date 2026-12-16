@@ -433,6 +433,14 @@ class MockQueryBuilder {
   }
 
   async execute() {
+    // 15.20: uprawnienia jak w produkcji — konto aplikacji nie ma dostępu do tabeli zgłoszeń (tylko funkcje bazy)
+    // ani prawa zmiany wizyt serwisowych. Bez tego atrapa przepuszczała odczyt, który na produkcji kończył się błędem.
+    if (this.tableName === 'service_requests') {
+      return { data: null, error: { code: '42501', message: 'permission denied for table service_requests' } };
+    }
+    if (this.tableName === 'service_visits' && this.pendingMutation) {
+      return { data: null, error: { code: '42501', message: 'permission denied for table service_visits' } };
+    }
     const table = this.getTable();
 
     if (this.pendingMutation?.type === 'update') {

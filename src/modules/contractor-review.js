@@ -234,15 +234,35 @@ export async function loadDeviceCountsByContractor({ supabase }) {
   return counts;
 }
 
+// Tabele, w których aplikacja (administrator) może przepiąć kontrahenta. Wizyt serwisowych konto aplikacji nie może
+// zmieniać, a zgłoszeń (QR) nawet czytać bezpośrednio — przy nich łączenie jest blokowane (15.20).
 const MERGE_TABLES = [
   { table: 'devices', label: 'urządzenia' },
   { table: 'jobs', label: 'montaże' },
   { table: 'quotes', label: 'wyceny' },
-  { table: 'service_visits', label: 'wizyty serwisowe' },
 ];
+const SERVICE_REQUESTS_LIST_LIMIT = 500;
+
+async function assertNoBlockingLinks(supabase, removeId) {
+  // Zgłoszenia klientów tylko przez funkcję bazy (jak moduł Zgłoszenia) — bezpośredni odczyt tabeli jest zabroniony.
+  const requests = await supabase.rpc('service_requests_list_v1420', { p_limit: SERVICE_REQUESTS_LIST_LIMIT });
+  if (requests.error) throw new Error(`Nie udało się sprawdzić zgłoszeń klientów: ${requests.error.message}`);
+  const requestRows = Array.isArray(requests.data) ? requests.data : [];
+  if (requestRows.length >= SERVICE_REQUESTS_LIST_LIMIT) {
+    throw new Error('Za dużo zgłoszeń klientów, żeby sprawdzić je przed łączeniem — nic nie zmieniono.');
+  }
+  if (requestRows.some((row) => text(row?.contractor_id) === removeId)) {
+    throw new Error('Ten duplikat ma zgłoszenia klienta (QR) — nie da się go połączyć w aplikacji. Nic nie zmieniono.');
+  }
+  const visits = await supabase.from('service_visits').select('id').eq('contractor_id', removeId);
+  if (visits.error) throw new Error(`Nie udało się sprawdzić wizyt serwisowych: ${visits.error.message}`);
+  if ((visits.data || []).length) {
+    throw new Error('Ten duplikat ma wizyty serwisowe — nie da się go połączyć w aplikacji. Nic nie zmieniono.');
+  }
+}
 
 /**
- * Łączy duplikat z kartą, która zostaje: przepina urządzenia, montaże, wyceny i wizyty, uzupełnia puste pola
+ * Łączy duplikat z kartą, która zostaje: przepina urządzenia, montaże i wyceny, uzupełnia puste pola
  * (telefon, e-mail, NIP) i dopiero po sprawdzeniu, że przy duplikacie nic nie zostało, usuwa duplikat.
  * Każdy krok można bezpiecznie powtórzyć — po przerwie wystarczy kliknąć „Połącz” jeszcze raz.
  */
@@ -251,10 +271,7 @@ export async function mergeContractors({ supabase, keep, remove, removeContracto
   const removeId = text(remove?.id);
   if (!supabase || !keepId || !removeId || keepId === removeId) throw new Error('Wybierz dwie różne karty kontrahenta.');
 
-  // Zgłoszenia klientów zmienia tylko baza — przy nich nie łączymy, żeby niczego nie zgubić.
-  const requests = await supabase.from('service_requests').select('id').eq('contractor_id', removeId);
-  if (requests.error) throw new Error(`Nie udało się sprawdzić zgłoszeń: ${requests.error.message}`);
-  if ((requests.data || []).length) throw new Error('Ten duplikat ma zgłoszenia klienta (QR) — nie da się go połączyć w aplikacji.');
+  await assertNoBlockingLinks(supabase, removeId);
 
   const moved = {};
   for (const { table } of MERGE_TABLES) {
@@ -277,7 +294,31 @@ export async function mergeContractors({ supabase, keep, remove, removeContracto
     if (check.error) throw new Error(`Nie udało się sprawdzić przeniesienia (${table}): ${check.error.message}`);
     if ((check.data || []).length) throw new Error(`Przy duplikacie zostały ${label} — nic nie usunięto. Spróbuj ponownie.`);
   }
+  // Ostatnia kontrola tuż przed usunięciem (zgłoszenie mogło wpłynąć w trakcie łączenia).
+  await assertNoBlockingLinks(supabase, removeId);
 
   await removeContractor({ supabase, contractorId: removeId });
   return { moved, filled: Object.keys(patch) };
+}
+
+/**
+ * 15.20: „Usuń” w grupie duplikatów — tylko pusta karta (bez urządzeń, montaży, wycen, wizyt i zgłoszeń).
+ * Kartę z powiązaniami trzeba połączyć: samo usunięcie odpięłoby urządzenia od klienta (ON DELETE SET NULL),
+ * a urządzenia ze starej bazy bez kontrahenta wypadają z przypomnień SMS.
+ */
+export async function deleteUnusedContractor({ supabase, contractor, removeContractor }) {
+  const contractorId = text(contractor?.id);
+  if (!supabase || !contractorId) throw new Error('Brak karty kontrahenta do usunięcia.');
+  await assertNoBlockingLinks(supabase, contractorId);
+  const used = [];
+  for (const { table, label } of MERGE_TABLES) {
+    const check = await supabase.from(table).select('id').eq('contractor_id', contractorId);
+    if (check.error) throw new Error(`Nie udało się sprawdzić (${table}): ${check.error.message}`);
+    if ((check.data || []).length) used.push(`${label}: ${(check.data || []).length}`);
+  }
+  if (used.length) {
+    throw new Error(`Ta karta ma ${used.join(', ')} — nie usuwam. Użyj „Zostaw tę, połącz resztę” na karcie, która ma zostać.`);
+  }
+  await removeContractor({ supabase, contractorId });
+  return true;
 }

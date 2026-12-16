@@ -712,6 +712,18 @@ export default function ContractorsPanel({
     setEditReturnView('review');
   }
 
+  // 15.20: „Pokaż kartę klienta” po połączeniu — lista kontrahentów z otwartymi szczegółami tej karty.
+  function handleOpenFromReview(contractor) {
+    setEditReturnView('list');
+    setSearch(String(contractor?.company_name || ''));
+    setSelectedId(contractor?.id || null);
+    setForm(normalizeContractorRecord(contractor));
+    setDetailsOpen(true);
+    setActiveView('list');
+    setInfoMessage('');
+    setErrorMessage('');
+  }
+
   async function handleReviewChanged(message) {
     if (typeof refreshAll === 'function') await refreshAll();
     await reloadContractors({ reportError: false });
@@ -883,7 +895,9 @@ export default function ContractorsPanel({
         <ContractorReviewPanel
           supabase={supabase}
           review={contractorReview}
+          contractors={contractors}
           jobs={jobs}
+          onOpenInList={handleOpenFromReview}
           loading={loading && !contractors.length}
           onEdit={handleEditFromReview}
           onChanged={handleReviewChanged}

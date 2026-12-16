@@ -1,3 +1,9 @@
+## 15.20
+- Kontrahenci, „Do poprawienia” → „Zostaw tę, połącz resztę”: naprawiony błąd „Nie udało się sprawdzić zgłoszeń: permission denied for table service_requests” (zgłoszenie właściciela 16.12.2026). Zgłoszenia klientów (QR) są teraz sprawdzane tak jak w module Zgłoszenia (funkcją bazy), a wizyty serwisowe tylko odczytem — przy zgłoszeniach albo wizytach duplikatu łączenie jest blokowane przed jakąkolwiek zmianą. Błąd zatrzymywał łączenie na samym początku, więc żadne dane nie zostały zmienione.
+- Po połączeniu pojawia się karta „Po połączeniu” z aktualnymi danymi klienta, który został (telefon, e-mail, NIP, osoba kontaktowa, adresy, liczba montaży i urządzeń, co przeniesiono i co uzupełniono) oraz przyciski „Edytuj” i „Pokaż kartę klienta” (prośba właściciela).
+- W grupie duplikatów przycisk „Usuń” przy każdej karcie (prośba właściciela). Aktywny tylko dla pustej karty — bez montaży, urządzeń, wycen, wizyt i zgłoszeń (np. literówka „JAN STOLINGWA”); przy karcie z powiązaniami zablokowany z podpowiedzią „użyj Zostaw tę, połącz resztę”, bo samo usunięcie odpięłoby urządzenia od klienta i wyłączyło im przypomnienia SMS.
+- Atrapa testowa odwzorowuje uprawnienia produkcji (brak odczytu `service_requests`, brak zmian `service_visits`). Bez zmian bazy i aplikacji na telefonie.
+
 ## 15.19
 - Kontrahenci (komputer): usunięte „Import XLSX” i „Export XLSX” (decyzja właściciela 16.12.2026 — nie będą już używane). W ich miejscu przycisk „Do poprawienia” z licznikiem.
 - „Do poprawienia” — zakładki: „Możliwe duplikaty” (ten sam telefon, NIP, e-mail albo te same słowa w nazwie, np. „KITA ANDRZEJ” / „ANDRZEJ KITA”), „Błędny e-mail”, „Numer nie do SMS” (np. dwa numery w polu; numer zagraniczny nie jest zgłaszany), „Nazwa to adres” (np. „Świerkowa 3”), „Brak telefonu w karcie” (montaż ma numer, karta nie).

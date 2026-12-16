@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   CONTRACTOR_REVIEW_KINDS, DISMISSED_DUPLICATES_STORAGE_KEY, buildContractorReview, dismissDuplicateGroup, duplicatePairKey,
-  isBadEmail, isBadPhone, isForeignPhone, isNameAnAddress, loadDeviceCountsByContractor, mergeContractors, nameKey,
+  deleteUnusedContractor, isBadEmail, isBadPhone, isForeignPhone, isNameAnAddress, loadDeviceCountsByContractor, mergeContractors, nameKey,
   normalizeReviewPhone, readDismissedDuplicatePairs,
 } from '../src/modules/contractor-review.js';
 
@@ -95,6 +95,9 @@ assert.deepEqual(CONTRACTOR_REVIEW_KINDS.map((kind) => kind.key), ['duplicate', 
 }
 
 // 4. „Połącz” na atrapie bazy: przeniesienie, uzupełnienie pustych pól, kontrola i dopiero potem usunięcie.
+// 15.20: atrapa odwzorowuje uprawnienia produkcji — bezpośredni odczyt `service_requests` jest zabroniony
+// (zgłoszenia tylko przez service_requests_list_v1420), a `service_visits` nie wolno zmieniać.
+// Regresja: 15.19 czytało tabelę zgłoszeń wprost → „permission denied for table service_requests” przy każdym „Połącz”.
 function createFakeDb(tables) {
   const calls = [];
   const db = {
@@ -102,6 +105,15 @@ function createFakeDb(tables) {
     tables,
     failUpdateOn: null,
     keepLeftoverIn: null,
+    async rpc(name, args) {
+      calls.push(['rpc', name]);
+      if (name !== 'service_requests_list_v1420') return { data: null, error: { message: `brak funkcji ${name}` } };
+      const devicesById = new Map((tables.devices || []).map((row) => [row.id, row]));
+      const rows = (tables.service_requests || []).slice(0, args?.p_limit || 200).map((row) => ({
+        id: row.id, contractor_id: row.contractor_id || devicesById.get(row.device_id)?.contractor_id || null,
+      }));
+      return { data: rows, error: null };
+    },
     from(table) {
       const state = { table, filters: [], update: null };
       const query = {
@@ -111,6 +123,8 @@ function createFakeDb(tables) {
         then(resolve, reject) { return Promise.resolve(run()).then(resolve, reject); },
       };
       function run() {
+        if (table === 'service_requests') return { data: null, error: { code: '42501', message: 'permission denied for table service_requests' } };
+        if (table === 'service_visits' && state.update) return { data: null, error: { code: '42501', message: 'permission denied for table service_visits' } };
         const rows = (tables[table] ||= []).filter((row) => state.filters.every(([field, value]) => String(row[field]) === String(value)));
         if (state.update) {
           calls.push(['update', table, { ...state.update }]);
@@ -151,7 +165,9 @@ const seed = () => ({
   assert.deepEqual(db.tables.devices.map((row) => row.contractor_id), ['keep', 'keep']);
   assert.equal(db.tables.jobs[0].contractor_id, 'keep');
   assert.equal(db.tables.quotes[0].contractor_id, 'keep');
-  assert.deepEqual(result.moved, { devices: 1, jobs: 1, quotes: 1, service_visits: 0 });
+  assert.deepEqual(result.moved, { devices: 1, jobs: 1, quotes: 1 });
+  assert.ok(db.calls.some((call) => call[0] === 'rpc' && call[1] === 'service_requests_list_v1420'), 'zgłoszenia sprawdzane funkcją bazy');
+  assert.ok(!db.calls.some((call) => call[1] === 'service_requests'), 'bez bezpośredniego odczytu tabeli zgłoszeń');
   assert.deepEqual(result.filled.sort(), ['email', 'phone']);
   assert.equal(db.tables.contractors[0].phone, '500280688');
   // Kolejność: przeniesienia → kontrola → usunięcie (usunięcie zawsze ostatnie).
@@ -160,9 +176,14 @@ const seed = () => ({
   assert.ok(lastUpdate < lastSelect, 'kontrola po przeniesieniu');
 }
 // Kontrprzykłady: zgłoszenia klienta, błąd przeniesienia, pozostałe powiązania — nic nie jest usuwane.
-for (const scenario of ['requests', 'fail', 'leftover']) {
+for (const scenario of ['requests', 'request-via-device', 'visits', 'requests-overflow', 'fail', 'leftover']) {
   const tables = seed();
   if (scenario === 'requests') tables.service_requests.push({ id: 'r1', contractor_id: 'dup' });
+  if (scenario === 'request-via-device') tables.service_requests.push({ id: 'r2', contractor_id: null, device_id: 'd1' });
+  if (scenario === 'visits') tables.service_visits.push({ id: 'v1', contractor_id: 'dup' });
+  if (scenario === 'requests-overflow') {
+    for (let i = 0; i < 500; i += 1) tables.service_requests.push({ id: `r${i}`, contractor_id: 'someone-else' });
+  }
   const db = createFakeDb(tables);
   if (scenario === 'fail') db.failUpdateOn = 'jobs';
   if (scenario === 'leftover') db.keepLeftoverIn = 'quotes';
@@ -172,6 +193,18 @@ for (const scenario of ['requests', 'fail', 'leftover']) {
     removeContractor: async ({ contractorId }) => { removed.push(contractorId); },
   }));
   assert.deepEqual(removed, [], `${scenario}: duplikat nie może zostać usunięty`);
+  if (['requests', 'request-via-device', 'visits', 'requests-overflow'].includes(scenario)) {
+    assert.equal(tables.devices.find((row) => row.id === 'd1').contractor_id, 'dup', `${scenario}: blokada przed jakąkolwiek zmianą`);
+  }
+}
+// Zgłoszenie innego klienta nie blokuje łączenia.
+{
+  const tables = seed();
+  tables.service_requests.push({ id: 'r-other', contractor_id: 'someone-else' });
+  const db = createFakeDb(tables);
+  const removed = [];
+  await mergeContractors({ supabase: db, keep: tables.contractors[0], remove: tables.contractors[1], removeContractor: async ({ contractorId }) => { removed.push(contractorId); } });
+  assert.deepEqual(removed, ['dup']);
 }
 // Powtórzenie po przerwie: drugie „Połącz” kończy pracę bez błędów (operacje idempotentne).
 {
@@ -185,6 +218,29 @@ for (const scenario of ['requests', 'fail', 'leftover']) {
   assert.equal(db.tables.quotes[0].contractor_id, 'keep');
 }
 await assert.rejects(() => mergeContractors({ supabase: createFakeDb(seed()), keep: { id: 'x' }, remove: { id: 'x' }, removeContractor: async () => {} }), /dwie różne/);
+
+// 4b. 15.20: „Usuń” jednej karty z grupy — tylko pusta; karta z urządzeniem, montażem, wyceną, wizytą albo zgłoszeniem
+// nie jest usuwana (urządzenia ze starej bazy bez kontrahenta wypadają z przypomnień SMS).
+{
+  const tables = seed();
+  tables.contractors.push({ id: 'empty', company_name: 'JAN STOLINGWA' });
+  const db = createFakeDb(tables);
+  const removed = [];
+  const removeContractor = async ({ contractorId }) => { removed.push(contractorId); };
+  await deleteUnusedContractor({ supabase: db, contractor: { id: 'empty' }, removeContractor });
+  assert.deepEqual(removed, ['empty']);
+  await assert.rejects(() => deleteUnusedContractor({ supabase: db, contractor: { id: 'dup' }, removeContractor }), /urządzenia: 1, montaże: 1, wyceny: 1/);
+  for (const link of ['request', 'visit', 'quote-only']) {
+    const linked = seed();
+    linked.devices = []; linked.jobs = []; linked.quotes = [];
+    if (link === 'request') linked.service_requests.push({ id: 'r', contractor_id: 'dup' });
+    if (link === 'visit') linked.service_visits.push({ id: 'v', contractor_id: 'dup' });
+    if (link === 'quote-only') linked.quotes.push({ id: 'q', contractor_id: 'dup' });
+    const linkedRemoved = [];
+    await assert.rejects(() => deleteUnusedContractor({ supabase: createFakeDb(linked), contractor: { id: 'dup' }, removeContractor: async ({ contractorId }) => { linkedRemoved.push(contractorId); } }));
+    assert.deepEqual(linkedRemoved, [], `${link}: karta z powiązaniem nie jest usuwana`);
+  }
+}
 
 // 5. Liczniki urządzeń: >1000 rekordów czytane stronami.
 {
@@ -213,4 +269,4 @@ await assert.rejects(() => mergeContractors({ supabase: createFakeDb(seed()), ke
   }
 }
 
-console.log('WAWIS 15.19 contractor review smoke OK');
+console.log('WAWIS 15.19/15.20 contractor review smoke OK');
