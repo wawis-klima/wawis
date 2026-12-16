@@ -27,6 +27,8 @@ import { normalizeVoiceEmail, normalizeVoicePhone } from '../../modules/client-v
 import { lookupCompanyByNip, normalizeGusNip } from '../../modules/gus-bir.js';
 import { buildContractorReview, readDismissedDuplicatePairs } from '../../modules/contractor-review.js';
 import ContractorReviewPanel from './ContractorReviewPanel.jsx';
+// 15.22: przewijanie listy na komputerze (panel listy ucinał tabelę bez przewijania).
+import '../../styles/desktop-split-list-scroll-v1522.css';
 
 function getLocalStorageSafe() {
   try { return window.localStorage; } catch { return null; }

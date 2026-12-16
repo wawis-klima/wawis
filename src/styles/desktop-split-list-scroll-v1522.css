@@ -1,0 +1,70 @@
+/* WAWIS 15.22 — przewijanie listy Kontrahentów i Urządzeń na komputerze (zgłoszenie właściciela 16.12.2026).
+   v8.22 dało przewijanie panelowi listy (overflow:auto), ale v8.27 ujednolicił karty tabel regułą
+   `.contractorsTableCard/.devicesTableCard{overflow:hidden !important}` — panel ucinał listę bez przewijania.
+   Teraz: nagłówek listy stoi, a przewija się sama tabela (nagłówki kolumn przyklejone u góry tabeli). */
+@media (min-width:701px){
+  .contractorsSplitListPane.contractorsTableCard,
+  .devicesSplitListPane.devicesTableCard{
+    display:flex !important;
+    flex-direction:column;
+    overflow:hidden !important;
+  }
+
+  .contractorsSplitListPane.contractorsTableCard > *,
+  .devicesSplitListPane.devicesTableCard > *{
+    flex:0 0 auto;
+  }
+
+  .contractorsSplitListPane .contractorsTableWrap,
+  .contractorsSplitListPane .contractorsMobileList,
+  .devicesSplitListPane .devicesTableWrap{
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow:auto !important;
+    overscroll-behavior:contain;
+  }
+
+  /* Tabela miała min-width 920 px, a lista obok panelu szczegółów ma na laptopie ok. 590 px — prawa część tabeli
+     z „Edytuj”/„Usuń” chowała się pod panelem „Wybierz kontrahenta z tabeli”. Tabela dopasowuje się do listy:
+     stała kolumna akcji (oba przyciski w całości), telefon, e-mail z wielokropkiem, reszta dla nazwy i adresu.
+     Rozmiar liter bez zmian (decyzja właściciela 20.11.2026). */
+  .contractorsSplitListPane .contractorsTable{
+    min-width:0 !important;
+    width:100% !important;
+  }
+  .contractorsSplitListPane .contractorsColName{ width:auto; }
+  .contractorsSplitListPane .contractorsColPhone{ width:112px; }
+  .contractorsSplitListPane .contractorsColEmailWide{ width:22%; }
+  .contractorsSplitListPane .contractorsColActionsWide{ width:104px; }
+  /* „Edytuj” nad „Usuń” (jak w Urządzeniach) — więcej miejsca na nazwę i adres. */
+  .contractorsSplitListPane .contractorRowActions{
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:flex-start;
+    gap:6px;
+  }
+  .contractorsSplitListPane .contractorRowActions .contractorsRowBtn{
+    width:100%;
+    min-width:0;
+  }
+  /* Nazwa i adres zawijają się zamiast ucinać. */
+  .contractorsSplitListPane .contractorsTable tbody td:first-child,
+  .contractorsSplitListPane .contractorPrimaryCellTitle,
+  .contractorsSplitListPane .contractorPrimaryCellMeta{
+    white-space:normal !important;
+    overflow:visible !important;
+    text-overflow:clip !important;
+    overflow-wrap:anywhere;
+  }
+
+  /* Urządzenia: kolumna akcji (11% ≈ 65 px) węższa niż „Historia SMS” — przyciski były ucięte („EDY…”, „US…”). */
+  .devicesSplitListPane .devicesColActions{
+    width:136px;
+  }
+  /* Stos przycisków miał stałe 96 px — „Historia SMS” się nie mieścił. Wypełnia teraz kolumnę. */
+  .devicesSplitListPane .devicesTableActionsStacked{
+    width:100%;
+    min-width:0;
+  }
+}

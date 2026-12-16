@@ -1028,6 +1028,22 @@ export function createMockSupabaseClient() {
         else store.contractors.push(contractor);
         return { data: clone(index >= 0 ? store.contractors[index] : contractor), error: null };
       }
+      // 15.22: lista urządzeń tylko na życzenie testu (store.mockDevicesRpcV2 = true) — pozostałe testy działają
+      // jak dotąd (bez tej funkcji), bo część z nich zakłada wyniki liczone bez katalogu urządzeń.
+      if (name === 'admin_list_devices_with_contractor_v2' && store.mockDevicesRpcV2 === true) {
+        const rows = (store.devices || []).map((device) => {
+          const contractor = (store.contractors || []).find((item) => item.id === device.contractor_id) || null;
+          return {
+            ...clone(device),
+            contractor_name: contractor?.company_name || device.contractor_name || '',
+            contractor_city: contractor?.city || device.contractor_city || '',
+            contractor_phone: contractor?.phone || device.contractor_phone || '',
+            contractor_email: contractor?.email || device.contractor_email || '',
+            contractor_street: contractor?.street || device.contractor_street || '',
+          };
+        });
+        return { data: rows, error: null };
+      }
       if (name === 'admin_delete_contractor') {
         store.contractors = store.contractors.filter((item) => item.id !== payload.p_id);
         return { data: true, error: null };

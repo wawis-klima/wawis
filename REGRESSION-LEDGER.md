@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.22 — przewijanie list Kontrahentów i Urządzeń (komputer)
+
+- Objaw (produkcja, 16.12.2026, zrzut właściciela z laptopa, tryb ciemny, 1380 kontrahentów): listy kontrahentów nie da się przewijać, „Edytuj” ucięty. Odtworzone także na 15.18 — błąd sprzed modułu „Do poprawienia”.
+- Przyczyna: `.contractorsTableCard/.devicesTableCard{overflow:hidden !important}` (8.27) nadpisywało `overflow:auto` panelu listy (8.22), a wewnętrzny kontener tabeli nie przewijał — brak jakiegokolwiek przewijania. Tabela kontrahentów miała `min-width:920px` przy liście ok. 590 px obok panelu szczegółów: kolumna akcji leżała pod panelem „Wybierz kontrahenta z tabeli”. W Urządzeniach stos przycisków miał stałe 96 px, „HISTORIA SMS” potrzebuje 98 px.
+- Naprawa (`src/styles/desktop-split-list-scroll-v1522.css`, tylko ≥701 px): karta listy jako kolumna flex, przewija się kontener tabeli; tabela kontrahentów bez minimalnej szerokości, przyciski jeden nad drugim, nazwa i adres zawijane; stos przycisków urządzeń na całą kolumnę. Rozmiar liter bez zmian.
+- Strażnik: `tests/e2e/desktop-split-list-scroll-v1522.spec.js` (1536×730, jasny i ciemny, 1200 kontrahentów / 300 urządzeń): przewijanie kółkiem, ostatni wiersz widoczny, tabela w granicach listy, przyciski w całości i klikalne (nie zasłonięte), nazwa nieucięta. Atrapa: `admin_list_devices_with_contractor_v2` tylko na życzenie testu (`store.mockDevicesRpcV2`) — bez wpływu na pozostałe testy (np. SMS 15.12–15.15). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.21 — łączenie kontrahentów z adresami
 
 - Prośba właściciela 16.12.2026: duplikaty różniące się adresem (i nazwą) pod jednym numerem — po połączeniu jeden klient z kilkoma adresami. `mergeContractorAddresses` (bez dublowania, adres główny bez zmian, nowy identyfikator przy kolizji).
