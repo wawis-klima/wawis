@@ -1,4 +1,6 @@
 import { usePanelLoadGuard } from '../../hooks/usePanelLoadGuard.js';
+// 15.22: przewijanie listy na komputerze (panel listy ucinał tabelę bez przewijania).
+import '../../styles/desktop-split-list-scroll-v1522.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import AppModal from '../modals/AppModal.jsx';
 import { IconCalendar, IconCheckCircle, IconMail, IconMapPin, IconPhone, IconUsers } from '../ui.jsx';

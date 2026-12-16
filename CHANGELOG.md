@@ -1,3 +1,10 @@
+## 15.22
+- Kontrahenci (komputer): lista znowu przewija się kółkiem myszy do ostatniego klienta, a „Edytuj” i „Usuń” są widoczne w całości (zgłoszenie właściciela 16.12.2026, laptop, 1380 kontrahentów). Błąd był już przed 15.19 (tak samo na 15.18).
+- Przyczyna: reguła z 8.27 (`overflow:hidden !important` na karcie tabeli) wyłączała przewijanie listy z 8.22, a tabela miała co najmniej 920 px przy liście o szerokości ok. 590 px obok panelu szczegółów — kolumna z przyciskami chowała się pod panelem „Wybierz kontrahenta z tabeli”.
+- Teraz tabela mieści się w liście: „Edytuj” nad „Usuń” (jak w Urządzeniach), nazwa i adres zawijają się zamiast ucinać, e-mail z wielokropkiem. Nagłówek tabeli zostaje u góry przy przewijaniu. Rozmiar liter bez zmian.
+- Urządzenia (komputer): to samo przewijanie listy; „Historia SMS” nie jest już ucinany (stos przycisków miał stałe 96 px).
+- Bez zmian bazy i aplikacji na telefonie. Test: E2E `desktop-split-list-scroll-v1522.spec.js` (ekran 1536×730, tryb jasny i ciemny, 1200 kontrahentów, 300 urządzeń).
+
 ## 15.21
 - Kontrahenci, „Zostaw tę, połącz resztę”: adresy łączonej karty są dopisywane do karty, która zostaje, jako dodatkowe adresy klienta (prośba właściciela 16.12.2026 — np. starsza osoba z dwoma adresami pod jednym numerem). Adres główny się nie zmienia; ten sam adres nie jest dublowany; adres główny duplikatu dostaje nazwę z nazwy duplikatu (np. „Maria Kowalska”), własne nazwy adresów (np. „Działka”) zostają.
 - Przeniesione montaże wskazują właściwy adres na karcie, która zostaje (`contractor_address_id` przepinany w dwóch krokach, bezpiecznie także przy zamianie identyfikatorów).
