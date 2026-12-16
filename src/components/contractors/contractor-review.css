@@ -1,0 +1,31 @@
+/* WAWIS 15.19 — „Do poprawienia” w module Kontrahenci (komputer). */
+.contractorReviewPanel { display: grid; gap: 12px; }
+.contractorReviewHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.contractorReviewHead h2 { margin: 0; }
+.contractorReviewLead { margin: 4px 0 0; color: var(--wr-text-c-5a6b80); }
+.contractorReviewTotal { font-weight: 700; color: var(--wr-text-blue-700); font-variant-numeric: tabular-nums; }
+.contractorReviewTabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--wr-line-c-dbe6f2); padding-bottom: 10px; }
+.contractorReviewTab { border: 1px solid var(--wr-line-c-dbe6f2); background: var(--wr-bg-white); color: var(--wr-text-c-10203a); border-radius: 999px;
+  padding: 7px 14px; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.contractorReviewTab strong { font-variant-numeric: tabular-nums; }
+.contractorReviewTab.active { border-color: var(--wr-line-blue-600); background: var(--wr-bg-blue-100); color: var(--wr-text-blue-700); }
+.contractorReviewHint { margin: 0; color: var(--wr-text-c-5a6b80); }
+.contractorReviewWarn { margin: 0; color: var(--wr-text-red-700); font-weight: 600; }
+.contractorReviewEmpty { margin: 8px 0; color: var(--wr-text-c-5a6b80); }
+.contractorReviewList { display: grid; gap: 10px; }
+.contractorReviewGroup { border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 14px; padding: 10px 12px; background: var(--wr-bg-white); display: grid; gap: 8px; }
+.contractorReviewGroupReason { font-size: 12px; font-weight: 700; color: var(--wr-text-amber-800); }
+.contractorReviewGroupFooter { display: flex; justify-content: flex-end; }
+.contractorReviewMember { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  border-top: 1px solid var(--wr-line-c-dbe6f2); padding-top: 8px; }
+.contractorReviewGroupReason + .contractorReviewMember { border-top: 0; padding-top: 0; }
+.contractorReviewMember.single { border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 14px; padding: 10px 12px; background: var(--wr-bg-white); }
+.contractorReviewInfo { display: grid; gap: 2px; min-width: 0; }
+.contractorReviewInfo strong, .contractorReviewInfo span { overflow-wrap: anywhere; }
+.contractorReviewDetail { color: var(--wr-text-red-700); font-weight: 600; }
+.contractorReviewMeta { color: var(--wr-text-c-5a6b80); font-size: 13px; }
+.contractorReviewActions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+@media (max-width: 1100px) {
+  .contractorReviewMember { grid-template-columns: minmax(0, 1fr); }
+  .contractorReviewActions { justify-content: flex-start; }
+}

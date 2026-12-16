@@ -103,7 +103,8 @@ const desktopPanel = read('src', 'components', 'contractors', 'ContractorsPanel.
 assert.match(desktopPanel, /if \(!form\.id\) return duplicateMatches;/);
 assert.match(desktopPanel, /reasons\.includes\('nazwa'\)/);
 assert.match(desktopPanel, /if \(blockingDuplicateMatches\.length\)/);
-assert.match(desktopPanel, /disabled=\{saveBusy \|\| deleteBusy \|\| importBusy \|\| exportBusy \|\| blockingDuplicateMatches\.length\}/);
+// 15.19: bez importu/eksportu XLSX w panelu — blokada zapisu przy duplikacie zostaje.
+assert.match(desktopPanel, /disabled=\{saveBusy \|\| deleteBusy \|\| blockingDuplicateMatches\.length\}/);
 assert.match(desktopPanel, /To tylko ostrzeżenie dla istniejącego rekordu/);
 
 for (const sourcePath of ['src/utils/xlsxImport.js', 'src/mobile791/utils/xlsxImport.js']) {

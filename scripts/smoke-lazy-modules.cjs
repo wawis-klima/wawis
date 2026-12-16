@@ -44,8 +44,8 @@ assert.doesNotMatch(mobileModuleSwitcherSource, /\["jobs", "fuel", "contractors"
 assert.match(adminDesktopShellSource, /key:\s*["']devices["']/);
 assert.match(adminDesktopShellSource, /label:\s*["']Urządzenia["']/);
 
-assert.match(contractorsPanelSource, /await loadContractorsXlsxImportModule\(\)/);
-assert.match(contractorsPanelSource, /await loadContractorsXlsxExportModule\(\)/);
+// 15.19: bez importu/eksportu XLSX w Kontrahentach — panel nie ładuje modułów XLSX ani statycznie, ani leniwie.
+assert.doesNotMatch(contractorsPanelSource, /xlsxImport|xlsxExport/);
 assert.doesNotMatch(contractorsPanelSource, /import \{ parseXlsxContractorsFile \}/);
 assert.doesNotMatch(contractorsPanelSource, /import \{ exportContractorsToXlsx, triggerBlobDownload \}/);
 

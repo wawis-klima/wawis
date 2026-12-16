@@ -1,0 +1,129 @@
+import { expect, test } from '@playwright/test';
+import { ADMIN, resetMockSupabase } from './mock-helpers.js';
+
+// WAWIS 15.19 — Kontrahenci: bez importu/eksportu XLSX, w ich miejscu „Do poprawienia” (prośba właściciela 16.12.2026).
+// Pełny przepływ: przycisk → lista → edycja i powrót → „To nie duplikat” → „Połącz” (urządzenie przechodzi, duplikat znika).
+
+const now = '2026-12-16T12:00:00.000Z';
+const contractor = (id, patch) => ({
+  id, company_name: id, contact_person: '', phone: '', email: '', city: '42-400 Zawiercie', street: 'Testowa 1',
+  addresses: [], notes: '', nip: '', is_active: true, created_at: now, updated_at: now, ...patch,
+});
+
+async function seed(page) {
+  await page.evaluate((rows) => {
+    window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+      store.contractors.push(...rows.contractors);
+      store.devices.push(...rows.devices);
+    });
+  }, {
+    contractors: [
+      contractor('rev-kita-1', { company_name: 'KITA ANDRZEJ 1519', phone: '500280688', street: 'Wisniowa 41' }),
+      contractor('rev-kita-2', { company_name: 'ANDRZEJ KITA 1519', phone: '500 280 688', street: 'Ul.wiśniowa 41', email: 'kita1519@example.pl' }),
+      contractor('rev-family-1', { company_name: 'SZYMON RYŁO 1519', phone: '502785301' }),
+      contractor('rev-family-2', { company_name: 'ERAFARM MARTA 1519', phone: '502785301' }),
+      contractor('rev-email', { company_name: 'Artur Siennicki 1519', phone: '501000001', email: 'artur siennicki@interia.pl' }),
+      contractor('rev-street', { company_name: 'Świerkowa 3', street: 'Świerkowa 3', phone: '609555121' }),
+    ],
+    devices: [
+      { id: 'rev-device-1', contractor_id: 'rev-kita-2', model: 'Rotenso 1519', serial_number: 'R1519', installation_date: '2023-01-26', status: 'aktywne', source_job_id: null, source_kind: 'manual_import', created_at: now, updated_at: now },
+    ],
+  });
+}
+
+async function loginOnCurrentPage(page) {
+  await page.locator('input[name="email"]').fill(ADMIN.email);
+  await page.locator('input[name="password"]').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Zaloguj' }).click();
+}
+
+async function expectClickable(locator) {
+  const hit = await locator.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return Boolean(top && (top === el || el.contains(top)));
+  });
+  expect(hit, 'element nie jest zasłonięty').toBe(true);
+}
+
+test.describe('desktop 15.19: Kontrahenci — Do poprawienia', () => {
+  test.use({ viewport: { width: 1440, height: 1000 } });
+
+  test('lista, edycja z powrotem, „To nie duplikat” i łączenie', async ({ page }, testInfo) => {
+    const dialogs = [];
+    page.on('dialog', async (dialog) => { dialogs.push(dialog.message()); await dialog.accept(); });
+    await resetMockSupabase(page);
+    await seed(page);
+    await loginOnCurrentPage(page);
+
+    await page.locator('.adminDesktopNavItem', { hasText: /^Kontrahenci$/ }).click();
+    await expect(page.getByRole('heading', { name: 'Kontrahenci', exact: true })).toBeVisible();
+    // Import i eksport XLSX usunięte.
+    await expect(page.getByRole('button', { name: /Import XLSX|Export XLSX/ })).toHaveCount(0);
+
+    const reviewButton = page.getByTestId('contractors-review-button');
+    await expect(reviewButton).toContainText('Do poprawienia');
+    await expect(reviewButton.locator('strong')).toHaveText('4');
+    await expectClickable(reviewButton);
+    await reviewButton.click();
+
+    const panel = page.getByTestId('contractor-review-panel');
+    await expect(panel).toBeVisible();
+    await expect(page.getByTestId('contractor-review-tab-duplicate')).toContainText('2');
+    await expect(page.getByTestId('contractor-review-tab-bad_email')).toContainText('1');
+    await expect(page.getByTestId('contractor-review-tab-name_is_address')).toContainText('1');
+    const groups = page.getByTestId('contractor-review-group');
+    await expect(groups).toHaveCount(2);
+    await expect(groups.filter({ hasText: 'ANDRZEJ KITA 1519' })).toContainText('1 urządzenie');
+    await page.screenshot({ path: testInfo.outputPath('do-poprawienia.png') });
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+
+    // Edycja błędnego e-maila i powrót do „Do poprawienia”.
+    await page.getByTestId('contractor-review-tab-bad_email').click();
+    const emailRow = page.getByTestId('contractor-review-row').filter({ hasText: 'Artur Siennicki 1519' });
+    await expect(emailRow).toContainText('artur siennicki@interia.pl');
+    await emailRow.getByRole('button', { name: 'Edytuj' }).click();
+    await page.getByPlaceholder('adres@email.pl').fill('artur.siennicki@interia.pl');
+    await page.getByRole('button', { name: 'Zapisz kontrahenta' }).click();
+    await expect(panel).toBeVisible();
+    await expect(page.getByTestId('contractor-review-tab-bad_email')).toContainText('0');
+    await expect(reviewButton.locator('strong')).toHaveText('3');
+
+    // „To nie duplikat” — rodzina z jednym numerem.
+    await page.getByTestId('contractor-review-tab-duplicate').click();
+    await groups.filter({ hasText: 'SZYMON RYŁO 1519' }).getByRole('button', { name: 'To nie duplikat' }).click();
+    await expect(groups).toHaveCount(1);
+    await expect(page.getByTestId('contractor-review-tab-duplicate')).toContainText('1');
+
+    // Łączenie: zostaje „KITA ANDRZEJ 1519”, urządzenie i e-mail przechodzą z duplikatu, duplikat znika.
+    const kitaGroup = groups.filter({ hasText: 'KITA ANDRZEJ 1519' });
+    const keepRow = kitaGroup.locator('.contractorReviewMember').filter({ hasText: 'KITA ANDRZEJ 1519' }).filter({ hasNotText: 'ANDRZEJ KITA 1519' });
+    const mergeButton = keepRow.getByRole('button', { name: 'Zostaw tę, połącz resztę' });
+    await expect(mergeButton).toBeEnabled();
+    await expectClickable(mergeButton);
+    await mergeButton.click();
+    await expect(page.getByText('Połączono z kartą „KITA ANDRZEJ 1519”', { exact: false })).toBeVisible();
+    await expect(groups).toHaveCount(0);
+    await expect(page.getByTestId('contractor-review-empty')).toBeVisible();
+    expect(dialogs.some((text) => text.includes('Zostaje karta „KITA ANDRZEJ 1519”'))).toBe(true);
+
+    // Atrap może być kilka (komputer i moduły współdzielone) — odczyt z tej, w której zapisała aplikacja (ma kartę KITA).
+    const store = await page.evaluate(() => {
+      let found = null;
+      window.__KLIMA_MOCK_SUPABASE__.mutate((candidate) => {
+        if (candidate.contractors.some((row) => row.id === 'rev-kita-1')) found = JSON.parse(JSON.stringify(candidate));
+      });
+      return found;
+    });
+    expect(store.contractors.some((row) => row.id === 'rev-kita-2')).toBe(false);
+    expect(store.devices.find((row) => row.id === 'rev-device-1').contractor_id).toBe('rev-kita-1');
+    expect(store.contractors.find((row) => row.id === 'rev-kita-1').email).toBe('kita1519@example.pl');
+
+    // „To nie duplikat” zostaje po ponownym otwarciu modułu (ta przeglądarka).
+    await page.locator('.adminDesktopNavItem', { hasText: /^Centrum 360$/ }).click();
+    await page.locator('.adminDesktopNavItem', { hasText: /^Kontrahenci$/ }).click();
+    await page.getByTestId('contractors-review-button').click();
+    await expect(page.getByTestId('contractor-review-tab-duplicate')).toContainText('0');
+    await expect(page.getByTestId('contractor-review-tab-name_is_address')).toContainText('1');
+  });
+});

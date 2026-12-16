@@ -4,7 +4,6 @@ import AppModal from '../modals/AppModal.jsx';
 import ClientVoiceInput, { VoiceFieldButton } from '../voice/ClientVoiceInput.jsx';
 import { IconUsers, IconMail, IconMapPin, IconPhone, IconFileText, IconCheckCircle } from '../ui.jsx';
 import {
-  analyzeContractorImportRows,
   buildContractorsWithJobFallback,
   createEmptyContractorAddress,
   findContractorDuplicates,
@@ -26,15 +25,14 @@ import { getJobDeviceRows } from '../../modules/job-devices.js';
 import { normalizeDatabaseErrorMessage } from '../../modules/database-errors.js';
 import { normalizeVoiceEmail, normalizeVoicePhone } from '../../modules/client-voice-input.js';
 import { lookupCompanyByNip, normalizeGusNip } from '../../modules/gus-bir.js';
+import { buildContractorReview, readDismissedDuplicatePairs } from '../../modules/contractor-review.js';
+import ContractorReviewPanel from './ContractorReviewPanel.jsx';
 
-
-async function loadContractorsXlsxImportModule() {
-  return import('../../utils/xlsxImport.js');
+function getLocalStorageSafe() {
+  try { return window.localStorage; } catch { return null; }
 }
 
-async function loadContractorsXlsxExportModule() {
-  return import('../../utils/xlsxExport.js');
-}
+
 
 const SORT_FIELDS = {
   // legacy smoke guard: handleSort('street') remains supported in release checks even though ulica jest teraz pokazywana pod nazwą.
@@ -125,10 +123,6 @@ function getContractorJobStatus(job) {
   return job?.status || job?.job_status || job?.stage || 'Brak statusu';
 }
 
-function formatImportReasons(reasons = []) {
-  if (!reasons.length) return 'wymaga sprawdzenia';
-  return reasons.join(' / ');
-}
 
 export default function ContractorsPanel({
   supabase,
@@ -150,14 +144,14 @@ export default function ContractorsPanel({
   const [catalogMayBeStale, setCatalogMayBeStale] = useState(false);
   const [saveBusy, setSaveBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const [importBusy, setImportBusy] = useState(false);
-  const [exportBusy, setExportBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [activeView, setActiveView] = useState('none');
   const [sortConfig, setSortConfig] = useState({ field: 'company_name', direction: 'asc' });
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [importReview, setImportReview] = useState(null);
+  // 15.19: „Do poprawienia” — po zapisie albo zamknięciu formularza wracamy do listy poprawek.
+  const [editReturnView, setEditReturnView] = useState('list');
+  const [dismissedDuplicatePairs, setDismissedDuplicatePairs] = useState(() => readDismissedDuplicatePairs(getLocalStorageSafe()));
   const [contractorDevicesRemote, setContractorDevicesRemote] = useState({
     contractorId: '',
     rows: [],
@@ -166,7 +160,6 @@ export default function ContractorsPanel({
   const [deviceEditor, setDeviceEditor] = useState(null);
   const [deviceSaveBusy, setDeviceSaveBusy] = useState(false);
   const [deletedFallbackJobIds, setDeletedFallbackJobIds] = useState([]);
-  const importInputRef = useRef(null);
   const [gusLookupBusy, setGusLookupBusy] = useState(false);
   const [gusLookupMessage, setGusLookupMessage] = useState('');
   const gusLookupAttemptRef = useRef('');
@@ -219,6 +212,13 @@ export default function ContractorsPanel({
     () => buildContractorsWithJobFallback(contractors, jobsForContractorFallback),
     [contractors, jobsForContractorFallback],
   );
+
+  // 15.19: „Do poprawienia” — tylko zapisani kontrahenci (bez wpisów z montaży bez kontrahenta).
+  const contractorReview = useMemo(
+    () => buildContractorReview({ contractors, jobs, dismissedPairs: dismissedDuplicatePairs }),
+    [contractors, jobs, dismissedDuplicatePairs],
+  );
+  const reviewCountLabel = loading && !contractors.length ? '…' : String(contractorReview.total);
 
   useEffect(() => {
     if (activeView !== 'new' || !supabase) {
@@ -589,7 +589,7 @@ export default function ContractorsPanel({
         return exists ? prev.map((item) => (item.id === saved.id ? saved : item)) : [...prev, saved];
       });
       setSelectedId(saved.id || null);
-      setActiveView('list');
+      setActiveView(editReturnView === 'review' ? 'review' : 'list');
       setDetailsOpen(false);
       setForm(getEmptyContractorForm());
       const syncedJobsCount = (syncSummary?.linkedJobsUpdated || 0) + (syncSummary?.legacyJobsUpdated || 0);
@@ -640,7 +640,7 @@ export default function ContractorsPanel({
           setDetailsOpen(false);
         }
         if (activeView === 'edit' && form.id === contractor.id) {
-          setActiveView('none');
+          setActiveView(editReturnView === 'review' ? 'review' : 'none');
           setForm(getEmptyContractorForm());
         }
         if (typeof refreshAll === 'function') await refreshAll();
@@ -673,7 +673,7 @@ export default function ContractorsPanel({
         setDetailsOpen(false);
       }
       if (activeView === 'edit' && form.id === contractor.id) {
-        setActiveView('none');
+        setActiveView(editReturnView === 'review' ? 'review' : 'none');
         setForm(getEmptyContractorForm());
       }
       await reloadContractors({ reportError: false });
@@ -695,7 +695,32 @@ export default function ContractorsPanel({
     await handleDeleteById(form);
   }
 
+  function handleShowReview() {
+    const nextView = activeView === 'review' ? 'none' : 'review';
+    setSearch('');
+    setSelectedId(null);
+    setDetailsOpen(false);
+    setForm(getEmptyContractorForm());
+    setEditReturnView('list');
+    setActiveView(nextView);
+    setInfoMessage('');
+    setErrorMessage('');
+  }
+
+  function handleEditFromReview(contractor) {
+    handleStartEdit(contractor);
+    setEditReturnView('review');
+  }
+
+  async function handleReviewChanged(message) {
+    if (typeof refreshAll === 'function') await refreshAll();
+    await reloadContractors({ reportError: false });
+    setErrorMessage('');
+    if (message) setInfoMessage(message);
+  }
+
   function handleShowAllContractors() {
+    setEditReturnView('list');
     const nextView = activeView === 'list' ? 'none' : 'list';
     setSearch('');
     setSelectedId(null);
@@ -707,6 +732,7 @@ export default function ContractorsPanel({
   }
 
   function handleNewContractor() {
+    setEditReturnView('list');
     const nextView = activeView === 'new' ? 'none' : 'new';
     setSelectedId(null);
     setDetailsOpen(false);
@@ -749,6 +775,7 @@ export default function ContractorsPanel({
       handleCreateContractorFromJob(contractor);
       return;
     }
+    setEditReturnView('list');
     setSelectedId(contractor?.id || null);
     setForm(normalizeContractorRecord(contractor));
     setDetailsOpen(false);
@@ -809,72 +836,6 @@ export default function ContractorsPanel({
     }
   }
 
-  async function handleImportFileChange(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setImportBusy(true);
-    setErrorMessage('');
-    setInfoMessage('');
-    try {
-      const { parseXlsxContractorsFile } = await loadContractorsXlsxImportModule();
-      const importedRows = await parseXlsxContractorsFile(file);
-      if (!importedRows.length) throw new Error('Wybrany plik XLSX nie zawiera żadnych wierszy do importu.');
-      const analysis = analyzeContractorImportRows(contractors, importedRows);
-      setImportReview({ ...analysis, fileName: file.name || 'import.xlsx' });
-    } catch (error) {
-      setErrorMessage(getFriendlyError(error));
-    } finally {
-      if (importInputRef.current) importInputRef.current.value = '';
-      setImportBusy(false);
-    }
-  }
-
-
-  async function handleExportXlsx() {
-    setExportBusy(true);
-    setErrorMessage('');
-    setInfoMessage('');
-    try {
-      const { exportContractorsToXlsx, triggerBlobDownload } = await loadContractorsXlsxExportModule();
-      const { blob, fileName } = exportContractorsToXlsx(sortContractors(contractors, { field: 'company_name', direction: 'asc' }));
-      triggerBlobDownload(blob, fileName);
-      setInfoMessage(`Eksport XLSX zakończony. Wyeksportowano ${contractors.length} kontrahentów.`);
-    } catch (error) {
-      setErrorMessage(getFriendlyError(error));
-    } finally {
-      setExportBusy(false);
-    }
-  }
-
-  async function handleConfirmImport() {
-    if (!importReview?.accepted?.length) {
-      setImportReview(null);
-      setInfoMessage('Brak nowych rekordów do importu.');
-      return;
-    }
-    setImportBusy(true);
-    setErrorMessage('');
-    setInfoMessage('');
-    try {
-      let importedCount = 0;
-      for (const entry of importReview.accepted) {
-        await saveContractor({ supabase, contractor: entry.record, isAdmin });
-        importedCount += 1;
-      }
-      const duplicateCount = importReview.summary.duplicates;
-      const invalidCount = importReview.summary.invalid;
-      await reloadContractors();
-      setImportReview(null);
-      setActiveView('list');
-      setDetailsOpen(false);
-      setInfoMessage(`Import XLSX zakończony. Dodano ${importedCount} kontrahentów, wykryto ${duplicateCount} duplikatów i ${invalidCount} błędnych wierszy.`);
-    } catch (error) {
-      setErrorMessage(getFriendlyError(error));
-    } finally {
-      setImportBusy(false);
-    }
-  }
-
   if (!isAdmin) {
     return <div className="card">Moduł kontrahentów jest dostępny tylko dla administratora.</div>;
   }
@@ -898,27 +859,14 @@ export default function ContractorsPanel({
             onClick={handleNewContractor}
             title="Dodaj nowego kontrahenta"
           ><span>Nowy kontrahent</span><strong>+</strong></button>
+          {/* 15.19 (decyzja właściciela 16.12.2026): bez importu i eksportu plików Excel — w ich miejscu „Do poprawienia”. */}
           <button
             type="button"
-            className="contractorsHeroStat contractorsHeroStatButton contractorsHeroStatSecondary"
-            onClick={() => importInputRef.current?.click()}
-            title="Zaimportuj kontrahentów z pliku XLSX"
-            disabled={importBusy || saveBusy || deleteBusy}
-          ><span>{importBusy ? 'Analiza XLSX...' : 'Import XLSX'}</span><strong>⇪</strong></button>
-          <button
-            type="button"
-            className="contractorsHeroStat contractorsHeroStatButton contractorsHeroStatSecondary"
-            onClick={() => void handleExportXlsx()}
-            title="Wyeksportuj kontrahentów do pliku XLSX"
-            disabled={exportBusy || importBusy || saveBusy || deleteBusy || !contractors.length}
-          ><span>{exportBusy ? 'Eksport XLSX...' : 'Export XLSX'}</span><strong>⇩</strong></button>
-          <input
-            ref={importInputRef}
-            type="file"
-            accept=".xlsx"
-            onChange={(event) => void handleImportFileChange(event)}
-            style={{ display: 'none' }}
-          />
+            className={`contractorsHeroStat contractorsHeroStatButton contractorsHeroStatSecondary ${activeView === 'review' ? 'contractorsHeroStatActive' : ''}`}
+            onClick={handleShowReview}
+            title="Duplikaty i błędne dane kontrahentów do poprawienia"
+            data-testid="contractors-review-button"
+          ><span>Do poprawienia</span><strong>{reviewCountLabel}</strong></button>
         </div>
       </div>
 
@@ -927,8 +875,22 @@ export default function ContractorsPanel({
 
       {activeView === 'none' ? (
         <section className="card contractorsPlaceholderCard">
-          <div className="contractorsEmptyState">Wybierz u góry „Wszyscy kontrahenci”, aby otworzyć listę, „Nowy kontrahent”, aby dodać wpis, albo „Import XLSX”, aby najpierw przeanalizować plik Excel przed właściwym importem.</div>
+          <div className="contractorsEmptyState">Wybierz u góry „Wszyscy kontrahenci”, aby otworzyć listę, „Nowy kontrahent”, aby dodać wpis, albo „Do poprawienia”, aby zobaczyć duplikaty i błędne dane.</div>
         </section>
+      ) : null}
+
+      {activeView === 'review' ? (
+        <ContractorReviewPanel
+          supabase={supabase}
+          review={contractorReview}
+          jobs={jobs}
+          loading={loading && !contractors.length}
+          onEdit={handleEditFromReview}
+          onChanged={handleReviewChanged}
+          onDismissed={setDismissedDuplicatePairs}
+          onError={(message) => { setInfoMessage(''); setErrorMessage(message); }}
+          removeContractorRecord={({ supabase: client, contractorId }) => removeContractor({ supabase: client, contractorId, isAdmin })}
+        />
       ) : null}
 
       {activeView === 'list' ? (
@@ -946,7 +908,7 @@ export default function ContractorsPanel({
                   ? `Dane mogą być nieaktualne • ostatni odczyt ${formatFreshnessTime(lastLoadedAt)}`
                   : `Ostatnie odświeżenie ${formatFreshnessTime(lastLoadedAt)}${loading && contractors.length ? ' • odświeżanie…' : ''}`}
               </span>
-              <button type="button" className="btn desktopToolbarActionBtn" onClick={() => void reloadContractors()} disabled={loading || importBusy || exportBusy}>Odśwież listę</button>
+              <button type="button" className="btn desktopToolbarActionBtn" onClick={() => void reloadContractors()} disabled={loading}>Odśwież listę</button>
             </div>
           </div>
 
@@ -1320,106 +1282,19 @@ export default function ContractorsPanel({
           </label>
 
           <div className="contractorsActions">
-            <button type="button" className="btn" onClick={() => void handleSave()} disabled={saveBusy || deleteBusy || importBusy || exportBusy || blockingDuplicateMatches.length}>
+            <button type="button" className="btn" onClick={() => void handleSave()} disabled={saveBusy || deleteBusy || blockingDuplicateMatches.length}>
               {saveBusy ? 'Zapisywanie...' : 'Zapisz kontrahenta'}
             </button>
-            <button type="button" className="btn" onClick={handleDelete} disabled={saveBusy || deleteBusy || importBusy || exportBusy}>
+            <button type="button" className="btn" onClick={handleDelete} disabled={saveBusy || deleteBusy}>
               {deleteBusy ? 'Usuwanie...' : form.id ? 'Usuń kontrahenta' : 'Wyczyść formularz'}
             </button>
-            <button type="button" className="btn ghostBtn" onClick={() => { setSelectedId(null); setForm(getEmptyContractorForm()); setActiveView('none'); }} disabled={saveBusy || deleteBusy || importBusy || exportBusy}>
+            <button type="button" className="btn ghostBtn" onClick={() => { setSelectedId(null); setForm(getEmptyContractorForm()); setActiveView(editReturnView === 'review' ? 'review' : 'none'); }} disabled={saveBusy || deleteBusy}>
               Zamknij formularz
             </button>
           </div>
         </section>
       ) : null}
 
-      <AppModal open={Boolean(importReview)} onClose={() => !importBusy && setImportReview(null)} contentClassName="card contractorsImportDialog">
-        {importReview ? (
-          <>
-            <div className="contractorsModalHeader contractorsImportHeader">
-              <div>
-                <div className="sectionPill">Import XLSX</div>
-                <h3>Analiza pliku {importReview.fileName}</h3>
-                <p>Importujemy tylko nowe rekordy. Duplikaty wykrywamy wyłącznie po nazwie 1:1, telefonie, emailu i NIP.</p>
-              </div>
-              <button type="button" className="btn secondary" onClick={() => setImportReview(null)} disabled={importBusy}>Zamknij</button>
-            </div>
-
-            <div className="contractorsImportSummaryGrid">
-              <div className="contractorsImportSummaryItem"><span>Wszystkie wiersze</span><strong>{importReview.summary.total}</strong></div>
-              <div className="contractorsImportSummaryItem"><span>Nowe do importu</span><strong>{importReview.summary.accepted}</strong></div>
-              <div className="contractorsImportSummaryItem contractorsImportSummaryWarn"><span>Duplikaty</span><strong>{importReview.summary.duplicates}</strong></div>
-              <div className="contractorsImportSummaryItem contractorsImportSummaryMuted"><span>Błędne wiersze</span><strong>{importReview.summary.invalid}</strong></div>
-            </div>
-
-            {importReview.accepted.length ? (
-              <div className="contractorsImportSection">
-                <div className="contractorsSectionHeader"><h3>Nowe rekordy do importu</h3><span>{importReview.accepted.length}</span></div>
-                <div className="contractorsImportList">
-                  {importReview.accepted.slice(0, 12).map(({ rowNumber, record }) => (
-                    <div key={`accepted-${rowNumber}-${record.company_name}`} className="contractorsImportItem contractorsImportItemAccepted">
-                      <div>
-                        <strong>Wiersz {rowNumber}: {record.company_name || 'Bez nazwy'}</strong>
-                        <div className="contractorsImportItemMeta">{[record.phone, record.email, record.nip].filter(Boolean).join(' • ') || 'Brak danych kontaktowych'}</div>
-                      </div>
-                      <span className="contractorsImportBadge contractorsImportBadgeAccepted">nowy</span>
-                    </div>
-                  ))}
-                  {importReview.accepted.length > 12 ? <div className="contractorsImportOverflowNote">Pokazano pierwsze 12 rekordów. Pozostałe zostaną zaimportowane tak samo.</div> : null}
-                </div>
-              </div>
-            ) : null}
-
-            {importReview.duplicates.length ? (
-              <div className="contractorsImportSection">
-                <div className="contractorsSectionHeader"><h3>Duplikaty wykryte w pliku lub bazie</h3><span>{importReview.duplicates.length}</span></div>
-                <div className="contractorsImportList">
-                  {importReview.duplicates.map(({ rowNumber, record, duplicateType, reasons, matchedExisting, matchedImportRow }) => (
-                    <div key={`duplicate-${rowNumber}-${record.company_name}`} className="contractorsImportItem contractorsImportItemDuplicate">
-                      <div className="contractorsImportItemMain">
-                        <strong>Wiersz {rowNumber}: {record.company_name || 'Bez nazwy'}</strong>
-                        <div className="contractorsImportItemMeta">{[record.phone, record.email, record.nip].filter(Boolean).join(' • ') || 'Brak danych kontaktowych'}</div>
-                        <div className="contractorsImportItemReason">Duplikat po: {formatImportReasons(reasons)}</div>
-                        {matchedImportRow ? <div className="contractorsImportHint">Duplikat także wewnątrz pliku względem wiersza {matchedImportRow}.</div> : null}
-                      </div>
-                      <div className="contractorsImportMatches">
-                        {matchedExisting.length ? matchedExisting.map((item) => (
-                          <button key={item.id || item.company_name} type="button" className="btn ghostBtn contractorsImportOpenBtn" onClick={() => handleOpenDetails(item)}>
-                            Otwórz: {item.company_name || 'kontrahent'}
-                          </button>
-                        )) : <span className="contractorsImportHint">Duplikat wykryty tylko w samym pliku.</span>}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {importReview.invalidRows.length ? (
-              <div className="contractorsImportSection">
-                <div className="contractorsSectionHeader"><h3>Błędne wiersze</h3><span>{importReview.invalidRows.length}</span></div>
-                <div className="contractorsImportList">
-                  {importReview.invalidRows.map(({ rowNumber, reason }) => (
-                    <div key={`invalid-${rowNumber}-${reason}`} className="contractorsImportItem contractorsImportItemInvalid">
-                      <div>
-                        <strong>Wiersz {rowNumber}</strong>
-                        <div className="contractorsImportItemReason">{reason}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            <div className="contractorsModalActions">
-              <button type="button" className="btn" onClick={() => void handleConfirmImport()} disabled={importBusy || !importReview.accepted.length}>
-                {importBusy ? 'Importowanie...' : `Importuj tylko nowe (${importReview.summary.accepted})`}
-              </button>
-              <button type="button" className="btn ghostBtn" onClick={() => setImportReview(null)} disabled={importBusy}>Anuluj</button>
-            </div>
-          </>
-        ) : null}
-      </AppModal>
 
       <AppModal open={false} onClose={() => setDetailsOpen(false)} contentClassName="card contractorsDetailsModal contractorsDetailsDialog">
         {selectedContractor ? (
