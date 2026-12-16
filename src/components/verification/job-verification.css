@@ -25,7 +25,6 @@
 .jobVerificationBadge { border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; border: 1px solid var(--wr-line-c-dbe6f2); white-space: nowrap; }
 .jobVerificationBadge.reason-no_device { background: var(--wr-bg-c-ffeaea); border-color: var(--wr-line-red-200); color: var(--wr-text-red-700); }
 .jobVerificationBadge.reason-no_installation_date { background: var(--wr-bg-amber-50); border-color: var(--wr-line-amber-300); color: var(--wr-text-amber-800); }
-.jobVerificationBadge.reason-no_protocol { background: var(--wr-bg-blue-50); border-color: var(--wr-line-blue-100); color: var(--wr-text-blue-700); }
 .jobVerificationOpen { font-weight: 700; color: var(--wr-text-blue-700); white-space: nowrap; }
 @media (max-width: 1100px) {
   .jobVerificationRow { grid-template-columns: minmax(0, 1fr) auto; }

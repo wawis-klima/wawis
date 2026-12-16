@@ -2,9 +2,9 @@
 // Zakończone montaże, którym czegoś brakuje do pełnej obsługi po montażu:
 //  - no_device: brak rekordu w module Urządzenia (devices.source_job_id) — kolejka SMS bierze klientów wyłącznie
 //    z urządzeń, więc taki klient nigdy nie dostanie przypomnienia o przeglądzie;
-//  - no_installation_date: brak daty montażu — bez niej urządzenie nie ma terminu przeglądu;
-//  - no_protocol: brak podpisanego protokołu (job_protocols), liczone dopiero od pierwszego protokołu w bazie,
-//    żeby starsze montaże sprzed wprowadzenia protokołów nie zasypywały listy.
+//  - no_installation_date: brak daty montażu — bez niej urządzenie nie ma terminu przeglądu.
+// 15.18 (decyzja właściciela 16.12.2026): bez „Bez protokołu” — protokół wystawia się wyłącznie na iPhonie z podpisem
+// klienta, więc z komputera nie da się tego braku uzupełnić.
 // Moduł niczego nie zapisuje. Pozycja znika sama, gdy brak zostanie uzupełniony w montażu.
 
 import { fetchAllOrderedTableRows } from './paginated-read.js';
@@ -22,12 +22,6 @@ export const VERIFICATION_REASONS = [
     label: 'Bez daty montażu',
     title: 'Montaż bez daty montażu',
     hint: 'Bez daty nie da się wyliczyć terminu przeglądu ani wysłać przypomnienia SMS.',
-  },
-  {
-    key: 'no_protocol',
-    label: 'Bez protokołu',
-    title: 'Montaż bez podpisanego protokołu',
-    hint: 'Zakończony po wprowadzeniu protokołów, a nie ma podpisanego protokołu PDF.',
   },
 ];
 
@@ -59,13 +53,9 @@ export function getJobCompletionTime(job = {}) {
  * @param {object} params
  * @param {Array} params.jobs — wszystkie montaże (jak w module Montaże).
  * @param {Iterable<string>} params.deviceJobIds — identyfikatory montaży, które mają urządzenie.
- * @param {Iterable<string>} params.protocolJobIds — identyfikatory montaży z podpisanym protokołem.
- * @param {string|null} params.protocolsStartAt — data pierwszego protokołu w bazie (null = brak protokołów).
  */
-export function buildJobVerification({ jobs = [], deviceJobIds = [], protocolJobIds = [], protocolsStartAt = null } = {}) {
+export function buildJobVerification({ jobs = [], deviceJobIds = [] } = {}) {
   const withDevice = new Set([...deviceJobIds].map(normalizeSourceJobId).filter(Boolean));
-  const withProtocol = new Set([...protocolJobIds].map(text).filter(Boolean));
-  const protocolsStart = toTime(protocolsStartAt);
 
   const items = [];
   for (const job of Array.isArray(jobs) ? jobs : []) {
@@ -74,11 +64,7 @@ export function buildJobVerification({ jobs = [], deviceJobIds = [], protocolJob
     const reasons = [];
     if (!withDevice.has(id)) reasons.push('no_device');
     if (!text(job.installation_date)) reasons.push('no_installation_date');
-    const completedAt = getJobCompletionTime(job);
-    if (protocolsStart != null && completedAt != null && completedAt >= protocolsStart && !withProtocol.has(id)) {
-      reasons.push('no_protocol');
-    }
-    if (reasons.length) items.push({ job, reasons, completedAt });
+    if (reasons.length) items.push({ job, reasons, completedAt: getJobCompletionTime(job) });
   }
 
   // Najnowsze na górze — świeże braki najłatwiej jeszcze wyjaśnić z monterem.
@@ -89,24 +75,11 @@ export function buildJobVerification({ jobs = [], deviceJobIds = [], protocolJob
   return { items, counts, total: items.length };
 }
 
-/** Odczyt źródeł z bazy: urządzenia i protokoły (z paginacją — urządzeń jest blisko 1000). */
+/** Odczyt źródeł z bazy: urządzenia (z paginacją — urządzeń jest blisko 1000). */
 export async function loadJobVerificationSources({ supabase } = {}) {
   if (!supabase) throw new Error('Brak połączenia z bazą.');
-  const [devicesResult, protocolsResult] = await Promise.all([
-    fetchAllOrderedTableRows({ supabase, table: 'devices', fields: 'id, source_job_id', pageSize: 1000, orderBy: 'id', ascending: true }),
-    fetchAllOrderedTableRows({ supabase, table: 'job_protocols', fields: 'id, job_id, signed_at, created_at', pageSize: 1000, orderBy: 'id', ascending: true }),
-  ]);
+  const devicesResult = await fetchAllOrderedTableRows({ supabase, table: 'devices', fields: 'id, source_job_id', pageSize: 1000, orderBy: 'id', ascending: true });
   if (devicesResult.error) throw new Error(`Nie udało się wczytać urządzeń: ${devicesResult.error.message || devicesResult.error}`);
-  if (protocolsResult.error) throw new Error(`Nie udało się wczytać protokołów: ${protocolsResult.error.message || protocolsResult.error}`);
-
   const deviceJobIds = (devicesResult.data || []).map((row) => normalizeSourceJobId(row.source_job_id)).filter(Boolean);
-  const protocols = protocolsResult.data || [];
-  const protocolJobIds = protocols.map((row) => text(row.job_id)).filter(Boolean);
-  let protocolsStartAt = null;
-  for (const row of protocols) {
-    const value = text(row.signed_at) || text(row.created_at);
-    const time = toTime(value);
-    if (time != null && (protocolsStartAt == null || time < toTime(protocolsStartAt))) protocolsStartAt = value;
-  }
-  return { deviceJobIds, protocolJobIds, protocolsStartAt };
+  return { deviceJobIds };
 }

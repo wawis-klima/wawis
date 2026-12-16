@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ADMIN, WORKER, resetMockSupabase } from './mock-helpers.js';
 
 // WAWIS 15.17 — „Kontrola montaży” (prośba właściciela 16.12.2026 po audycie: 18 zakończonych montaży bez urządzenia,
-// montaż bez daty montażu, montaż bez protokołu). Pełny przepływ: Centrum 360 → lista z bazy → filtr → klik → montaż otwarty.
+// montaż bez daty montażu; 15.18: bez zakładki protokołów — decyzja właściciela). Pełny przepływ: Centrum 360 → lista z bazy → filtr → klik → montaż otwarty.
 // Bez nowej pozycji w menu bocznym — menu ma się mieścić bez przewijania (decyzja 14.92, test desktop-sidebar-fit-v1492).
 
 const completed = (id, patch) => ({
@@ -35,6 +35,7 @@ async function seedVerificationJobs(page) {
     list: [
       completed('kontrola-bez-urzadzenia', { client: 'Klient Bez Urządzenia 1517' }),
       completed('kontrola-bez-daty', { client: 'Klient Bez Daty 1517', installation_date: null, device_model: 'Rotenso Testowy 3,5 kW' }),
+      // 15.18: brak protokołu nie jest już brakiem do kontroli (protokół tylko na iPhonie z podpisem klienta).
       completed('kontrola-bez-protokolu', { client: 'Klient Bez Protokołu 1517', device_model: 'Rotenso Testowy 2,6 kW' }),
       completed('kontrola-komplet', { client: 'Klient Komplet 1517', device_model: 'Rotenso Testowy 5,1 kW' }),
       // Nowy montaż bez niczego — nie jest kontrolowany.
@@ -90,16 +91,16 @@ test.describe('desktop 15.17: Kontrola montaży', () => {
     await expect(page.locator('.adminDesktopNavItem', { hasText: /Kontrola/ })).toHaveCount(0);
     const entry = await openFromCenter360(page);
     await expect(entry).toContainText('Montaże do sprawdzenia');
-    await expect(entry.locator('strong')).toHaveText('3');
+    await expect(entry.locator('strong')).toHaveText('2');
     await expectClickable(entry);
     await page.screenshot({ path: testInfo.outputPath('centrum360.png') });
     await entry.click();
 
     const panel = page.getByTestId('job-verification-panel');
     await expect(panel).toBeVisible();
-    await expect(page.getByTestId('job-verification-total')).toHaveText('Do sprawdzenia: 3');
+    await expect(page.getByTestId('job-verification-total')).toHaveText('Do sprawdzenia: 2');
     const rows = page.getByTestId('job-verification-row');
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(2);
     await page.screenshot({ path: testInfo.outputPath('kontrola-montazy.png') });
     await expect(panel.getByText('Klient Komplet 1517')).toHaveCount(0);
     await expect(panel.getByText('Klient Nowy 1517')).toHaveCount(0);
@@ -107,11 +108,11 @@ test.describe('desktop 15.17: Kontrola montaży', () => {
     // Liczniki zakładek.
     await expect(page.getByTestId('job-verification-tab-no_device')).toContainText('1');
     await expect(page.getByTestId('job-verification-tab-no_installation_date')).toContainText('1');
-    await expect(page.getByTestId('job-verification-tab-no_protocol')).toContainText('1');
+    await expect(page.getByTestId('job-verification-tab-no_protocol')).toHaveCount(0);
+    await expect(panel.getByRole('tab', { name: /protoko/i })).toHaveCount(0);
 
-    // Urządzenie zapisane jako „<id>::1” należy do montażu — ten montaż ma tylko brak protokołu.
-    const protocolRow = rows.filter({ hasText: 'Klient Bez Protokołu 1517' });
-    await expect(protocolRow.locator('.jobVerificationBadge')).toHaveText(['Bez protokołu']);
+    // Urządzenie zapisane jako „<id>::1” należy do montażu, a brak protokołu nie jest brakiem (15.18).
+    await expect(panel.getByText('Klient Bez Protokołu 1517')).toHaveCount(0);
 
     await page.getByTestId('job-verification-tab-no_device').click();
     await expect(rows).toHaveCount(1);
@@ -135,9 +136,9 @@ test.describe('desktop 15.17: Kontrola montaży', () => {
     await page.evaluate(() => {
       window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
         // Odczyt listy (sortowanie przez iterator) rzuca błąd jak niedostępna tabela; kopia atrapy (JSON) działa dalej.
-        store.job_protocols = new Proxy([], {
+        store.devices = new Proxy([], {
           get(target, prop, receiver) {
-            if (prop === Symbol.iterator) throw new Error('mock: odczyt protokołów niedostępny');
+            if (prop === Symbol.iterator) throw new Error('mock: odczyt urządzeń niedostępny');
             return Reflect.get(target, prop, receiver);
           },
         });

@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.18 — „Kontrola montaży” bez protokołów
+
+- Uwaga właściciela 16.12.2026 po wdrożeniu 15.17: zakładki „Bez protokołu” nie da się obsłużyć z komputera — protokół powstaje wyłącznie na iPhonie z podpisem klienta (`ProtocolTestModal`). Decyzja: usunąć zakładkę. `buildJobVerification` nie przyjmuje już protokołów, `loadJobVerificationSources` czyta tylko `devices`.
+- Strażnicy (zaktualizowani): `scripts/smoke-job-verification-v1517.mjs` (montaż tylko bez protokołu nie trafia na listę; odczyt nie sięga po `job_protocols`), `tests/e2e/desktop-job-verification-v1517.spec.js` (brak zakładki, licznik 2). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.17 — „Kontrola montaży”
 
 - Audyt 16.12.2026 (produkcja, tylko SELECT): 18 zakończonych montaży bez rekordu w `devices` (15 ze zgodą na SMS — kolejka SMS bierze klientów wyłącznie z urządzeń, więc nigdy nie dostaliby przypomnienia; przyczyna: montaż zakończony bez modelu, trigger `sync_device_from_job` nie miał z czego utworzyć urządzenia), 1 montaż zakończony bez daty montażu, 18 montaży zakończonych po pierwszym protokole (02.09.2026) bez `job_protocols`. Braki były widoczne tylko zapytaniem do bazy.

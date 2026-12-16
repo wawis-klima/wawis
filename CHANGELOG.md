@@ -1,3 +1,7 @@
+## 15.18
+- „Kontrola montaży” bez zakładki „Bez protokołu” (decyzja właściciela 16.12.2026): protokół wystawia się wyłącznie w aplikacji na iPhonie z odręcznym podpisem klienta, więc z komputera nie da się tego braku uzupełnić. Zostają „Bez urządzenia” i „Bez daty montażu”; licznik w Centrum 360 liczy tylko je. Widok nie czyta już tabeli protokołów.
+- Bez zmian bazy, funkcji serwera i aplikacji na telefonie. Testy: `smoke-job-verification-v1517.mjs`, E2E `desktop-job-verification-v1517.spec.js` (zaktualizowane).
+
 ## 15.17
 - Nowy widok „Kontrola montaży” (komputer, administrator, tylko odczyt) — prośba właściciela 16.12.2026 po audycie. Wejście: Centrum 360 → „Szybkie filtry” → „Montaże do sprawdzenia” (z licznikiem). Bez nowej pozycji w menu bocznym — menu ma się mieścić bez przewijania (14.92).
 - Lista zakończonych montaży, którym czegoś brakuje, z zakładkami i licznikami:

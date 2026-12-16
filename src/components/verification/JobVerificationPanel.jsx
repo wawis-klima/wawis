@@ -3,7 +3,7 @@ import './job-verification.css';
 import { VERIFICATION_REASONS, buildJobVerification, loadJobVerificationSources } from '../../modules/job-verification.js';
 
 // WAWIS 15.17 — „Kontrola montaży” (komputer, administrator). Tylko odczyt: lista zakończonych montaży bez urządzenia,
-// bez daty montażu albo bez podpisanego protokołu. Kliknięcie otwiera montaż w module Montaże, tam uzupełnia się braki.
+// albo bez daty montażu (15.18: bez zakładki protokołów — protokół tylko na iPhonie z podpisem klienta). Kliknięcie otwiera montaż w module Montaże, tam uzupełnia się braki.
 
 const REASON_BY_KEY = Object.fromEntries(VERIFICATION_REASONS.map((reason) => [reason.key, reason]));
 
