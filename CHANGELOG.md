@@ -1,3 +1,9 @@
+## 15.23
+- SMS → „Po okresie przypomnień”: jeden wiersz na klienta zamiast jednego na urządzenie (zgłoszenie właściciela 17.12.2026: ROBERT RUTCZYK, dwa urządzenia, dwa wiersze). W kolumnie „Urządzenie” wszystkie urządzenia klienta (model i numer seryjny w dwóch liniach); licznik kafelka liczy klientów.
+- „Przedłuż o 5 lat” i „Przedłuż i wyślij SMS teraz” obejmują wszystkie urządzenia klienta; „teraz” wysyła jeden SMS. Wcześniej drugie kliknięcie kończyło się czerwonym komunikatem (SMS na ten numer już dziś poszedł — wysyłka jest grupowana po numerze) i zbędną pozycją w „Niewysłanych”. Podwójnego SMS-a nie było.
+- Urządzenie klienta, którego nie da się przedłużyć (np. bez zgody na SMS), jest wypisane pod przyciskami — reszta przedłuża się normalnie. „Usuń” i akcje dla zaznaczonych też działają na klienta.
+- Klienci łączeni po numerze telefonu (jak wysyłka SMS); bez numeru — po kontrahencie. Bez zmian bazy i aplikacji na telefonie. Testy: `smoke-sms-ended-group-v1523.mjs`, E2E `desktop-sms-ended-v1512.spec.js` (nowy przypadek: dwa urządzenia, jeden wiersz, jeden SMS).
+
 ## 15.22
 - Kontrahenci (komputer): lista znowu przewija się kółkiem myszy do ostatniego klienta, a „Edytuj” i „Usuń” są widoczne w całości (zgłoszenie właściciela 16.12.2026, laptop, 1380 kontrahentów). Błąd był już przed 15.19 (tak samo na 15.18).
 - Przyczyna: reguła z 8.27 (`overflow:hidden !important` na karcie tabeli) wyłączała przewijanie listy z 8.22, a tabela miała co najmniej 920 px przy liście o szerokości ok. 590 px obok panelu szczegółów — kolumna z przyciskami chowała się pod panelem „Wybierz kontrahenta z tabeli”.

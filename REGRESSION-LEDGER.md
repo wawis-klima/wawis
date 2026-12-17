@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.23 — „Po okresie przypomnień”: jeden wiersz i jeden SMS na klienta
+
+- Objaw (produkcja, 17.12.2026, zdjęcie właściciela): ROBERT RUTCZYK z dwoma urządzeniami (Rotenso Nieznany105/106, montaż 15.11.2021) — dwa wiersze, każdy z „Przedłuż i wyślij SMS teraz”.
+- Odczyt produkcji (SELECT): zwykłe przypomnienia są grupowane po numerze i dacie (`ensure_sms_reminder_group_for_member`) — SMS z 16.10.2026 objął oba urządzenia. Lista 15.12 liczyła jednak urządzenia. Drugie „teraz” tworzyło wpis w tej samej grupie, a `claim_service_sms_not_sent_retry` blokował go (`group_already_sent`) → czerwony komunikat i zbędna pozycja w „Niewysłanych”. Podwójnego SMS-a nie było.
+- Naprawa: `groupEndedReminderRows` (po numerze telefonu, bez numeru po kontrahencie), `extendEndedGroup` (wszystkie urządzenia do przedłużenia; `p_send_now` tylko dla pierwszego udanego — przy odrzuceniu przechodzi na następne), `dismissEndedGroup`. Urządzenia nie do przedłużenia wypisane w wierszu, nie przemilczane.
+- Strażnicy: `scripts/smoke-sms-ended-group-v1523.mjs` (grupowanie przy różnym zapisie numeru, częściowa zgoda, bez numeru, jedno `p_send_now`, przejście na drugie urządzenie, „Usuń” klienta), E2E `desktop-sms-ended-v1512.spec.js` (dwa urządzenia → jeden wiersz, oba przedłużone, jeden SMS, bez błędu). Zaktualizowany `smoke-sms-ended-v1512.mjs` (przedłużenie przez klienta). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.22 — przewijanie list Kontrahentów i Urządzeń (komputer)
 
 - Objaw (produkcja, 16.12.2026, zrzut właściciela z laptopa, tryb ciemny, 1380 kontrahentów): listy kontrahentów nie da się przewijać, „Edytuj” ucięty. Odtworzone także na 15.18 — błąd sprzed modułu „Do poprawienia”.
