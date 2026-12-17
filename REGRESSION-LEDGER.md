@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.24 — szybsze wydawanie
+
+- Analiza 15.23 (17.12.2026): PR → produkcja 35 min = CI 15,6 min + drugi, identyczny przebieg CI po samej zmianie `ready_for_main` 15,4 min + wdrożenie 3 min. W CI 12 min to E2E, z tego ok. 10,5 min testy iPhone'a uruchamiane w 1 procesie (`--workers 1`), przy 4 rdzeniach maszyny GitHub.
+- Próba (izolowany workflow, 9 przebiegów po 213 testów): 1 proces 13,1–13,5 min; 2 procesy 5,7–6,1 min, 3× zielone bez ponowień; 3 procesy 2× nieudane (`mobile-resilience` — test zależny od czasu, `mobile-v1309-inline-card`). Wybrano 2 z twardą górną granicą w `run-playwright-mobile.cjs`.
+- `ready_for_main=true` w commicie wydania (decyzja właściciela): bramka PR go nie sprawdza, chroni ruleset `main` (zielony `targeted-checks` na tym samym commicie); bramka wdrożenia Vercel (`release-policy-gate.cjs --deploy`) bez zmian.
+- Strażnik: `scripts/smoke-e2e-mobile.cjs` (2 procesy i górna granica 2). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.23 — „Po okresie przypomnień”: jeden wiersz i jeden SMS na klienta
 
 - Objaw (produkcja, 17.12.2026, zdjęcie właściciela): ROBERT RUTCZYK z dwoma urządzeniami (Rotenso Nieznany105/106, montaż 15.11.2021) — dwa wiersze, każdy z „Przedłuż i wyślij SMS teraz”.

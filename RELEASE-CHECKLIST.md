@@ -43,7 +43,7 @@ Ta checklista dotyczy aktualnego uproszczonego procesu wydania. Historia zmian n
 
 ## 4. Gotowość do `main`
 
-- [ ] `main_protection.ready_for_main=true`.
+- [ ] `main_protection.ready_for_main=true` — ustawione już w commicie wydania (decyzja właściciela 17.12.2026); scalenie i tak wyłącznie przy zielonym `WAWIS PR checks / targeted-checks` na tym samym commicie.
 - [ ] `main_protection.source_branch` wskazuje `release/v<WERSJA>`.
 - [ ] Nie wymagamy `final_release_run_id`, ZIP-a ani Google Drive.
 - [ ] GitHub `main` + historia commitów są archiwum wersji.
