@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.26",
+  "version": "15.27",
   "scope": "full",
-  "release_branch": "release/v15.26",
+  "release_branch": "release/v15.27",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Decyzje właściciela 17.12.2026: wariant A układu (Montaże, Urządzenia) i odebranie anon/PUBLIC EXECUTE trzem funkcjom bazy (migracja zastosowana na produkcji, sprawdzona SELECT). Bez zmian aplikacji na telefonie."
+    "notes": "Decyzja właściciela 17.12.2026 (punkt 2): atrapa bazy dla wizyt serwisowych + E2E. Tylko testy i atrapa — bez zmian aplikacji i bazy."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.26",
+    "source_branch": "release/v15.27",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.26; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.27; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.26: lista na całą szerokość (Montaże, Urządzenia); bez dostępu anon do funkcji bazy",
-    "release_ci": "WAWIS PR checks + E2E desktop-lists-laptop-v1525 + smoke-supabase-access-v1525",
-    "postdeploy": "Vercel READY/15.26; brak błędów runtime."
+    "code": "15.27: atrapa wizyt serwisowych + E2E",
+    "release_ci": "WAWIS PR checks + E2E desktop-service-visits-v1527 + smoke-supabase-access-v1525",
+    "postdeploy": "Vercel READY/15.27; brak błędów runtime."
   }
 }
