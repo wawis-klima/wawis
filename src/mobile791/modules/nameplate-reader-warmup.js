@@ -1,7 +1,9 @@
-// WAWIS 13.70: czytniki tabliczek (Code 128 z numerem SN i OCR nadruku) pobierają pliki z sieci.
+// WAWIS 13.70: czytniki tabliczek (Code 128 z numerem SN i OCR nadruku) pobierają pliki z sieci (od 15.33 z /ocr/).
 // Bez tego przygotowania odczyt SN w trybie samolotowym nie działał (13.69: model z EAN był,
 // numeru SN nie było). Raz, z internetem, w tle ładujemy oba czytniki — service worker zapisuje
 // ich pliki w trwałym cache „wawis-nameplate-readers-v1”, więc później działają bez internetu.
+
+import { BARCODE_READER_SCRIPT_CACHE_PATTERN, BARCODE_READER_WASM_CACHE_PATTERN } from '../../modules/barcode-reader-assets.js';
 
 export const NAMEPLATE_READER_CACHE = 'wawis-nameplate-readers-v1';
 export const NAMEPLATE_READER_STATUS_KEY = 'wawis-nameplate-readers-offline';
@@ -39,8 +41,9 @@ export async function inspectNameplateReaderCache() {
   try {
     const cache = await caches.open(NAMEPLATE_READER_CACHE);
     const urls = (await cache.keys()).map((request) => request.url);
-    const barcode = urls.some((url) => /\/npm\/barcode-detector@/.test(url))
-      && urls.some((url) => /\/npm\/zxing-wasm@.*\.wasm/.test(url));
+    // 15.33: tylko pliki z /ocr/ (własny serwer). Stare pliki z jsDelivr w cache nie oznaczają gotowości.
+    const barcode = urls.some((url) => BARCODE_READER_SCRIPT_CACHE_PATTERN.test(url))
+      && urls.some((url) => BARCODE_READER_WASM_CACHE_PATTERN.test(url));
     const ocr = urls.some((url) => /\/ocr\/tesseract\.min\.js/.test(url))
       && urls.some((url) => /\/ocr\/worker\.min\.js/.test(url))
       && urls.some((url) => /\/ocr\/core\/tesseract-core/.test(url));

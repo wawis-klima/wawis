@@ -23,7 +23,10 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'u
   assert.strictEqual(rejectedText.serialNumber, '', 'Printed text must not autofill serial in barcode path');
 
   const source = read('src/modules/desktop-nameplate-barcode.js');
-  assert(source.includes('barcode-detector@3.2.1/dist/iife/ponyfill.min.js'));
+  // 15.33: ten sam czytnik (barcode-detector 3.2.1 + zxing-wasm 3.1.1) z własnego serwera /ocr/, nie z jsDelivr.
+  const assets = read('src/modules/barcode-reader-assets.js');
+  assert(assets.includes("'/ocr/barcode-detector-3.2.1/ponyfill.js'") && assets.includes("'/ocr/zxing-wasm-3.1.1/zxing_reader.wasm'"));
+  assert(source.includes('BARCODE_READER_SCRIPT_PATH') && source.includes('BARCODE_READER_WASM_PATH') && !/https?:\/\//.test(source));
   assert(source.includes("['code_128', 'code_39'].includes(format)"));
   assert(source.includes("['universal_barcode', 'native_barcode'].includes(source)"));
   assert(!source.includes('printed_ocr'));

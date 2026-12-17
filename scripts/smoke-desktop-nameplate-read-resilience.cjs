@@ -22,7 +22,7 @@ assert(cards.includes('disabled={Boolean(!photo)}'), 'Reader launch should depen
 assert(!barcode.includes('scanDesktopNameplateIdentifiers') && !barcode.includes('printed_ocr'), 'Barcode reader still contains OCR fallback');
 assert(component.includes('scanDesktopNameplateModelCode'), 'Blue scan action does not run focused local model recognition');
 assert(modelOcr.includes('focused-model-only') && modelOcr.includes('resolveFocusedRotensoModelText'), 'Focused model-only OCR guard is missing');
-assert(barcode.includes('barcode-detector@3.2.1/dist/iife/ponyfill.min.js'), 'Universal barcode reader is missing');
+assert(barcode.includes('const UNIVERSAL_BARCODE_READER_URL = BARCODE_READER_SCRIPT_PATH;') && fs.existsSync(path.join(root, 'public/ocr/barcode-detector-3.2.1/ponyfill.js')), 'Universal barcode reader is missing');
 assert(readerUtils.includes('AbortController') && readerUtils.includes("error?.name === 'AbortError'"), 'Photo fetch timeout/abort handling is missing');
 assert(fs.existsSync(path.join(root, 'public/ocr/eng.traineddata.gz')), 'Local model OCR language data is missing');
 

@@ -8,8 +8,11 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const sw = read('public/push-sw.js');
 assert.match(sw, /const NAMEPLATE_READER_CACHE = "wawis-nameplate-readers-v1";/);
 assert.match(sw, /url\.pathname\.startsWith\("\/ocr\/"\)/, 'OCR files must be cached');
-assert.match(sw, /\/npm\/barcode-detector@/, 'Code 128 reader must be cached');
-assert.match(sw, /\/npm\/zxing-wasm@/, 'zxing WASM must be cached');
+// 15.33: czytnik Code 128 / QR (skrypt i zxing WASM) z własnego serwera /ocr/ — ta sama reguła cache co OCR.
+const assets = read('src/modules/barcode-reader-assets.js');
+assert.match(assets, /'\/ocr\/barcode-detector-3\.2\.1\/ponyfill\.js'/, 'Code 128 reader must be cached (/ocr/)');
+assert.match(assets, /'\/ocr\/zxing-wasm-3\.1\.1\/zxing_reader\.wasm'/, 'zxing WASM must be cached (/ocr/)');
+assert.doesNotMatch(sw, /jsdelivr/, 'no CDN reader in the service worker');
 // Cache czytników nie może być kasowany przy aktualizacji wersji (usuwamy tylko wawis-app-shell-*).
 assert.match(sw, /key\.startsWith\("wawis-app-shell-"\)/);
 assert.ok(!/wawis-app-shell-v[\d.]+.*NAMEPLATE_READER_CACHE/.test(sw));

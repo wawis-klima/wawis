@@ -3,7 +3,7 @@
 // zdarzenie `securitypolicyviolation`. Zapisujemy je w diagnostyce jako stały typ zdarzenia:
 //   app.csp.<dyrektywa>.<źródło>.warning
 // Zgodnie z zasadami diagnostyki nie zapisujemy adresów URL ani ścieżek — tylko dyrektywę z zamkniętej
-// listy i rodzaj źródła z zamkniętej listy (np. supabase, jsdelivr, inline, eval). Po tygodniu bez zgłoszeń
+// listy i rodzaj źródła z zamkniętej listy (np. supabase, jsdelivr, inline, eval, extension). Po tygodniu bez zgłoszeń
 // politykę można przełączyć na wymuszaną.
 
 export const CSP_SUPABASE_HOST = 'uohziyaudbpwmupvljyd.supabase.co';
@@ -53,9 +53,20 @@ export function classifyCspBlockedSource(blockedURI, pageOrigin = '') {
   return url.protocol === 'https:' || url.protocol === 'http:' || url.protocol === 'wss:' ? 'external' : 'other';
 }
 
+// 15.33: skrypt dodany przez rozszerzenie przeglądarki (np. menedżer haseł, tłumacz) — nie przez aplikację.
+// Przeglądarka podaje wtedy w sourceFile adres rozszerzenia; zapisujemy tylko rodzaj „extension”, bez adresu.
+const EXTENSION_SCHEMES = ['chrome-extension:', 'moz-extension:', 'safari-web-extension:', 'safari-extension:', 'ms-browser-extension:'];
+
+export function isBrowserExtensionSource(sourceFile) {
+  const raw = String(sourceFile || '').trim().toLowerCase();
+  return EXTENSION_SCHEMES.some((scheme) => raw.startsWith(scheme));
+}
+
 export function buildCspViolationEventType(event = {}, pageOrigin = '') {
   const directive = normalizeCspDirective(event.effectiveDirective || event.violatedDirective);
-  const source = classifyCspBlockedSource(event.blockedURI, pageOrigin);
+  const source = isBrowserExtensionSource(event.sourceFile)
+    ? 'extension'
+    : classifyCspBlockedSource(event.blockedURI, pageOrigin);
   return `app.csp.${directive}.${source}.warning`;
 }
 
