@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.28 — pozostałe funkcje bazy w atrapach
+
+- Luka (15.25): 12 funkcji bazy bez atrapy (usuwanie urządzenia / jednostki wewnętrznej z montażu, FV, tabliczki, historia SMS, push, `get_mobile_change_head/batch`). Wspólna obsługa `src/lib/mockSharedRpc.js` w obu atrapach, zasady z definicji produkcji; synchronizacja przyrostowa tylko po włączeniu `store.mockIncrementalSync` (domyślnie jak dawniej: PGRST202 → pełne odświeżanie), rejestr zmian montaży przy każdym zapisie atrapy iPhone'a.
+- Strażnicy: `smoke-mock-shared-rpc-v1528.mjs` (RED: złamana zasada FV → test pada), `desktop-job-device-vat-v1528.spec.js`, `mobile-incremental-sync-v1528.spec.js` (RED: synchronizacja wyłączona → test pada), `smoke-supabase-access-v1525.mjs` (lista wyjątków pusta).
+- Diagnoza niestabilnego `mobile-resilience` „serwerowa tabliczka…” (CI 15.26): odtworzone lokalnie (2/10 bez zmian 15.28, 4/10 z nimi). Przyczyna w aplikacji iPhone'a: kolejka przejmuje zdjęcie (status „wysyłanie”, blokada 3 min), zmiana licznika kolejki przerywa przebieg, zdjęcie czeka do końca blokady. Samo się naprawia po ok. 3–4 min; aplikacja iPhone'a bez zmian do decyzji właściciela. Status: CLOSED po zielonym Closure Gate.
+
 ## 15.27 — wizyty serwisowe w atrapie i E2E
 
 - Luka (15.25): 11 funkcji wizyt serwisowych nieznanych atrapom — panel „Przeglądy serwisowe” sprawdzany tylko testami logiki. Atrapa odwzorowuje definicje produkcji (odczyt 17.12.2026); `.not()`, dołączanie relacji z uprawnieniami produkcji, Storage (bajty, `createSignedUrls`).

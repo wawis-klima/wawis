@@ -44,6 +44,7 @@ const GROUPS = {
     'npm run test:smoke',
     'npm run test:smoke:version',
     'node scripts/smoke-supabase-access-v1525.mjs',
+    'node scripts/smoke-mock-shared-rpc-v1528.mjs',
     'npm run test:smoke:lazy',
     'npm run test:smoke:suspense',
     'npm run test:smoke:selection',

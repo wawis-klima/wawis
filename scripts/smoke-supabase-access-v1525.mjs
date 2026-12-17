@@ -11,6 +11,7 @@ import {
   PRODUCTION_EDGE_FUNCTIONS, PRODUCTION_RPC_ANON, PRODUCTION_RPC_AUTHENTICATED, PRODUCTION_STORAGE_BUCKETS, PRODUCTION_TABLE_ACCESS,
   productionTableAccessError,
 } from '../src/lib/supabaseProductionAccess.js';
+import { SHARED_MOCK_RPC_NAMES } from '../src/lib/mockSharedRpc.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -28,20 +29,7 @@ const RPC_TOLERATED_MISSING = new Set(['get_storage_backup_overview']);
 // serwisowe (11) obsłużone w atrapie komputerowej i sprawdzane E2E desktop-service-visits-v1527. Testy tych
 // funkcji sprawdzają tylko logikę, nie przejście przez ekran. Nowe wywołanie bez obsługi w atrapie = NO-GO:
 // dopisz obsługę w atrapie (wtedy usuń wpis — test tego pilnuje) albo dodaj wpis z powodem.
-const RPC_NOT_IN_MOCKS = new Map([
-  ['get_mobile_change_batch', 'iPhone — synchronizacja przyrostowa (w atrapie zawsze pełne odświeżenie)'],
-  ['get_mobile_change_head', 'iPhone — synchronizacja przyrostowa (w atrapie zawsze pełne odświeżenie)'],
-  ['push_subscription_disable_self', 'Powiadomienia push — rejestracja telefonu (w testach bez push)'],
-  ['push_subscription_sync_self', 'Powiadomienia push — rejestracja telefonu (w testach bez push)'],
-  ['admin_confirm_job_vat_invoice_fakturownia', 'Faktury VAT (Fakturownia) — oznaczenie wystawienia'],
-  ['admin_set_job_vat_invoice_issued', 'Faktury VAT (Fakturownia) — oznaczenie wystawienia'],
-  ['admin_import_nameplate_products', 'Katalog produktów tabliczek — import i edycja przez administratora'],
-  ['admin_upsert_nameplate_product', 'Katalog produktów tabliczek — import i edycja przez administratora'],
-  ['admin_delete_job_device', 'Usuwanie urządzenia i jednostki wewnętrznej z montażu'],
-  ['admin_delete_job_indoor_unit', 'Usuwanie urządzenia i jednostki wewnętrznej z montażu'],
-  ['admin_get_device_sms_history_page', 'Historia SMS stronami (atrapa obsługuje wersje bez stron)'],
-  ['admin_get_sms_history_page', 'Historia SMS stronami (atrapa obsługuje wersje bez stron)'],
-]);
+const RPC_NOT_IN_MOCKS = new Map([]); // 15.28: wszystkie funkcje używane przez aplikację są w atrapach
 
 // ---------- Skan kodu aplikacji ----------
 function listFiles(dir) {
@@ -150,6 +138,11 @@ function mockRpcNames(path) {
 }
 const desktopMock = mockRpcNames('src/lib/mockSupabaseClient.js');
 const mobileMock = mockRpcNames('src/mobile791/lib/mockSupabaseClient.js');
+// 15.28: funkcje wspólne dla obu atrap (src/lib/mockSharedRpc.js) — liczą się, jeśli obie atrapy wołają moduł.
+for (const path of ['src/lib/mockSupabaseClient.js', 'src/mobile791/lib/mockSupabaseClient.js']) {
+  ok(/handleSharedMockRpc\(\{ name, payload, store/.test(read(path)), `${path}: atrapa woła wspólne funkcje bazy`);
+}
+for (const name of SHARED_MOCK_RPC_NAMES) { desktopMock.add(name); mobileMock.add(name); }
 // Część kodu jest wspólna (np. naklejki QR, wizyty serwisowe), więc wystarczy, że funkcję zna któraś z atrap.
 const missingInMocks = [...new Set(rpcUses.filter((use) => !desktopMock.has(use.name) && !mobileMock.has(use.name)
   && !RPC_NOT_IN_MOCKS.has(use.name) && !RPC_TOLERATED_MISSING.has(use.name)).map((use) => use.name))].sort();
