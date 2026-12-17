@@ -33,6 +33,12 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'u
     photosSource.includes("queuedPhoto = { ...queuedPhoto, upload_status: record.upload_status || queuedPhoto.upload_status };"),
     'Worker kolejki musi zachować status przejętego rekordu do uzgodnienia starej tabliczki z serwerem.',
   );
+  // 15.29: przerwany przebieg kolejki oddaje przejęte zdjęcie (bez 3 min „Wysyłanie”), a odtworzenie kolejki
+  // uzgadnia starą tabliczkę według statusu zapisanego w kolejce. Zachowanie sprawdza mobile-photo-queue-claim-release-v1529.
+  assert(queueSource.includes('export async function releasePhotoQueueItemClaim('), '15.29: brak zwalniania przejętego zdjęcia.');
+  assert(queueSource.includes("String(current.lease_until || '') !== String(claimedRecord.lease_until)"), '15.29: zwolnienie musi dotyczyć tylko własnego przejęcia.');
+  assert((photosSource.match(/await releaseClaim\(\); break;/g) || []).length >= 4, '15.29: każde przerwanie po przejęciu zdjęcia musi je zwolnić.');
+  assert(photosSource.includes('queuedPhoto: { ...photo, upload_status: record.upload_status || photo.upload_status },'), '15.29: odtworzenie kolejki musi uzgadniać tabliczkę według statusu z kolejki.');
   assert(photosSource.includes('new Map(queuedCandidates.map((photo) => [String(photo.id), photo]))'), 'Brak deduplikacji identycznych zdjęć przed zapisem kolejki.');
   assert(requirementsSource.includes('priority = isNameplatePhotoReady(photo)'), 'Poprawna tabliczka serwerowa nie ma pierwszeństwa nad lokalnym błędem.');
 

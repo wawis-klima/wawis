@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.29 — kolejka zdjęć: przerwany przebieg zwalnia zdjęcie
+
+- Objaw: niestabilny `mobile-resilience` „serwerowa tabliczka…” (CI 15.26; lokalnie 2/10 bez zmian 15.28). Dowód z IndexedDB w nieudanym przebiegu: rekord `upload_status: uploading`, `lease_until` +3 min.
+- Przyczyna: `runPersistedPhotoUploads` przejmuje zdjęcie (`claimPhotoQueueItem`, blokada 3 min); zmiana zależności efektu w `App.jsx` (liczba montaży, licznik kolejki) kończy przebieg (`isSessionCurrent` = false) i pętla wychodzi bez oddania zdjęcia. Nowy przebieg: `restorePersistedJobPhotos` widzi status po `hydratePhotoQueueItem` („uploading” → „local”), więc `findLegacyServerNameplate` odrzuca tabliczkę; wznowienie nie może przejąć zdjęcia do końca blokady. Samo naprawiało się po 3–4 min.
+- Poprawka: `releasePhotoQueueItemClaim` (tylko własne przejęcie: status „uploading” i ten sam `lease_until`, powrót do poprzedniego „error”/„local”) przy każdym przerwaniu po przejęciu; odtworzenie kolejki porównuje tabliczkę według statusu zapisanego w kolejce. Bez zmiany wersji bazy telefonu, bez usuwania, bez nowej automatycznej wysyłki.
+- Strażnicy: E2E `mobile-photo-queue-claim-release-v1529.spec.js` (RED: 2/3 padają bez poprawki), `smoke-mobile-photo-idempotency.cjs` (kontrakt w kodzie), `mobile-resilience` 12/12. Test na fizycznym iPhonie po wdrożeniu (zachowanie IndexedDB w Safari). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.28 — pozostałe funkcje bazy w atrapach
 
 - Luka (15.25): 12 funkcji bazy bez atrapy (usuwanie urządzenia / jednostki wewnętrznej z montażu, FV, tabliczki, historia SMS, push, `get_mobile_change_head/batch`). Wspólna obsługa `src/lib/mockSharedRpc.js` w obu atrapach, zasady z definicji produkcji; synchronizacja przyrostowa tylko po włączeniu `store.mockIncrementalSync` (domyślnie jak dawniej: PGRST202 → pełne odświeżanie), rejestr zmian montaży przy każdym zapisie atrapy iPhone'a.
