@@ -1,6 +1,8 @@
 import { createMockMfa } from './mockMfa.js';
 // 15.25: uprawnienia jak na produkcji (zapis uprawnień konta aplikacji — ./supabaseProductionAccess.js).
 import { PRODUCTION_TABLE_ACCESS, productionTableAccessError } from './supabaseProductionAccess.js';
+// 15.28: funkcje bazy wspólne dla obu atrap (wzorowane na definicjach produkcji).
+import { handleSharedMockRpc } from './mockSharedRpc.js';
 const MOCK_SESSION_KEY = 'klima-mock-supabase-session';
 const MOCK_RESET_EVENT = 'klima:mock-reset';
 
@@ -648,6 +650,14 @@ export function createMockSupabaseClient() {
       return new MockQueryBuilder(store, tableName);
     },
     async rpc(name, payload = {}) {
+      {
+        const sharedMeId = restoreSession(store.users)?.user?.id || '';
+        const sharedRole = (store.profiles || []).find((item) => String(item.id) === String(sharedMeId))?.role || '';
+        const mutated = handleSharedMockRpc({ name, payload, store, meId: sharedMeId, meRole: sharedRole, now: nowIso() });
+        if (mutated !== undefined) {
+          return mutated;
+        }
+      }
       // 14.76: Diagnostyka — logowania kont i blokada (jak admin_list_user_logins_v1476 / admin_set_user_blocked_v1476).
       if (name === 'admin_list_user_logins_v1476' || name === 'admin_set_user_blocked_v1476') {
         const me = restoreSession(store.users)?.user?.id || "";

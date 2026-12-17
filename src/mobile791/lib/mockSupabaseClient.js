@@ -1,6 +1,8 @@
 import { createMockMfa } from '../../lib/mockMfa.js';
 // 15.25: uprawnienia jak na produkcji (zapis uprawnień konta aplikacji — ../../lib/supabaseProductionAccess.js).
 import { productionTableAccessError } from '../../lib/supabaseProductionAccess.js';
+// 15.28: funkcje bazy wspólne dla obu atrap (wzorowane na definicjach produkcji).
+import { handleSharedMockRpc, recordMobileChange } from '../../lib/mockSharedRpc.js';
 const MOCK_SESSION_KEY = 'klima-mock-supabase-session';
 const MOCK_STORE_KEY = 'klima-mock-supabase-store-v3';
 const MOCK_RESET_EVENT = 'klima:mock-reset';
@@ -522,6 +524,8 @@ export function createMockSupabaseClient() {
   }
 
   function persistSharedStore(change) {
+    // 15.28: rejestr zmian montaży jak wyzwalacze produkcji (synchronizacja przyrostowa iPhone'a).
+    recordMobileChange(store, change, nowIso());
     const storage = getSharedStorage();
     storage?.setItem(MOCK_STORE_KEY, JSON.stringify(store));
     if (change) emitRealtime(change);
@@ -728,6 +732,20 @@ export function createMockSupabaseClient() {
       return new MockQueryBuilder(store, tableName, persistSharedStore);
     },
     async rpc(name, payload = {}) {
+      {
+        const sharedMeId = restoreSession(store.users)?.user?.id || '';
+        const sharedRole = (store.profiles || []).find((item) => String(item.id) === String(sharedMeId))?.role || '';
+        const mutated = handleSharedMockRpc({ name, payload, store, meId: sharedMeId, meRole: sharedRole, now: nowIso() });
+        if (mutated !== undefined) {
+      if (!mutated.error && ['admin_delete_job_device', 'admin_delete_job_indoor_unit', 'admin_set_job_vat_invoice_issued', 'admin_confirm_job_vat_invoice_fakturownia'].includes(name)) {
+          const job = (store.jobs || []).find((item) => String(item.id) === String(payload.p_job_id));
+          if (job) persistSharedStore({ table: 'jobs', event: 'UPDATE', newRows: [job], oldRows: [] });
+        } else if (!mutated.error) {
+          persistSharedStore(null);
+        }
+          return mutated;
+        }
+      }
       // 14.76: Diagnostyka — logowania kont i blokada (jak admin_list_user_logins_v1476 / admin_set_user_blocked_v1476).
       if (name === 'admin_list_user_logins_v1476' || name === 'admin_set_user_blocked_v1476') {
         const me = restoreSession(store.users)?.user?.id || "";

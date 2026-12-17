@@ -1,3 +1,8 @@
+## 15.28
+- Testy (decyzja właściciela 17.12.2026, punkt 2 — luki w atrapie bazy, dokończenie): pozostałe 12 funkcji bazy ma obsługę w obu atrapach (komputer i iPhone) — wspólny plik `src/lib/mockSharedRpc.js`, zasady jak na produkcji: usuwanie urządzenia i jednostki wewnętrznej z montażu (przenumerowanie urządzeń i zdjęć), faktura VAT (ustawienie i potwierdzenie), tabliczki znamionowe, historia SMS (cała i urządzenia), powiadomienia push, synchronizacja przyrostowa iPhone'a (`get_mobile_change_head/batch`, rejestr zmian jak wyzwalacze produkcji). Lista funkcji bez atrapy: 12 → 0.
+- Nowe testy: `smoke-mock-shared-rpc-v1528.mjs` (65 sprawdzeń obu atrap, grupa core), `desktop-job-device-vat-v1528.spec.js` (usunięcie urządzenia 2 z 3, przełącznik FV), `mobile-incremental-sync-v1528.spec.js` (dwa iPhone'y — zmiana pracownika dociera do administratora przez synchronizację przyrostową bez odświeżania).
+- Bez zmian aplikacji i bazy.
+
 ## 15.27
 - Testy wizyt serwisowych (decyzja właściciela 17.12.2026, punkt 2 — luki w atrapie bazy): atrapa komputerowa obsługuje 11 funkcji wizyt serwisowych (`service_visit_admin_search/create/cancel/trash/restore/save_item/wait_for_signature/complete/delete_photo`, naklejki QR wizyty) z tymi samymi zasadami co produkcja (definicje odczytane 17.12.2026): tylko administrator, urządzenia klienta, statusy, kosz, zgodność migawki protokołu z wynikami, pliki w Storage.
 - Atrapa obsługuje też `.not()` i dołączanie powiązanych tabel (`client:contractors(...)`, `items:service_visit_devices(...)`, `alias:tabela!klucz_fkey(...)`) z uprawnieniami produkcji, zapis bajtów i zbiorcze linki w Storage.
