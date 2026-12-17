@@ -1,3 +1,8 @@
+## 15.30
+- Montaże na komputerze (zgłoszenie właściciela 17.12.2026): po otwarciu montażu lista i szczegóły sięgają do dołu okna. Wcześniej kończyły się ok. 64 px wyżej, a dół listy był ucięty — wysokość uwzględniała górny pasek wyszukiwania, który jest wyłączony.
+- Menu boczne na komputerze (zgłoszenie właściciela 17.12.2026): na laptopie (1080p, skala 125%) mieści się bez przewijania. Na niższych ekranach (do 860 px wysokości okna) mniejsze odstępy, niższe wiersze, mniejsze logo i awatar; logo nie nachodzi już na „Centrum 360”. Rozmiary liter bez zmian. Menu mieści się do ok. 650 px wysokości okna (wcześniej 765 px).
+- Nowy E2E `desktop-layout-laptop-v1530.spec.js` (1536×715, 710 i 680 px; RED bez poprawki: 3/3 padają). Bez zmian aplikacji na telefonie i bazy.
+
 ## 15.29
 - iPhone — kolejka zdjęć (obszar chroniony: wysyłka zdjęć i ponawianie; decyzja właściciela 17.12.2026): przebieg kolejki przerwany tuż po przejęciu zdjęcia (np. przy starcie aplikacji, gdy dochodzi lista montaży) oddaje zdjęcie od razu. Wcześniej zostawało jako „Wysyłanie” z blokadą 3 min, a stara tabliczka z błędem nie była uzgadniana z kopią na serwerze do końca blokady. Zwalniane jest tylko własne przejęcie; nic nie jest usuwane, wysyłka bez decyzji użytkownika bez zmian, baza telefonu bez zmiany wersji.
 - Przy odtworzeniu kolejki stara tabliczka jest porównywana z serwerem według statusu zapisanego w kolejce (także „Wysyłanie” po przerwanym przebiegu).

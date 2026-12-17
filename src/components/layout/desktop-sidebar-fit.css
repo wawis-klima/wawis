@@ -41,3 +41,76 @@
     padding-bottom: 4px !important;
   }
 }
+
+/* WAWIS 15.30 — menu boczne bez przewijania na laptopie właściciela (1080p, skala 125%: okno ok. 710 px wysokości).
+   14.92 liczyło 1536×760; realne okno przeglądarki jest niższe, więc menu znów się przewijało (o ok. 35–55 px),
+   a logo nachodziło na „Centrum 360” (blok logo miał 0 px wysokości). Tylko na niższych ekranach: mniejsze odstępy,
+   niższe wiersze, logo i awatar. Rozmiary liter bez zmian (decyzja właściciela 20.11.2026). */
+@media (min-width: 901px) and (max-height: 860px) {
+  .adminDesktopSidebar.adminDesktopSidebarLightPremium {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    gap: 8px !important;
+  }
+
+  .adminDesktopSidebarLightPremium .adminDesktopBrand.adminDesktopBrandWawis {
+    height: 40px !important;
+    min-height: 40px !important;
+    padding-bottom: 0 !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+  }
+
+  .adminDesktopSidebarLightPremium .adminDesktopBrandLogo {
+    height: 40px !important;
+    width: auto !important;
+    max-width: 192px !important;
+    object-fit: contain !important;
+  }
+
+  .adminDesktopSidebarLightPremium .adminDesktopNav {
+    gap: 8px !important;
+  }
+
+  .adminDesktopSidebarLightPremium .adminDesktopNavSection {
+    gap: 4px !important;
+  }
+
+  .adminDesktopSidebarLightPremium .adminDesktopNavList {
+    gap: 2px !important;
+  }
+
+  .adminDesktopSidebarLightPremium .adminDesktopNavItem {
+    min-height: 36px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+
+  /* Pole ikony 32 → 30 px; sama ikona (28 px) bez zmian. */
+  .adminDesktopSidebarLightPremium .adminDesktopNavItemIcon {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+  }
+
+  .adminDesktopSidebarLightPremium .adminDesktopSidebarFooter {
+    padding-top: 8px !important;
+    gap: 4px !important;
+  }
+
+  .adminDesktopSidebarLightPremium .adminDesktopThemeToggle {
+    min-height: 34px !important;
+    height: 34px !important;
+  }
+
+  .adminDesktopSidebarLightPremium .adminDesktopSidebarProfileCard {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .adminDesktopSidebarLightPremium .adminDesktopProfileAvatar {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+  }
+}
