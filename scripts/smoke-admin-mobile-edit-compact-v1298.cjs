@@ -17,7 +17,10 @@ assert.match(section, /font-size:14px!important/);
 assert.match(section, /\.adminMobileEditModalV1297 \.installationDateInputShell/);
 assert.doesNotMatch(section, /\.workerMobileEditModalV1295|\.jobFormCreateMode|\.desktopJobForm/);
 assert.match(css, /\.adminMobileEditModalV1297 \.installationDateNativeInput/);
-const fit = css.split('/* WAWIS 13.01')[1];
+// 15.31 (audyt 17.12.2026): w pliku są dwie sekcje „WAWIS 13.01” (układ na jeden ekran i pomiar iPhone 14).
+// `split(...)[1]` brało tylko pierwszą, więc sprawdzenie „measured iPhone 14 overflow fix” zawsze padało.
+// Sprawdzamy obie sekcje 13.01, do początku 13.02.
+const fit = css.split('/* WAWIS 13.01').slice(1).join('/* WAWIS 13.01').split('/* WAWIS 13.02')[0];
 assert.ok(fit, 'Missing one-screen admin edit layout');
 assert.match(fit, /grid-template-columns:minmax\(0,1fr\) 88px!important/);
 assert.match(fit, /height:32px!important/);

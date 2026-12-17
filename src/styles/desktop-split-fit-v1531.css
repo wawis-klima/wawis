@@ -1,0 +1,84 @@
+/* WAWIS 15.31 — Montaże na komputerze z otwartym montażem (audyt 17.12.2026, zrzuty z laptopa 1536×715).
+   Rozmiar liter bez zmian (decyzja właściciela 20.11.2026). */
+@media (min-width: 701px) {
+  /* 1) Szczegóły montażu: tytuł „Urządzenia” chował się pod przyciskiem „Dodaj / edytuj urządzenia i tabliczki”.
+        Wiersz nie zawijał się, a przycisk (nowrap, flex 0 0 auto) przy prawej krawędzi wychodził w lewo na tytuł,
+        który łamał się na „URZĄDZE / IA”. Teraz tytuł zostaje w jednej linii, a gdy brakuje miejsca,
+        przyciski przechodzą do następnego wiersza (wyrównane do prawej). */
+  #root .desktopJobDevicesHeadingRow {
+    flex-wrap: wrap;
+  }
+
+  #root .desktopJobDevicesHeadingRow > .sectionHeadingWithIcon {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  #root .desktopJobDevicesHeadingRow > .desktopJobDevicesActions {
+    margin-left: auto;
+  }
+
+  /* 2) Lista obok otwartego montażu: tabela miała min. 720 px (suma kolumn ok. 770 px), a lista na laptopie ma
+        ok. 580 px — kolumna „Tabliczki” kończyła się na „NIEPOTWIERDZO…”, a FV i data były ucięte. W widoku
+        podzielonym tabela mieści się w liście: klient zajmuje resztę miejsca, Monter (kółka z inicjałami) i Data są
+        węższe, a w Tabliczkach zostaje kropka i licznik (pełny opis w podpowiedzi). Gdy lista jest węższa niż
+        560 px (np. okno 1440 px i mniejsze), chowamy kolumny, które i tak były ucięte: FV i Datę (data jest
+        w nagłówku szczegółów); w widoku faktur FV zostaje.
+        Lista na całą szerokość (bez otwartego montażu) bez zmian. */
+  /* Kontener zapytań to opakowanie samej tabeli (nie cały panel listy): zawężenie układu dotyczy tylko tabeli,
+     a okna i podpowiedzi panelu zachowują się jak dotąd. */
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsListPane .tableWrap {
+    container-type: inline-size;
+    container-name: wawisJobsSplitList;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable {
+    min-width: 0 !important;
+    --desktop-jobs-col-client-width: auto !important;
+    --desktop-jobs-col-installer-width: 72px !important;
+    --desktop-jobs-col-installer-padding-inline-start: 8px !important;
+    --desktop-jobs-col-installer-padding-inline-end: 8px !important;
+    --desktop-jobs-col-nameplates-width: 84px !important;
+    --desktop-jobs-col-date-width: 84px !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable [data-column="client"] {
+    min-width: 132px !important;
+  }
+
+  /* Widok faktur (Zakończone, FV): szersza kolumna FV z napisem stanu (15.04) i „DATA ZAKOŃCZENIA” — Monter jest
+     w szczegółach otwartego montażu, więc przy liście węższej niż 700 px go chowamy (reguła na końcu pliku). */
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable.desktopJobsTableInvoiceViewV1504 {
+    --desktop-jobs-col-date-width: 112px !important;
+  }
+
+  /* „DATA MONTAŻU ↓” w wąskiej kolumnie w dwóch liniach zamiast wychodzić poza nagłówek. */
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable th[data-column="date"],
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable th[data-column="date"] * {
+    white-space: normal !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopNameplateSummaryBadge > span:not(.desktopNameplateSummaryDot) {
+    display: none;
+  }
+
+  /* Filtr „Filtruj klienta, telefon…” miał obok ikon tylko ok. 130 px i ucinał podpowiedź („FILTRUJ K…”).
+     W widoku podzielonym dostaje własny wiersz na całą szerokość listy. */
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopHeaderTopRowV1494 .desktopFilterBoxV1494 {
+    flex: 1 1 100% !important;
+    max-width: none !important;
+  }
+}
+
+@container wawisJobsSplitList (max-width: 559px) {
+  #root .desktopJobsTable:not(.desktopJobsTableInvoiceViewV1504) [data-column="vat_invoice"],
+  #root .desktopJobsTable [data-column="date"] {
+    display: none !important;
+  }
+}
+
+@container wawisJobsSplitList (max-width: 699px) {
+  #root .desktopJobsTable.desktopJobsTableInvoiceViewV1504 [data-column="installer"] {
+    display: none !important;
+  }
+}

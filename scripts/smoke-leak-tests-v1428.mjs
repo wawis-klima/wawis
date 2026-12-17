@@ -46,6 +46,10 @@ const shell = read('src/components/layout/AdminDesktopShell.jsx');
 assert.match(shell, /\{ key: 'leaktests', label: 'Protokoły', icon: IconProtocolsModern, target: 'leaktests' \},\s+\{ key: 'diagnostics', label: 'Diagnostyka'/);
 const app = read('src/App.jsx');
 assert.match(app, /activeModule === "leaktests" \? \(\n\s+<LeakTestsPanel supabase=\{supabase\} \/>/);
-assert.match(app, /"requests", "leaktests"(, "quotes")?\]/); // 15.05: + Wyceny
+// 15.05: + Wyceny; 15.17: + Kontrola montaży. 15.31 (audyt 17.12.2026): sprawdzamy, że „leaktests” jest na liście
+// modułów administratora komputera, a nie którym modułem lista się kończy — każdy nowy moduł psuł ten test.
+const allowedModulesLists = [...app.matchAll(/allowedModules: \[([^\]]*)\]/g)].map((match) => match[1]);
+assert.ok(allowedModulesLists.length > 0, 'brak listy allowedModules w App.jsx');
+assert.ok(allowedModulesLists.some((list) => /"requests", "leaktests"/.test(list)), 'Protokoły (leaktests) zaraz po Zgłoszeniach na liście modułów administratora');
 
 console.log('PASS WAWIS 14.28 — próby szczelności: walidacja, funkcje administratora, zakładka, PDF z danymi z protokołu.');

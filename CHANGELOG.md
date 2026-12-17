@@ -1,3 +1,10 @@
+## 15.31
+- Poprawki z audytu 17.12.2026 (polecenie właściciela: najważniejsze zmiany w jednym wydaniu). Bez zmian bazy i aplikacji na telefonie; rozmiary liter bez zmian.
+- Szczegóły montażu (komputer): tytuł „Urządzenia” nie chowa się już pod przyciskiem „Dodaj / edytuj urządzenia i tabliczki” (przy 1440 i 1536 px łamał się na „URZĄDZE / IA”). Gdy brakuje miejsca, przycisk przechodzi pod tytuł, wyrównany do prawej.
+- Montaże z otwartym montażem: lista mieści się w całości. Na laptopie 1536 px widać wszystkie kolumny — klient zajmuje resztę miejsca, Monter i Data są węższe, w Tabliczkach zostaje kropka i licznik (pełny opis w podpowiedzi), filtr ma własny wiersz. Na węższej liście (poniżej 560 px, np. okno 1440 px) kolumny FV i Data są schowane zamiast uciętych (data jest w nagłówku szczegółów); w widoku faktur (Zakończone, FV) FV zostaje, a przy liście poniżej 700 px chowany jest Monter. Lista bez otwartego montażu bez zmian (15.26).
+- Centrum 360: wykres „Montaże w bieżącym tygodniu” podświetla dzisiejszy dzień. Wcześniej zawsze poniedziałek (`index === 0`).
+- Testy: naprawione 2 nieaktualne testy grupy `ui-fast-mobile` — `smoke-leak-tests-v1428` (lista modułów zmieniona w 15.17) i `smoke-admin-mobile-edit-compact-v1298` (dwie sekcje „WAWIS 13.01” w pliku CSS). Bez tej naprawy najbliższe wydanie samych stylów telefonu dostałoby NO-GO. Nowy E2E `desktop-audit-fixes-v1531.spec.js` (9 testów; RED bez poprawki: 8 z 9 padają, dziewiąty pilnuje listy bez otwartego montażu z 15.26).
+
 ## 15.30
 - Montaże na komputerze (zgłoszenie właściciela 17.12.2026): po otwarciu montażu lista i szczegóły sięgają do dołu okna. Wcześniej kończyły się ok. 64 px wyżej, a dół listy był ucięty — wysokość uwzględniała górny pasek wyszukiwania, który jest wyłączony.
 - Menu boczne na komputerze (zgłoszenie właściciela 17.12.2026): na laptopie (1080p, skala 125%) mieści się bez przewijania. Na niższych ekranach (do 860 px wysokości okna) mniejsze odstępy, niższe wiersze, mniejsze logo i awatar; logo nie nachodzi już na „Centrum 360”. Rozmiary liter bez zmian. Menu mieści się do ok. 650 px wysokości okna (wcześniej 765 px).
