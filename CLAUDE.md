@@ -196,6 +196,9 @@ Dla każdej aktualizacji:
 
 Przygotowanie PR jest zatwierdzone na stałe. Scalanie i wdrożenie: według kryteriów GO z sekcji „Tryb pracy”.
 Prowadź prawidłową numerację wersji (`node version-bump.cjs`, CHANGELOG, README, `RELEASE-GATE.json`).
+Po każdej zmianie tabel, uprawnień, funkcji bazy lub funkcji serwera na produkcji odśwież zapis uprawnień
+`src/lib/supabaseProductionAccess.js` (zapytanie tylko do odczytu `scripts/supabase-access-snapshot.sql`) — z niego
+korzystają atrapy bazy i test `smoke-supabase-access-v1525.mjs` (od 15.25).
 Po każdym zatwierdzonym wdrożeniu zweryfikuj numer faktycznie działającej wersji.
 
 ## 6. Sposób komunikacji

@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.25 — testy bliżej produkcji
+
+- Lekcje: 15.19 (`permission denied for table service_requests` — atrapa pozwalała na odczyt), 15.22 (atrapa nie znała `admin_list_devices_with_contractor_v2`; lista Kontrahentów nie przewijała się od 8.27 — testy na dużym ekranie i kilku rekordach).
+- Atrapy: `productionTableAccessError` z `src/lib/supabaseProductionAccess.js` (zapis z produkcji 17.12.2026, SELECT) w obu atrapach — odczyt/dodanie/zmiana/usunięcie jak na produkcji, kolumny `service_visits` jak na produkcji, tabela nieistniejąca = PGRST205. Zastępuje ręczne wyjątki z 15.20.
+- `smoke-supabase-access-v1525.mjs`: skan wywołań bazy w `src` (rpc, tabele z operacją, upsert z ignoreDuplicates = INSERT, Storage, funkcje serwera) vs produkcja i atrapy. RED: wstawiony odczyt `service_requests` i nieistniejąca funkcja → NO-GO. Wyjątki z powodem: `mobile_sync_receipts`, `get_storage_backup_overview` (brak na produkcji, kod to obsługuje), 23 funkcje bez atrapy (stan wyjściowy).
+- `desktop-lists-laptop-v1525.spec.js`: 5 list × jasny/ciemny, przewijanie kółkiem (nie programowo — scrollIntoView ukryłby błąd 15.22). Wykrył: Urządzenia — `overscroll-behavior:contain` (15.22) blokował dojście do ostatnich wierszy → usunięte; Montaże i Urządzenia — kolumny poza widokiem na laptopie → `knownProblems` do decyzji właściciela (test każe usunąć wpis po naprawie).
+- Poprawiony test 15.22: motyw ciemny przełączany przyciskiem (zapis w pamięci po starcie aplikacji nie działał). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.24 — szybsze wydawanie
 
 - Analiza 15.23 (17.12.2026): PR → produkcja 35 min = CI 15,6 min + drugi, identyczny przebieg CI po samej zmianie `ready_for_main` 15,4 min + wdrożenie 3 min. W CI 12 min to E2E, z tego ok. 10,5 min testy iPhone'a uruchamiane w 1 procesie (`--workers 1`), przy 4 rdzeniach maszyny GitHub.
