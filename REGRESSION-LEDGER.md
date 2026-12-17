@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.26 — lista na całą szerokość; bez dostępu anon do funkcji bazy
+
+- Wykryte testem list 15.25: na laptopie (1536×730) Montaże i Urządzenia miały listę ok. 590 px obok panelu szczegółów (w Montażach siatka rezerwowała miejsce także bez wybranego montażu; w Urządzeniach pusty panel „Wybierz urządzenie”). Kolumny Tabliczki/FV/Data montażu poza widokiem, klient i model ucięte. Wariant A: `isDesktopJobsListOnly` → `singleModuleColumn`; Urządzenia — panel tylko przy wybranym urządzeniu, `.devicesSplitWorkspace.isListOnly`.
+- Strażnik: `desktop-lists-laptop-v1525.spec.js` bez `knownProblems`; dodatkowo kliknięcie otwiera szczegóły, „Zamknij” (Urządzenia) przywraca pełną listę.
+- Zapis uprawnień 15.25 pokazał 3 funkcje z EXECUTE dla `anon` (2 także przez PUBLIC). Polityki RLS wołają `current_user_mfa_ok` tylko dla `authenticated`. Migracja odbiera `public, anon`, potwierdza `authenticated, service_role`; po zastosowaniu SELECT: 0 funkcji dla `anon`. Strażnik: `smoke-supabase-access-v1525.mjs` (pusta lista anon). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.25 — testy bliżej produkcji
 
 - Lekcje: 15.19 (`permission denied for table service_requests` — atrapa pozwalała na odczyt), 15.22 (atrapa nie znała `admin_list_devices_with_contractor_v2`; lista Kontrahentów nie przewijała się od 8.27 — testy na dużym ekranie i kilku rekordach).

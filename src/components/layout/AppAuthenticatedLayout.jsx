@@ -54,6 +54,10 @@ export default function AppAuthenticatedLayout({
   navBadges = null,
 }) {
   const isDesktopJobsSplitScroll = !isMobile && isAdmin && activeModule === "jobs" && Boolean(detailsPanel);
+  // 15.26 (wariant A, decyzja właściciela 17.12.2026): bez wybranego montażu lista Montaży zajmuje całą szerokość —
+  // na laptopie wcześniej prawa połowa stała pusta, a kolumny Tabliczki, FV i Data montażu były poza ekranem.
+  // Po kliknięciu montażu wraca podział lista + szczegóły (jak dotąd).
+  const isDesktopJobsListOnly = !isMobile && isAdmin && activeModule === "jobs" && !detailsPanel;
   const desktopJobsListPaneRef = useIndependentWheelScroll(isDesktopJobsSplitScroll);
 
   const content = (
@@ -89,7 +93,7 @@ export default function AppAuthenticatedLayout({
       {errorMsg ? <div className="errorBox">{errorMsg}</div> : null}
 
       <div
-        className={`twoCol twoColDesktopStatusLeft ${["center360", "sms", "contractors", "devices", "calendar", "diagnostics", "fuel", "requests", "leaktests", "quotes", "verification"].includes(activeModule) ? "singleModuleColumn" : ""} ${isDesktopJobsSplitScroll ? "desktopJobsSplitScroll" : ""}`}
+        className={`twoCol twoColDesktopStatusLeft ${["center360", "sms", "contractors", "devices", "calendar", "diagnostics", "fuel", "requests", "leaktests", "quotes", "verification"].includes(activeModule) || isDesktopJobsListOnly ? "singleModuleColumn" : ""} ${isDesktopJobsSplitScroll ? "desktopJobsSplitScroll" : ""}`}
       >
         <div
           ref={desktopJobsListPaneRef}

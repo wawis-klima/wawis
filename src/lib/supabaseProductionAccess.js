@@ -5,7 +5,7 @@
 // w kodzie aplikacji. Plik trafia tylko do atrap i testów — aplikacja go nie importuje.
 // Odświeżenie: po każdej zmianie uprawnień, tabel, funkcji bazy albo funkcji serwera na produkcji.
 
-export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-17';
+export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-17'; // 15.26: po odebraniu dostępu anon
 
 // Tabele public: S = SELECT, I = INSERT, U = UPDATE, D = DELETE dla roli `authenticated`;
 // małe litery = uprawnienie tylko do wybranych kolumn, „-” = brak.
@@ -85,8 +85,9 @@ staff_signature_save_own_v1433 staff_signatures_admin_list_v1434 storage_object_
 worker_create_or_get_contractor_for_job
 `.trim().split(/\s+/));
 
-// Funkcje wywoływalne także bez logowania (`anon`). Uwaga (17.12.2026): zgłoszone właścicielowi do decyzji.
-export const PRODUCTION_RPC_ANON = Object.freeze(['admin_delete_jobs_recoverable', 'current_user_mfa_ok', 'save_job_with_access']);
+// Funkcje wywoływalne bez logowania (`anon`). 15.26 (decyzja właściciela 17.12.2026): żadnej — odebrano dostęp
+// do admin_delete_jobs_recoverable, save_job_with_access i current_user_mfa_ok (migracja *_revoke_anon_execute_v1526).
+export const PRODUCTION_RPC_ANON = Object.freeze([]);
 
 export const PRODUCTION_STORAGE_BUCKETS = Object.freeze(['fuel-odometer-photos', 'job-photos', 'job-protocol-signatures', 'job-protocols', 'service-visit-files']);
 

@@ -1,3 +1,8 @@
+## 15.26
+- Montaże i Urządzenia na komputerze (wariant A, decyzja właściciela 17.12.2026): bez wybranego montażu / urządzenia lista zajmuje całą szerokość — na laptopie widać wszystkie kolumny (Tabliczki, FV, Data montażu; w Urządzeniach pełny klient i model, długie nazwy zawijają się). Po kliknięciu pozycji wraca podział lista + szczegóły jak dotąd; w Urządzeniach „Zamknij” przywraca pełną listę. Usunięty pusty panel „Wybierz urządzenie z tabeli”.
+- Baza (decyzja właściciela 17.12.2026): trzy funkcje bazy (`admin_delete_jobs_recoverable`, `save_job_with_access`, `current_user_mfa_ok`) nie są już dostępne bez logowania (odebrane `anon` i `PUBLIC`; konto aplikacji i serwer bez zmian). Migracja `20261217110000_revoke_anon_execute_v1526.sql` zastosowana na produkcji 17.12.2026 i sprawdzona zapytaniem: 0 funkcji dostępnych bez logowania. Wycofanie: `docs/revoke-anon-execute-rollback-v1526.sql`.
+- Testy: `desktop-lists-laptop-v1525.spec.js` bez wyjątków — Montaże i Urządzenia sprawdzane w pełni (plus otwarcie szczegółów i „Zamknij”); `smoke-supabase-access-v1525.mjs` pilnuje, że żadna funkcja bazy nie jest dostępna bez logowania. Bez zmian aplikacji na telefonie.
+
 ## 15.25
 - Testy bliżej produkcji (decyzja właściciela 17.12.2026, punkty 1 i 2 z przeglądu procesu wydawania):
   - **Atrapy bazy z uprawnieniami produkcji.** `src/lib/supabaseProductionAccess.js` — zapis uprawnień konta aplikacji na produkcji (tabele, kolumny, funkcje bazy, miejsca na pliki, funkcje serwera; odczyt `scripts/supabase-access-snapshot.sql`, tylko SELECT). Obie atrapy (komputer i iPhone) odrzucają dokładnie to, co odrzuca produkcja — także zmianę kolumn wizyt serwisowych spoza dozwolonych (błąd 15.19/15.20 przeszedłby wtedy testy na czerwono). Plik nie trafia do aplikacji.
