@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.28",
+  "version": "15.29",
   "scope": "full",
-  "release_branch": "release/v15.28",
+  "release_branch": "release/v15.29",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Decyzja właściciela 17.12.2026 (punkt 2, dokończenie): pozostałe 12 funkcji bazy w atrapach + testy. Tylko testy i atrapy — bez zmian aplikacji i bazy."
+    "notes": "Decyzja właściciela 17.12.2026: poprawka kolejki zdjęć iPhone'a (przerwany przebieg zwalnia zdjęcie). Obszar chroniony: wysyłka zdjęć i ponawianie. Bez zmian bazy i wersji IndexedDB."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.28",
+    "source_branch": "release/v15.29",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.28; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.29; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.28: pozostałe 12 funkcji bazy w atrapach + testy",
-    "release_ci": "WAWIS PR checks + smoke-mock-shared-rpc-v1528 + E2E desktop-job-device-vat-v1528 + mobile-incremental-sync-v1528 + smoke-supabase-access-v1525",
-    "postdeploy": "Vercel READY/15.28; brak błędów runtime."
+    "code": "15.29: kolejka zdjęć iPhone — przerwany przebieg zwalnia zdjęcie",
+    "release_ci": "WAWIS PR checks + E2E mobile-photo-queue-claim-release-v1529 + mobile-resilience + smoke-mobile-photo-idempotency",
+    "postdeploy": "Vercel READY/15.29; brak błędów runtime. Test na fizycznym iPhonie po wdrożeniu."
   }
 }

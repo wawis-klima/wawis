@@ -472,6 +472,49 @@ export async function listPhotoQueueItems() {
   return state.items;
 }
 
+// 15.29: przebieg kolejki przerwany tuż po przejęciu zdjęcia (np. zmiana licznika kolejki restartuje efekt)
+// oddaje zdjęcie od razu, zamiast zostawiać je na 3 min jako „Wysyłanie”. Zwalnia wyłącznie własne przejęcie
+// (status „uploading” i ten sam lease_until); niczego nie usuwa i nie zmienia pliku.
+export async function releasePhotoQueueItemClaim(claimedRecord, { previousStatus = 'local' } = {}) {
+  if (!claimedRecord?.id || !claimedRecord.lease_until) return false;
+  const restoredStatus = String(previousStatus || '').toLowerCase() === 'error' ? 'error' : 'local';
+  let db = null;
+  try {
+    db = await openQueueDb();
+    if (!db) return false;
+    const released = await new Promise((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, 'readwrite');
+      const store = transaction.objectStore(STORE_NAME);
+      const request = store.get(String(claimedRecord.id));
+      let didRelease = false;
+      request.onsuccess = () => {
+        const current = request.result;
+        if (!current) return;
+        if (String(current.upload_status || '').toLowerCase() !== 'uploading') return;
+        if (String(current.lease_until || '') !== String(claimedRecord.lease_until)) return;
+        store.put({
+          ...current,
+          upload_status: restoredStatus,
+          upload_status_label: restoredStatus === 'error' ? 'Błąd wysyłania' : 'Zapisano na telefonie',
+          lease_until: '',
+        });
+        didRelease = true;
+      };
+      request.onerror = () => reject(request.error || new Error('Nie udało się odczytać zdjęcia z kolejki.'));
+      transaction.oncomplete = () => resolve(didRelease);
+      transaction.onerror = () => reject(transaction.error || new Error('Nie udało się zwolnić zdjęcia w kolejce.'));
+      transaction.onabort = transaction.onerror;
+    });
+    if (released) dispatchQueueChanged();
+    return released;
+  } catch (error) {
+    rememberPhotoQueueError(error, PHOTO_QUEUE_ERROR_CODES.WRITE, 'Nie udało się zwolnić zdjęcia w lokalnej kolejce.');
+    return false;
+  } finally {
+    try { db?.close(); } catch { /* już zamknięte */ }
+  }
+}
+
 export async function recoverStalePhotoQueueItems(nowMs = Date.now()) {
   const items = await listPhotoQueueItems();
   let recovered = 0;

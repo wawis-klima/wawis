@@ -1,4 +1,4 @@
-import { claimPhotoQueueItem, deletePhotoQueueItem, describePhotoQueueFailure, readBlobBytes, getLastPhotoQueueError, hydratePhotoQueueItem, isPhotoQueueItemHeld, listPhotoQueueItems, PHOTO_QUEUE_ERROR_CODES, recoverStalePhotoQueueItems, savePhotoQueueItem, updatePhotoQueueItem } from './photo-offline-queue.js';
+import { claimPhotoQueueItem, deletePhotoQueueItem, releasePhotoQueueItemClaim, describePhotoQueueFailure, readBlobBytes, getLastPhotoQueueError, hydratePhotoQueueItem, isPhotoQueueItemHeld, listPhotoQueueItems, PHOTO_QUEUE_ERROR_CODES, recoverStalePhotoQueueItems, savePhotoQueueItem, updatePhotoQueueItem } from './photo-offline-queue.js';
 export const PHOTO_BUCKET = 'job-photos';
 export const SIGNED_PHOTO_URL_TTL_SECONDS = 60 * 60;
 export const NAMEPLATE_PHOTO_FOLDER = 'nameplates';
@@ -1632,9 +1632,11 @@ export async function restorePersistedJobPhotos({
       const allowLegacyNameplate = Boolean(record.legacy_queue_item || !record.upload_key || !record.planned_storage_path);
       photo = await ensureQueuedPhotoIdentity(photo);
       if (!photoSessionIsCurrent(isSessionCurrent)) return hydratedPhotos;
+      // 15.29: do uzgodnienia starej tabliczki liczy się status zapisany w kolejce. hydratePhotoQueueItem pokazuje
+      // „uploading” jako „local”, przez co tabliczka przejęta przez przerwany przebieg nie była rozpoznawana.
       const serverPhoto = await findExistingServerPhotoForQueuedPhoto({
         supabase,
-        queuedPhoto: photo,
+        queuedPhoto: { ...photo, upload_status: record.upload_status || photo.upload_status },
         allowLegacyNameplate,
       });
       if (!photoSessionIsCurrent(isSessionCurrent)) return hydratedPhotos;
@@ -1699,7 +1701,11 @@ async function runPersistedPhotoUploads({
   for (const queuedRecord of records) {
     if (isBrowserOffline() || !photoSessionIsCurrent(isSessionCurrent)) break;
     const record = await claimPhotoQueueItem(queuedRecord.id, { leaseMs: PHOTO_UPLOAD_LEASE_MS, force: includeErrors });
-    if (!photoSessionIsCurrent(isSessionCurrent)) break;
+    // 15.29: przerwany przebieg oddaje przejęte zdjęcie od razu (bez 3 min „Wysyłanie” do końca blokady).
+    const releaseClaim = () => (record
+      ? releasePhotoQueueItemClaim(record, { previousStatus: queuedRecord.upload_status })
+      : Promise.resolve(false));
+    if (!photoSessionIsCurrent(isSessionCurrent)) { await releaseClaim(); break; }
     if (!record) continue;
     let queuedPhoto = hydratePhotoQueueItem(record, createLocalPreviewUrl);
     if (!queuedPhoto) continue;
@@ -1709,14 +1715,14 @@ async function runPersistedPhotoUploads({
     queuedPhoto = { ...queuedPhoto, upload_status: record.upload_status || queuedPhoto.upload_status };
     const allowLegacyNameplate = Boolean(record.legacy_queue_item || !record.upload_key || !record.planned_storage_path);
     queuedPhoto = await ensureQueuedPhotoIdentity(queuedPhoto);
-    if (!photoSessionIsCurrent(isSessionCurrent)) break;
+    if (!photoSessionIsCurrent(isSessionCurrent)) { await releaseClaim(); break; }
 
     const serverPhoto = await findExistingServerPhotoForQueuedPhoto({
       supabase,
       queuedPhoto,
       allowLegacyNameplate,
     });
-    if (!photoSessionIsCurrent(isSessionCurrent)) break;
+    if (!photoSessionIsCurrent(isSessionCurrent)) { await releaseClaim(); break; }
     if (serverPhoto) {
       await reconcileQueuedPhotoFromServer({
         supabase,
@@ -1728,7 +1734,8 @@ async function runPersistedPhotoUploads({
         onPhotoUploaded: guardedOnPhotoUploaded,
         isSessionCurrent,
       });
-      if (!photoSessionIsCurrent(isSessionCurrent)) break;
+      // Po udanym uzgodnieniu rekordu już nie ma — zwolnienie niczego wtedy nie zmienia.
+      if (!photoSessionIsCurrent(isSessionCurrent)) { await releaseClaim(); break; }
       processed += 1;
       uploaded += 1;
       continue;
