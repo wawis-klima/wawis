@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.27 — wizyty serwisowe w atrapie i E2E
+
+- Luka (15.25): 11 funkcji wizyt serwisowych nieznanych atrapom — panel „Przeglądy serwisowe” sprawdzany tylko testami logiki. Atrapa odwzorowuje definicje produkcji (odczyt 17.12.2026); `.not()`, dołączanie relacji z uprawnieniami produkcji, Storage (bajty, `createSignedUrls`).
+- Pułapka złapana testami: zapis `alias:tabela!klucz_fkey(...)` (paliwo) brany za nazwę tabeli → 6 testów Tankowań na czerwono; relacje dołączane tylko przy pewnym rozpoznaniu klucza, inaczej jak dotąd.
+- Strażnicy: E2E `desktop-service-visits-v1527.spec.js` (RED: zepsuta funkcja wyszukiwania → test pada), `smoke-supabase-access-v1525.mjs` (wyjątki usunięte; każe usunąć zbędne). Status: CLOSED po zielonym Closure Gate.
+
 ## 15.26 — lista na całą szerokość; bez dostępu anon do funkcji bazy
 
 - Wykryte testem list 15.25: na laptopie (1536×730) Montaże i Urządzenia miały listę ok. 590 px obok panelu szczegółów (w Montażach siatka rezerwowała miejsce także bez wybranego montażu; w Urządzeniach pusty panel „Wybierz urządzenie”). Kolumny Tabliczki/FV/Data montażu poza widokiem, klient i model ucięte. Wariant A: `isDesktopJobsListOnly` → `singleModuleColumn`; Urządzenia — panel tylko przy wybranym urządzeniu, `.devicesSplitWorkspace.isListOnly`.

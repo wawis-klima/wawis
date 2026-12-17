@@ -34,3 +34,7 @@ supabase/.temp/
 # WAWIS 13.62 E2E na zbudowanej aplikacji
 dist-e2e-built/
 playwright-report-built/
+
+# 15.27: pliki robocze testów (zrzuty kontrolne, PDF z testów) — nie trafiają do repozytorium.
+visual-artifacts/
+output/pdf/

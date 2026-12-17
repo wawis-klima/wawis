@@ -24,21 +24,11 @@ const TABLES_TOLERATED_MISSING = new Set(['mobile_sync_receipts']);
 // Funkcja bazy, której nie ma na produkcji, a kod obsługuje jej brak: Diagnostyka → kopie plików
 // (loadStorageBackupOverview pokazuje „niedostępne”; kopie zapasowe działają w R2 przez GitHub Actions).
 const RPC_TOLERATED_MISSING = new Set(['get_storage_backup_overview']);
-// Funkcje bazy, których nie zna żadna atrapa — stan wyjściowy 17.12.2026 (zgłoszony właścicielowi). Testy tych
+// Funkcje bazy, których nie zna żadna atrapa — stan wyjściowy 17.12.2026 (zgłoszony właścicielowi); 15.27: wizyty
+// serwisowe (11) obsłużone w atrapie komputerowej i sprawdzane E2E desktop-service-visits-v1527. Testy tych
 // funkcji sprawdzają tylko logikę, nie przejście przez ekran. Nowe wywołanie bez obsługi w atrapie = NO-GO:
 // dopisz obsługę w atrapie (wtedy usuń wpis — test tego pilnuje) albo dodaj wpis z powodem.
 const RPC_NOT_IN_MOCKS = new Map([
-  ['service_visit_admin_cancel', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
-  ['service_visit_admin_complete', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
-  ['service_visit_admin_create', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
-  ['service_visit_admin_delete_photo', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
-  ['service_visit_admin_restore', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
-  ['service_visit_admin_save_item', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
-  ['service_visit_admin_search', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
-  ['service_visit_admin_trash', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
-  ['service_visit_admin_wait_for_signature', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
-  ['qr_sticker_assign_service_device_v1423', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
-  ['qr_stickers_for_service_visit_v1423', 'Wizyty serwisowe — panel administratora (testowane tylko testami logiki, bez E2E)'],
   ['get_mobile_change_batch', 'iPhone — synchronizacja przyrostowa (w atrapie zawsze pełne odświeżenie)'],
   ['get_mobile_change_head', 'iPhone — synchronizacja przyrostowa (w atrapie zawsze pełne odświeżenie)'],
   ['push_subscription_disable_self', 'Powiadomienia push — rejestracja telefonu (w testach bez push)'],

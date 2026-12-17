@@ -1,3 +1,9 @@
+## 15.27
+- Testy wizyt serwisowych (decyzja właściciela 17.12.2026, punkt 2 — luki w atrapie bazy): atrapa komputerowa obsługuje 11 funkcji wizyt serwisowych (`service_visit_admin_search/create/cancel/trash/restore/save_item/wait_for_signature/complete/delete_photo`, naklejki QR wizyty) z tymi samymi zasadami co produkcja (definicje odczytane 17.12.2026): tylko administrator, urządzenia klienta, statusy, kosz, zgodność migawki protokołu z wynikami, pliki w Storage.
+- Atrapa obsługuje też `.not()` i dołączanie powiązanych tabel (`client:contractors(...)`, `items:service_visit_devices(...)`, `alias:tabela!klucz_fkey(...)`) z uprawnieniami produkcji, zapis bajtów i zbiorcze linki w Storage.
+- Nowy E2E `desktop-service-visits-v1527.spec.js`: wyszukanie klienta, umówienie przeglądu, zmiana terminu, odwołanie, kosz i przywrócenie; wykonanie przeglądu — wynik urządzenia, oczekiwanie na podpis, podpis klienta i zapis protokołu PDF.
+- Lista funkcji bez atrapy: 23 → 12 (pozostałe w kolejnym wydaniu). Bez zmian aplikacji i bazy.
+
 ## 15.26
 - Montaże i Urządzenia na komputerze (wariant A, decyzja właściciela 17.12.2026): bez wybranego montażu / urządzenia lista zajmuje całą szerokość — na laptopie widać wszystkie kolumny (Tabliczki, FV, Data montażu; w Urządzeniach pełny klient i model, długie nazwy zawijają się). Po kliknięciu pozycji wraca podział lista + szczegóły jak dotąd; w Urządzeniach „Zamknij” przywraca pełną listę. Usunięty pusty panel „Wybierz urządzenie z tabeli”.
 - Baza (decyzja właściciela 17.12.2026): trzy funkcje bazy (`admin_delete_jobs_recoverable`, `save_job_with_access`, `current_user_mfa_ok`) nie są już dostępne bez logowania (odebrane `anon` i `PUBLIC`; konto aplikacji i serwer bez zmian). Migracja `20261217110000_revoke_anon_execute_v1526.sql` zastosowana na produkcji 17.12.2026 i sprawdzona zapytaniem: 0 funkcji dostępnych bez logowania. Wycofanie: `docs/revoke-anon-execute-rollback-v1526.sql`.
