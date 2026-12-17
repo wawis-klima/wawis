@@ -12,7 +12,10 @@ const runner = read('scripts', 'run-playwright-mobile.cjs');
 
 assert.equal(packageJson.scripts['test:e2e:mobile'], 'node scripts/run-playwright-mobile.cjs');
 assert.match(runner, /@mobile/);
-assert.match(runner, /['"]--workers['"]\s*,\s*['"]1['"]/);
+// 15.24: 2 procesy (próba CI 17.12.2026), nigdy więcej niż 2 — przy 3 testy zależne od czasu zawodzą.
+assert.match(runner, /['"]--workers['"]\s*,\s*mobileWorkers/);
+assert.match(runner, /const MAX_MOBILE_WORKERS = 2;/);
+assert.match(runner, /Math\.min\(requestedWorkers, MAX_MOBILE_WORKERS\)/);
 assert.match(runner, /VITE_SUPABASE_MODE/);
 assert.match(playwrightConfig, /use-fake-device-for-media-stream/);
 assert.match(playwrightConfig, /use-fake-ui-for-media-stream/);

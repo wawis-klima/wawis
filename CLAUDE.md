@@ -65,6 +65,12 @@ Sposób scalania i wdrożenia:
 - zawsze przez PR z gałęzi `release/v<WERSJA>` i zielony `WAWIS PR checks / targeted-checks` (ruleset `main`);
   nigdy bezpośredni push na `main`, nigdy obejście reguł ani bramek;
 - metoda squash z tytułem „WAWIS <WERSJA> — <opis>”, jak dotychczasowe wydania;
+- decyzja właściciela 17.12.2026 (skrócenie wydania o ok. 15 min): `main_protection.ready_for_main=true` i
+  `status=GO_AFTER_GREEN_CI` ustawiamy już w commicie wydania — bez osobnego commitu po zielonym CI, który uruchamiał
+  drugi, identyczny przebieg wszystkich testów. Znacznik znaczy „wydanie przygotowane”; scalenie nadal wyłącznie przy
+  zielonym `targeted-checks` i Closure Gate GO na dokładnie tym commicie (ruleset `main`). Po każdej poprawce na gałęzi
+  czekamy na nowy zielony przebieg — nigdy nie scalamy na podstawie wyniku wcześniejszego commitu;
+- testy iPhone'a (E2E `@mobile`) w CI w 2 procesach (próba 17.12.2026: 13 → 6 min, 3 procesy niestabilne) — nie zwiększać;
 - scalenie do `main` samo uruchamia wdrożenie Vercel — nie uruchamiaj drugiego;
 - po wdrożeniu: status Vercel READY, `/app-version.json` = nowa wersja, kontrola uruchomienia bez zapisu danych;
 - przy nieudanym wdrożeniu: zatrzymaj się, podaj przyczynę i bezpieczny sposób przywrócenia (np. ponowne
@@ -234,7 +240,7 @@ Tam, gdzie `AGENTS.md` jest węższy niż powyższe upoważnienie, stosujemy:
 | „Nie pushuj do `main`, nie merguj, nie wdrażaj” | Bezpośredni push na `main`: bez zmian (zakazany). Od 25.10.2026 scalenie PR wydania i wdrożenie Vercel wolno wykonać samodzielnie tylko przy spełnieniu kryteriów GO („Tryb pracy”), z zielonym CI i Closure Gate. AGENTS.md pozostaje bez zmian i obowiązuje innych agentów. |
 | Obszary chronione: auth, role, Realtime, push, service worker i cache, protokoły, upload zdjęć i retry | Zmiany dozwolone na gałęzi i w PR, gdy wymaga ich zadanie, z pełnym Closure Gate. Do produkcji trafiają wyłącznie przy kryteriach GO. W raporcie zawsze wskazujemy, że zmiana dotyka obszaru chronionego. |
 | Obszary chronione: workflowy i polityki deployu | Dozwolone wyłącznie izolowane workflowy testowe (bez sekretów, `permissions: contents: read`, bez wdrożenia). Workflowy i bramki wdrożenia produkcyjnego nadal wymagają osobnej zgody. |
-| Obszary chronione: `RELEASE-GATE.json` | Aktualizacja metadanych wydania (wersja, gałąź, notatki, `ready_for_main` po zielonym CI) przy przygotowaniu wersji na `release/v<WERSJA>` jest częścią procedury wydania. Zmiana reguł bramki wymaga zgody. |
+| Obszary chronione: `RELEASE-GATE.json` | Aktualizacja metadanych wydania (wersja, gałąź, notatki, `ready_for_main`) przy przygotowaniu wersji na `release/v<WERSJA>` jest częścią procedury wydania. Od 17.12.2026 `ready_for_main=true` ustawiamy już w commicie wydania (patrz „Sposób scalania i wdrożenia”). Zmiana reguł bramki wymaga zgody. |
 | Supabase: schemat, migracje, RLS, Storage, Edge Functions, sekrety | Bez zmian: tylko `SELECT` na produkcji. Nowe migracje lub zmiany backendu wyłącznie po osobnej zgodzie. |
 | „Nie wykonuj destrukcyjnych komend ani zewnętrznych operacji produkcyjnych” | Bez zmian. |
 

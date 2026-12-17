@@ -1,3 +1,9 @@
+## 15.24
+- Szybsze wydawanie (decyzja właściciela 17.12.2026, po analizie czasu wydania 15.23: 35 min od PR do produkcji, z tego 2 × 15 min CI):
+  - Testy iPhone'a (E2E `@mobile`, 213 testów) w CI w 2 procesach zamiast 1. Próba w GitHub Actions (3 przebiegi na wariant): 1 proces 13,1–13,5 min, 2 procesy 5,7–6,1 min, wszystkie zielone bez ponowień; 3 procesy — 2 z 3 nieudane (testy zależne od czasu), więc górna granica to 2. `WAWIS_MOBILE_E2E_WORKERS=1` uruchamia pojedynczo do diagnozy.
+  - `ready_for_main=true` ustawiane już w commicie wydania — bez drugiego, identycznego przebiegu CI po samej zmianie znacznika. Scalenie nadal wyłącznie przy zielonym `targeted-checks` i Closure Gate GO na tym samym commicie (ruleset `main`); bramka wdrożenia Vercel bez zmian. Opis w `CLAUDE.md` i `RELEASE-CHECKLIST.md`.
+- Bez zmian aplikacji, bazy i zakresu testów.
+
 ## 15.23
 - SMS → „Po okresie przypomnień”: jeden wiersz na klienta zamiast jednego na urządzenie (zgłoszenie właściciela 17.12.2026: ROBERT RUTCZYK, dwa urządzenia, dwa wiersze). W kolumnie „Urządzenie” wszystkie urządzenia klienta (model i numer seryjny w dwóch liniach); licznik kafelka liczy klientów.
 - „Przedłuż o 5 lat” i „Przedłuż i wyślij SMS teraz” obejmują wszystkie urządzenia klienta; „teraz” wysyła jeden SMS. Wcześniej drugie kliknięcie kończyło się czerwonym komunikatem (SMS na ten numer już dziś poszedł — wysyłka jest grupowana po numerze) i zbędną pozycją w „Niewysłanych”. Podwójnego SMS-a nie było.
