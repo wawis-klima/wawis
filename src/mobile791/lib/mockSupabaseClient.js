@@ -1,4 +1,6 @@
 import { createMockMfa } from '../../lib/mockMfa.js';
+// 15.25: uprawnienia jak na produkcji (zapis uprawnień konta aplikacji — ../../lib/supabaseProductionAccess.js).
+import { productionTableAccessError } from '../../lib/supabaseProductionAccess.js';
 const MOCK_SESSION_KEY = 'klima-mock-supabase-session';
 const MOCK_STORE_KEY = 'klima-mock-supabase-store-v3';
 const MOCK_RESET_EVENT = 'klima:mock-reset';
@@ -356,7 +358,14 @@ class MockQueryBuilder {
     return this;
   }
 
+  denyLikeProduction(operation, columns = null) {
+    const error = productionTableAccessError(this.tableName, operation, columns);
+    if (error && !this.accessError) this.accessError = error;
+    return Boolean(error);
+  }
+
   insert(payload) {
+    if (this.denyLikeProduction('insert')) return this;
     const rows = Array.isArray(payload) ? payload : [payload];
     const table = this.getTable();
     const inserted = rows.map((row) => ({
@@ -371,7 +380,9 @@ class MockQueryBuilder {
     return this;
   }
 
-  upsert(payload) {
+  upsert(payload, options = {}) {
+    // upsert z ignoreDuplicates = INSERT … ON CONFLICT DO NOTHING (wymaga tylko INSERT), inaczej INSERT i UPDATE.
+    if (this.denyLikeProduction('insert') || (!options?.ignoreDuplicates && this.denyLikeProduction('update'))) return this;
     const rows = Array.isArray(payload) ? payload : [payload];
     const table = this.getTable();
     const changed = [];
@@ -392,11 +403,13 @@ class MockQueryBuilder {
   }
 
   update(payload) {
+    this.denyLikeProduction('update', Object.keys(payload || {}));
     this.pendingMutation = { type: 'update', payload };
     return this;
   }
 
   delete() {
+    this.denyLikeProduction('delete');
     this.pendingMutation = { type: 'delete' };
     return this;
   }
@@ -434,6 +447,9 @@ class MockQueryBuilder {
   }
 
   async execute() {
+    // 15.25: odmowa jak na produkcji — przed jakąkolwiek zmianą danych atrapy.
+    if (this.accessError) return { data: null, error: { ...this.accessError } };
+    if (!this.pendingMutation && this.denyLikeProduction('select')) return { data: null, error: { ...this.accessError } };
     const table = this.getTable();
 
     if (this.pendingMutation?.type === 'update') {

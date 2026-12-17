@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.24",
+  "version": "15.25",
   "scope": "full",
-  "release_branch": "release/v15.24",
+  "release_branch": "release/v15.25",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Decyzja właściciela 17.12.2026: skrócenie wydania. Testy iPhone'a w CI w 2 procesach (próba: 13 → 6 min), ready_for_main w commicie wydania. Bez zmian aplikacji, bazy, uprawnień i bramki wdrożenia Vercel."
+    "notes": "Decyzja właściciela 17.12.2026 (punkty 1 i 2): atrapy bazy z uprawnieniami produkcji (zapis z SELECT), kontrola wywołań bazy, test list desktop przy 1536×730. Punkt 6 bez błędu (postdeploy-check 15.22 wykonany). Bez zmian bazy i aplikacji na telefonie."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.24",
+    "source_branch": "release/v15.25",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.24; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.25; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.24: szybsze wydawanie — E2E iPhone w 2 procesach, jeden przebieg CI",
-    "release_ci": "WAWIS PR checks (pełny zestaw, mobile E2E 2 procesy) + smoke-e2e-mobile",
-    "postdeploy": "Vercel READY/15.24; brak błędów runtime."
+    "code": "15.25: testy bliżej produkcji (atrapy z uprawnieniami produkcji, test list laptop)",
+    "release_ci": "WAWIS PR checks + smoke-supabase-access-v1525 + E2E desktop-lists-laptop-v1525",
+    "postdeploy": "Vercel READY/15.25; brak błędów runtime."
   }
 }

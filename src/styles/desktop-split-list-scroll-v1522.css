@@ -22,7 +22,9 @@
     min-height:0 !important;
     max-height:none !important;
     overflow:auto !important;
-    overscroll-behavior:contain;
+    /* 15.25: bez overscroll-behavior:contain — po dojściu do końca listy kółko przewija dalej stronę. Lista
+       Urządzeń wystaje poniżej ekranu laptopa; z „contain” ostatnich wierszy nie dało się zobaczyć bez
+       odsunięcia myszy z listy (wykrył to test list przy ekranie laptopa). */
   }
 
   /* Tabela miała min-width 920 px, a lista obok panelu szczegółów ma na laptopie ok. 590 px — prawa część tabeli

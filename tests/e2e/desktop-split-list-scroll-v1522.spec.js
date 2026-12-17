@@ -11,7 +11,6 @@ const now = '2026-01-01T00:00:00.000Z';
 async function seedAndLogin(page, { theme = 'light', contractors = 0, devices = 0 } = {}) {
   await resetMockSupabase(page);
   await page.evaluate(({ theme, contractors, devices, now }) => {
-    try { window.localStorage.setItem('wawis-theme-v1484', theme); } catch { /* bez pamięci */ }
     window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
       for (let i = 0; i < contractors; i += 1) {
         store.contractors.push({
@@ -31,6 +30,12 @@ async function seedAndLogin(page, { theme = 'light', contractors = 0, devices = 
   await page.locator('input[name="email"]').fill(ADMIN.email);
   await page.locator('input[name="password"]').fill(ADMIN.password);
   await page.getByRole('button', { name: 'Zaloguj' }).click();
+  // 15.25: motyw czytany przy starcie aplikacji — przełączamy przyciskiem (wcześniejszy zapis w pamięci przeglądarki
+  // po starcie nie działał i wariant „dark” sprawdzał w praktyce tryb jasny).
+  if (theme === 'dark') {
+    await page.getByRole('button', { name: /Tryb ciemny/i }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  }
 }
 
 async function wheelScrolls(page, scroller) {

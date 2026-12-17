@@ -1,3 +1,12 @@
+## 15.25
+- Testy bliżej produkcji (decyzja właściciela 17.12.2026, punkty 1 i 2 z przeglądu procesu wydawania):
+  - **Atrapy bazy z uprawnieniami produkcji.** `src/lib/supabaseProductionAccess.js` — zapis uprawnień konta aplikacji na produkcji (tabele, kolumny, funkcje bazy, miejsca na pliki, funkcje serwera; odczyt `scripts/supabase-access-snapshot.sql`, tylko SELECT). Obie atrapy (komputer i iPhone) odrzucają dokładnie to, co odrzuca produkcja — także zmianę kolumn wizyt serwisowych spoza dozwolonych (błąd 15.19/15.20 przeszedłby wtedy testy na czerwono). Plik nie trafia do aplikacji.
+  - **Nowy test `smoke-supabase-access-v1525.mjs`** sprawdza każde wywołanie bazy w kodzie: 76 funkcji, 22 tabele, 5 miejsc na pliki, 14 funkcji serwera. Wydanie stanie przy wywołaniu, którego produkcja nie ma albo nie pozwala, i przy nowej funkcji bazy nieznanej atrapom. Stan wyjściowy: 23 funkcje bez obsługi w atrapach (m.in. panel wizyt serwisowych, synchronizacja przyrostowa iPhone'a) — zapisane z powodem.
+  - **Nowy test list na komputerze przy ekranie laptopa** (`desktop-lists-laptop-v1525.spec.js`, 1536×730, jasny i ciemny, 300 rekordów): Montaże, Kontrahenci, Urządzenia, Tankowania, Zgłoszenia — przewijanie kółkiem do ostatniego wiersza, wiersze i przyciski w całości i klikalne.
+- Naprawione przy okazji: lista Urządzeń — po dojściu do końca listy kółko nie przewijało strony, więc ostatnie wiersze zostawały pod krawędzią ekranu (ustawienie z 15.22). Test 15.22 w wariancie „ciemny” sprawdzał w praktyce tryb jasny — poprawiony.
+- Zgłoszone właścicielowi do decyzji (bez zmian w tym wydaniu): na laptopie Montaże i Urządzenia mają listę ok. 590 px obok panelu szczegółów — kolumny Tabliczki/FV/Data montażu poza widokiem, klient i model ucięte; 3 funkcje bazy wywoływalne bez logowania; tabela `mobile_sync_receipts` i funkcja `get_storage_backup_overview`, których nie ma na produkcji (kod obsługuje ich brak).
+- Bez zmian bazy i aplikacji na telefonie.
+
 ## 15.24
 - Szybsze wydawanie (decyzja właściciela 17.12.2026, po analizie czasu wydania 15.23: 35 min od PR do produkcji, z tego 2 × 15 min CI):
   - Testy iPhone'a (E2E `@mobile`, 213 testów) w CI w 2 procesach zamiast 1. Próba w GitHub Actions (3 przebiegi na wariant): 1 proces 13,1–13,5 min, 2 procesy 5,7–6,1 min, wszystkie zielone bez ponowień; 3 procesy — 2 z 3 nieudane (testy zależne od czasu), więc górna granica to 2. `WAWIS_MOBILE_E2E_WORKERS=1` uruchamia pojedynczo do diagnozy.

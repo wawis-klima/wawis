@@ -1,4 +1,6 @@
 import { createMockMfa } from './mockMfa.js';
+// 15.25: uprawnienia jak na produkcji (zapis uprawnień konta aplikacji — ./supabaseProductionAccess.js).
+import { productionTableAccessError } from './supabaseProductionAccess.js';
 const MOCK_SESSION_KEY = 'klima-mock-supabase-session';
 const MOCK_RESET_EVENT = 'klima:mock-reset';
 
@@ -353,7 +355,14 @@ class MockQueryBuilder {
     return this;
   }
 
+  denyLikeProduction(operation, columns = null) {
+    const error = productionTableAccessError(this.tableName, operation, columns);
+    if (error && !this.accessError) this.accessError = error;
+    return Boolean(error);
+  }
+
   insert(payload) {
+    if (this.denyLikeProduction('insert')) return this;
     const rows = Array.isArray(payload) ? payload : [payload];
     const table = this.getTable();
     const inserted = rows.map((row) => ({
@@ -368,6 +377,8 @@ class MockQueryBuilder {
   }
 
   upsert(payload, options = {}) {
+    // upsert z ignoreDuplicates = INSERT … ON CONFLICT DO NOTHING (wymaga tylko INSERT), inaczej INSERT i UPDATE.
+    if (this.denyLikeProduction('insert') || (!options?.ignoreDuplicates && this.denyLikeProduction('update'))) return this;
     const rows = Array.isArray(payload) ? payload : [payload];
     const table = this.getTable();
     const changed = [];
@@ -391,11 +402,13 @@ class MockQueryBuilder {
   }
 
   update(payload) {
+    this.denyLikeProduction('update', Object.keys(payload || {}));
     this.pendingMutation = { type: 'update', payload };
     return this;
   }
 
   delete() {
+    this.denyLikeProduction('delete');
     this.pendingMutation = { type: 'delete' };
     return this;
   }
@@ -433,14 +446,10 @@ class MockQueryBuilder {
   }
 
   async execute() {
-    // 15.20: uprawnienia jak w produkcji — konto aplikacji nie ma dostępu do tabeli zgłoszeń (tylko funkcje bazy)
-    // ani prawa zmiany wizyt serwisowych. Bez tego atrapa przepuszczała odczyt, który na produkcji kończył się błędem.
-    if (this.tableName === 'service_requests') {
-      return { data: null, error: { code: '42501', message: 'permission denied for table service_requests' } };
-    }
-    if (this.tableName === 'service_visits' && this.pendingMutation) {
-      return { data: null, error: { code: '42501', message: 'permission denied for table service_visits' } };
-    }
+    // 15.25: odmowa jak na produkcji — przed jakąkolwiek zmianą danych atrapy.
+    if (this.accessError) return { data: null, error: { ...this.accessError } };
+    if (!this.pendingMutation && this.denyLikeProduction('select')) return { data: null, error: { ...this.accessError } };
+    // 15.20 (odczyt service_requests, zmiany service_visits) — teraz ogólnie przez productionTableAccessError.
     const table = this.getTable();
 
     if (this.pendingMutation?.type === 'update') {
