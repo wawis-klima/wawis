@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.30 — Montaże z otwartym montażem do dołu okna; menu boczne bez przewijania
+
+- Zgłoszenie (zdjęcia z laptopa, 17.12.2026): po otwarciu montażu dół listy ucięty; menu boczne się przewija.
+- Montaże: `.desktopJobsSplitScroll` miało `calc(100dvh - 124px)` (9.24) — 124 px liczone z górnym paskiem wyszukiwania (`DESKTOP_GLOBAL_SEARCH_ENABLED = false`). Pomiar 1536×730: obszar roboczy kończył się na 666 px, lista na 634 px. Teraz `100dvh - 60px` (odstępy obszaru roboczego 28 + 32); przy włączonym pasku dawna wartość (`:has(> .adminDesktopTopbar)`).
+- Menu: 14.92 sprawdzało 1536×760, a okno przeglądarki właściciela ma ok. 710 px; treść menu 765 px. Blok logo miał 0 px (`min-height:0`), logo nachodziło na „Centrum 360”. Dla `max-height:860px`: odstępy, wiersze 36 px, pole ikony 30 px (ikona 28 px bez zmian), logo 40 px, awatar 40 px; litery 17 px bez zmian. Menu mieści się do ok. 650 px.
+- Strażnik: E2E `desktop-layout-laptop-v1530.spec.js` (RED: 3/3 padają bez poprawki) — dół listy i szczegółów, brak przewijania strony, ostatni wiersz po przewinięciu kółkiem, menu bez przewijania przy 710 i 680 px, logo nad menu, litery 17 px. Status: CLOSED po zielonym Closure Gate.
+
 ## 15.29 — kolejka zdjęć: przerwany przebieg zwalnia zdjęcie
 
 - Objaw: niestabilny `mobile-resilience` „serwerowa tabliczka…” (CI 15.26; lokalnie 2/10 bez zmian 15.28). Dowód z IndexedDB w nieudanym przebiegu: rekord `upload_status: uploading`, `lease_until` +3 min.

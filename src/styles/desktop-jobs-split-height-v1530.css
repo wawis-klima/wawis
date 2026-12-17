@@ -1,0 +1,16 @@
+/* WAWIS 15.30 — Montaże z otwartym montażem sięgają do dołu okna (zgłoszenie właściciela 17.12.2026).
+   Od 9.24 wysokość widoku lista + szczegóły to 100dvh - 124px: 124 px uwzględniało górny pasek wyszukiwania,
+   który jest wyłączony (DESKTOP_GLOBAL_SEARCH_ENABLED = false). Bez paska nad stroną jest tylko odstęp obszaru
+   roboczego: 28 px u góry i 32 px u dołu (.adminDesktopWorkspace), więc pod listą zostawało 64 px pustego miejsca,
+   a dół listy był ucięty. Gdy pasek wróci, obowiązuje dawna wysokość. */
+@media (min-width: 701px) {
+  #root .adminDesktopPage .twoColDesktopStatusLeft.desktopJobsSplitScroll {
+    height: calc(100dvh - 60px) !important;
+    max-height: calc(100dvh - 60px) !important;
+  }
+
+  #root .adminDesktopMain:has(> .adminDesktopTopbar) .adminDesktopPage .twoColDesktopStatusLeft.desktopJobsSplitScroll {
+    height: calc(100dvh - 124px) !important;
+    max-height: calc(100dvh - 124px) !important;
+  }
+}
