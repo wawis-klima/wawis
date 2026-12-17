@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.31 — poprawki z audytu 17.12.2026 (komputer, testy)
+
+- Szczegóły montażu: `.desktopJobDevicesHeadingRow` (flex bez zawijania) — przycisk „Dodaj / edytuj urządzenia i tabliczki” (`nowrap`, `flex:0 0 auto`, `justify-content:flex-end`) wychodził w lewo na tytuł; pomiar 1536×715: tytuł 998–1120 px, przycisk od 1095 px. Teraz wiersz się zawija, tytuł `nowrap`.
+- Lista obok otwartego montażu: tabela `min-width:720px`, suma kolumn 770 px, lista 579 px (1536×715) — Tabliczki/FV/Data ucięte, filtr 131 px. Teraz w widoku podzielonym: klient `auto`, Monter 72 px, Tabliczki 84 px (kropka + licznik), Data 84 px, filtr w osobnym wierszu; zapytanie kontenera na `.tableWrap` chowa FV i Datę poniżej 560 px oraz Montera w widoku faktur poniżej 700 px.
+- Centrum 360: `index === 0 ? 'active'` — podświetlenie za pozycją słupka, nie datą. Teraz `isToday` z porównania z dzisiejszą datą (+ `aria-current="date"`).
+- Strażnik: E2E `desktop-audit-fixes-v1531.spec.js` — geometria i `elementFromPoint` tytułu i przycisku (1536 jasny/ciemny, 1440), kolumny w liście (1536, 1440, Zakończone), lista bez montażu bez zmian, Centrum 360 z zegarem ustawionym na czwartek, poniedziałek i niedzielę. RED bez poprawki: 8/9 padają. Status: CLOSED po zielonym Closure Gate.
+- Testy `ui-fast-mobile`: `smoke-leak-tests-v1428.mjs` oczekiwał końca listy modułów na „quotes” (od 15.17 jest „verification”); `smoke-admin-mobile-edit-compact-v1298.cjs` dzielił CSS po „WAWIS 13.01”, który występuje dwa razy. RED na 15.30: oba padają (uruchomienie wszystkich 314 testów kontrolnych w audycie); GREEN po poprawce. Status: CLOSED po zielonym Closure Gate.
+
 ## 15.30 — Montaże z otwartym montażem do dołu okna; menu boczne bez przewijania
 
 - Zgłoszenie (zdjęcia z laptopa, 17.12.2026): po otwarciu montażu dół listy ucięty; menu boczne się przewija.

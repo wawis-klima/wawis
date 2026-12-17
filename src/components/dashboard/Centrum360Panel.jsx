@@ -210,6 +210,8 @@ export default function Centrum360Panel({ jobs = [], contractors = [], profiles 
         label: day.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', ''),
         dateLabel: day.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' }),
         count,
+        // 15.31 (audyt 17.12.2026): podświetlamy dzisiejszy dzień. Wcześniej `index === 0` — zawsze poniedziałek.
+        isToday: day.getTime() === today.getTime(),
       };
     });
 
@@ -291,10 +293,10 @@ export default function Centrum360Panel({ jobs = [], contractors = [], profiles 
             <button type="button" className="centrum360TinyButton" onClick={() => onNavigate('calendar', 'calendar')}>Bieżący tydzień</button>
           </div>
           <div className="centrum360Bars" aria-label="Wykres montaży w tygodniu">
-            {stats.weekBars.map((bar, index) => (
-              <div className="centrum360BarItem" key={bar.key}>
+            {stats.weekBars.map((bar) => (
+              <div className="centrum360BarItem" key={bar.key} aria-current={bar.isToday ? 'date' : undefined}>
                 <span className="centrum360BarValue">{bar.count}</span>
-                <span className={`centrum360Bar ${index === 0 ? 'active' : ''}`} style={{ height: `${Math.max(10, (bar.count / maxBar) * 118)}px` }} />
+                <span className={`centrum360Bar ${bar.isToday ? 'active' : ''}`} style={{ height: `${Math.max(10, (bar.count / maxBar) * 118)}px` }} />
                 <span className="centrum360BarDay">{bar.label}</span>
                 <small>{bar.dateLabel}</small>
               </div>
