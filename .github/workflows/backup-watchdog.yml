@@ -1,0 +1,37 @@
+name: WAWIS backup watchdog
+
+# WAWIS 15.32 (zgoda właściciela 17.12.2026): strażnik kopii zapasowej. Co godzinę sprawdza wiek ostatniej UDANEJ
+# kopii (backup-r2.yml). Od 26 h: uruchamia kopię od razu i otwiera jedno zgłoszenie „backup-failure”
+# (GitHub powiadamia właściciela); zgłoszenie zamyka najbliższa udana kopia. Logika i test:
+# scripts/backup/backup-watchdog.mjs, scripts/smoke-backup-watchdog-v1532.mjs.
+# Bez sekretów kopii i bez połączenia z produkcją — wyłącznie API GitHuba tokenem przebiegu.
+on:
+  schedule:
+    - cron: '47 * * * *'   # co godzinę (GitHub bywa spóźniony — dlatego często, a nie raz dziennie)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # uruchomienie kopii (workflow_dispatch backup-r2.yml)
+  issues: write    # zgłoszenie alarmowe z etykietą backup-failure
+
+concurrency:
+  group: wawis-backup-watchdog
+  cancel-in-progress: true
+
+jobs:
+  watchdog:
+    name: backup-watchdog
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts/backup
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check age of the last successful backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/backup/backup-watchdog.mjs

@@ -26,6 +26,7 @@ import { createNotification } from "./modules/notifications.js";
 import { getPhotoStoragePath, getSignedPhotoUrl, hasDisplayablePhotoUrl, hasRemotePhotoUrl, isLocalQueuedPhoto, releaseIdlePhotoUploadLeases, restorePersistedJobPhotos, resumePersistedPhotoUploads, retryAllPersistedPhotoUploads } from "./modules/photos.js";
 import { sendAssignmentPush, sendJobCompletionPush } from "./modules/jobs-assignment.js";
 import PushNotificationsControl from "./components/PushNotificationsControl.jsx";
+import PushOffBanner from "./components/PushOffBanner.jsx";
 import { usePhotoPreview } from "./hooks/usePhotoPreview.js";
 import { useJobFormModal } from "./hooks/useJobFormModal.js";
 import { useConfirmDialog } from "./hooks/useConfirmDialog.js";
@@ -1559,6 +1560,9 @@ export default function App() {
                 onToggle={togglePush}
               />
             )}
+            pushBanner={isMobile ? (
+              <PushOffBanner pushState={pushState} busy={pushBusy} onEnable={togglePush} />
+            ) : null}
             photoSyncStatus={photoSyncStatus}
             retryPhotoUpload={retryPhotoUpload}
             retryAllPhotoUploads={retryAllPhotoUploads}

@@ -6,7 +6,7 @@ importScripts("/push-context-guard.js");
 // był kasowany od razu po aktualizacji — bez zasięgu nowy ekran (np. „Tabliczki”) mógł się nie otworzyć.
 // Teraz instalacja pobiera wszystkie pliki z /precache-manifest.json; gdy brakuje któregoś pliku krytycznego,
 // instalacja się nie udaje i telefon zostaje przy poprzedniej, kompletnej wersji (spróbuje ponownie później).
-const APP_SHELL_CACHE = "wawis-app-shell-v15.31";
+const APP_SHELL_CACHE = "wawis-app-shell-v15.32";
 const APP_SHELL_PREFIX = "wawis-app-shell-";
 const PRECACHE_MANIFEST_URL = "/precache-manifest.json";
 const PRECACHE_CONCURRENCY = 4;
@@ -29,6 +29,30 @@ async function fetchForPrecache(url) {
   throw lastError || new Error(`Nie pobrano ${url}`);
 }
 
+// WAWIS 15.32 (audyt 17.12.2026): lżejsza aktualizacja. Dotąd każda wersja pobierała z serwera wszystkie ok. 145 plików
+// (ok. 3,3 MB przez sieć), także te, które się nie zmieniły — przy 8 wersjach dziennie i słabym LTE aktualizacja
+// potrafiła się nie udać i telefon zostawał na starej wersji. Pliki z /assets/ mają w nazwie skrót treści (Vite):
+// ta sama nazwa = ta sama treść. Taki plik kopiujemy z poprzedniej wersji zapisanej w telefonie (cache
+// wawis-app-shell-v…), a z serwera pobieramy tylko nowe. Strona startowa, ikony i pliki bez skrótu w nazwie —
+// zawsze z serwera, jak dotąd. Zasada „wszystkie pliki krytyczne albo stara wersja zostaje” bez zmian.
+const IMMUTABLE_ASSET_PATTERN = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/;
+
+async function reuseFromPreviousVersion(url) {
+  if (!IMMUTABLE_ASSET_PATTERN.test(url)) return null;
+  try {
+    const keys = await caches.keys();
+    for (const key of keys) {
+      if (!key.startsWith(APP_SHELL_PREFIX) || key === APP_SHELL_CACHE) continue;
+      const previous = await caches.open(key);
+      const hit = await previous.match(url, { ignoreVary: true });
+      if (hit && hit.ok && hit.status === 200) return hit;
+    }
+  } catch {
+    // Błąd odczytu starej wersji nie może zablokować aktualizacji — wtedy pobieramy z serwera.
+  }
+  return null;
+}
+
 async function precacheUrls(cache, urls, { critical }) {
   const queue = [...new Set(urls)];
   const failed = [];
@@ -36,7 +60,7 @@ async function precacheUrls(cache, urls, { critical }) {
     while (queue.length) {
       const url = queue.shift();
       try {
-        const response = await fetchForPrecache(url);
+        const response = (await reuseFromPreviousVersion(url)) || await fetchForPrecache(url);
         await cache.put(url, response);
       } catch (error) {
         failed.push(url);

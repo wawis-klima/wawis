@@ -13,6 +13,8 @@ export default defineConfig({
     'mobile-device-draft-persistence-v1371.spec.js',
     'mobile-device-draft-save-now-v1372.spec.js',
     'mobile-precache-offline-v1376.spec.js',
+    // 15.32: następna wersja kopiuje niezmienione pliki /assets/ z telefonu (lżejsza aktualizacja).
+    'mobile-precache-reuse-v1532.spec.js',
     'mobile-indexeddb-newer-version-v1376.spec.js',
     'mobile-lazy-screen-fallback-v1376.spec.js',
     'mobile-protocol-signature-offline-v1377.spec.js',

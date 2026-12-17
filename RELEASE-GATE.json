@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.31",
+  "version": "15.32",
   "scope": "full",
-  "release_branch": "release/v15.31",
+  "release_branch": "release/v15.32",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Audyt 17.12.2026 (tylko odczyt): produkcja 15.30 bez błędów serwera. Polecenie właściciela: najważniejsze poprawki w jednym wydaniu — układ komputera (Urządzenia w szczegółach montażu, lista obok montażu), Centrum 360 (dzisiejszy dzień), 2 nieaktualne testy telefonu. Bez zmian aplikacji na telefonie i bazy; rozmiary liter bez zmian."
+    "notes": "Audyt 17.12.2026: Krystian bez wyświetlonych powiadomień (stary Android), aktualizacja telefonu 3,3 MB na wersję, kopie 6–21 h po czasie. Decyzja właściciela 17.12.2026: pasek o powiadomieniach, lżejsza aktualizacja, drugie uruchomienie kopii i strażnik. Bez zmian bazy; rozmiary liter bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.31",
+    "source_branch": "release/v15.32",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.31; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.32; brak błędów runtime; pierwszy przebieg strażnika kopii.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.31: komputer — Urządzenia w szczegółach montażu, lista obok otwartego montażu, Centrum 360 dzisiejszy dzień; testy ui-fast-mobile",
-    "release_ci": "WAWIS PR checks + E2E desktop-audit-fixes-v1531 + desktop-layout-laptop-v1530 + desktop-lists-laptop-v1525",
-    "postdeploy": "Vercel READY/15.31; brak błędów runtime."
+    "code": "15.32: iPhone — pasek o wyłączonych powiadomieniach, lżejsza aktualizacja (service worker); kopie dwa razy dziennie + strażnik",
+    "release_ci": "WAWIS PR checks + E2E mobile-push-off-banner-v1532 + built/WebKit mobile-precache-reuse-v1532 + backup-selftest",
+    "postdeploy": "Vercel READY/15.32; strażnik kopii zielony; test na iPhonie: pasek i aktualizacja."
   }
 }

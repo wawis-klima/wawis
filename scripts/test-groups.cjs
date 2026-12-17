@@ -4,6 +4,7 @@ const GROUPS = {
     'npm run test:smoke:version',
   ],
   'ui-fast-mobile': [
+    'node scripts/smoke-push-off-banner-v1532.mjs',
     'npm run test:smoke:mobile-style-bootstrap',
     'npm run test:smoke:mobile-admin-header',
     'node scripts/smoke-service-admin-stage1.mjs',
@@ -195,6 +196,8 @@ const GROUPS = {
     'node scripts/smoke-admin-role-unify-v1449.mjs',
   ],
   push: [
+    'node scripts/smoke-sw-precache-reuse-v1532.cjs',
+    'node scripts/smoke-push-off-banner-v1532.mjs',
     'node scripts/codex-acceptance-push-v1269.mjs',
     'node scripts/smoke-push-recipient-dedupe-v1268.mjs',
     'node scripts/smoke-push-stale-cleanup-v1384.mjs',
@@ -349,6 +352,8 @@ const GROUPS = {
     'npm run test:smoke:calendar-width',
   ],
   mobile: [
+    'node scripts/smoke-sw-precache-reuse-v1532.cjs',
+    'node scripts/smoke-push-off-banner-v1532.mjs',
     // 13.98: testy modułu serwisowego wykonywane także w profilu TARGETED/CRITICAL,
     // nie tylko w FAST UI (wcześniej regresje Kosza/wykonania nie trafiały do pełnego CI).
     'node scripts/smoke-service-admin-stage1.mjs',
@@ -382,6 +387,7 @@ const GROUPS = {
     'node scripts/smoke-worker-same-name-client-v1414.mjs',
   ],
   infra: [
+    'node scripts/smoke-backup-watchdog-v1532.mjs',
     'node scripts/smoke-version-bump-readme-v1399.cjs',
     'node scripts/smoke-postgres-readiness-v1276.mjs',
     'node scripts/smoke-fuel-tank-stock-v1263.mjs',
