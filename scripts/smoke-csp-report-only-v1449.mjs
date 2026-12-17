@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import {
   CSP_SUPABASE_HOST,
+  isBrowserExtensionSource,
   buildCspViolationEventType,
   classifyCspBlockedSource,
   installCspViolationDiagnostics,
@@ -58,14 +59,20 @@ const weather = fs.readFileSync('src/modules/weather-daily-mean.js', 'utf8');
 const weatherOrigins = [...weather.matchAll(/https:\/\/[a-z0-9.-]+/g)].map((match) => match[0]);
 assert.ok(weatherOrigins.length >= 3, 'adresy Open-Meteo w kodzie');
 for (const origin of weatherOrigins) assert.ok(has('connect-src', origin), `connect-src: ${origin}`);
+// 15.33: czytnik kodów (skrypt i plik .wasm) z własnego serwera /ocr/ — bez zewnętrznego CDN w kodzie,
+// w service workerze i w polityce (wcześniej jsDelivr bez kontroli integralności pliku).
 const barcode = fs.readFileSync('src/modules/desktop-nameplate-barcode.js', 'utf8');
-const barcodeOrigin = barcode.match(/https:\/\/[a-z0-9.-]+/)[0];
-assert.ok(has('script-src', barcodeOrigin), `script-src: czytnik kodów ${barcodeOrigin}`);
-const pushSw = fs.readFileSync('public/push-sw.js', 'utf8');
-const cdnHosts = JSON.parse(pushSw.match(/NAMEPLATE_READER_CDN_HOSTS = (\[[^\]]+\])/)[1]);
-for (const host of cdnHosts) {
-  assert.ok(has('script-src', `https://${host}`) && has('connect-src', `https://${host}`), `CDN czytnika: ${host}`);
+assert.doesNotMatch(barcode, /https?:\/\//, 'czytnik kodów bez adresów zewnętrznych');
+const barcodeAssets = fs.readFileSync('src/modules/barcode-reader-assets.js', 'utf8');
+for (const assetPath of [...barcodeAssets.matchAll(/'(\/ocr\/[^']+)'/g)].map((match) => match[1])) {
+  assert.ok(fs.existsSync(`public${assetPath}`), `plik czytnika na własnym serwerze: ${assetPath}`);
 }
+const pushSw = fs.readFileSync('public/push-sw.js', 'utf8');
+assert.doesNotMatch(pushSw, /jsdelivr|NAMEPLATE_READER_CDN_HOSTS/, 'service worker bez CDN czytnika');
+for (const directive of ['script-src', 'connect-src']) {
+  assert.ok(!(policy.get(directive) || []).some((value) => /jsdelivr/i.test(value)), `${directive} bez jsDelivr`);
+}
+assert.ok(has('script-src', "'wasm-unsafe-eval'"), 'czytnik kodów kompiluje WebAssembly (wasm-unsafe-eval)');
 // Podgląd PDF (blob:), zdjęcia i miniatury (blob:/data:), workery pdf.js i Tesseract z /ocr/.
 assert.ok(has('frame-src', 'blob:') && has('img-src', 'blob:') && has('img-src', 'data:'), 'blob:/data: dla PDF i zdjęć');
 assert.ok(has('worker-src', "'self'") && has('worker-src', 'blob:'), 'workery OCR i pdf.js');
@@ -99,6 +106,16 @@ assert.equal(classifyCspBlockedSource('https://api.open-meteo.com/v1/forecast?la
 assert.equal(classifyCspBlockedSource('https://evil.example/steal?phone=48600111222', origin), 'external');
 assert.equal(classifyCspBlockedSource('', origin), 'unknown');
 assert.equal(classifyCspBlockedSource('chrome-extension://abc/x.js', origin), 'other');
+// 15.33: skrypt wstrzyknięty przez rozszerzenie przeglądarki — rodzaj „extension”, bez adresu rozszerzenia.
+assert.equal(isBrowserExtensionSource('chrome-extension://abcdef/content.js'), true);
+assert.equal(isBrowserExtensionSource('moz-extension://1234/inject.js'), true);
+assert.equal(isBrowserExtensionSource('safari-web-extension://x/y.js'), true);
+assert.equal(isBrowserExtensionSource(`${origin}/assets/index.js`), false);
+assert.equal(isBrowserExtensionSource(''), false);
+const extensionType = buildCspViolationEventType({ effectiveDirective: 'script-src-elem', blockedURI: 'inline', sourceFile: 'chrome-extension://abcdefghijklmnop/content.js' }, origin);
+assert.equal(extensionType, 'app.csp.script-src-elem.extension.warning');
+assert.doesNotMatch(extensionType, /abcdef|content|\/|:/i, 'typ zdarzenia bez adresu rozszerzenia');
+assert.equal(buildCspViolationEventType({ effectiveDirective: 'script-src-elem', blockedURI: 'inline', sourceFile: `${origin}/` }, origin), 'app.csp.script-src-elem.inline.warning');
 assert.equal(normalizeCspDirective('script-src-elem'), 'script-src-elem');
 assert.equal(normalizeCspDirective("script-src 'self'"), 'script-src');
 assert.equal(normalizeCspDirective('made-up-directive'), 'other');
@@ -153,4 +170,4 @@ for (const file of ['src/modules/diagnostics.js', 'src/mobile791/modules/diagnos
   assert.ok(source.indexOf('installCspViolationDiagnostics(logDiagnostic)', install) > install, `${file}: nasłuch CSP`);
 }
 
-console.log('PASS WAWIS 14.49 — CSP Report-Only (Supabase, Open-Meteo, jsDelivr, OCR/WASM, blob:, hash skryptu startowego), Permissions-Policy (aparat i mikrofon dla aplikacji), zgłoszenia CSP w diagnostyce bez adresów.');
+console.log('PASS WAWIS 14.49 — CSP Report-Only (Supabase, Open-Meteo, czytnik kodów z /ocr/ bez CDN, OCR/WASM, blob:, hash skryptu startowego, rozszerzenia przeglądarki), Permissions-Policy (aparat i mikrofon dla aplikacji), zgłoszenia CSP w diagnostyce bez adresów.');

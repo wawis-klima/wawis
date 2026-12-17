@@ -6,7 +6,7 @@ importScripts("/push-context-guard.js");
 // był kasowany od razu po aktualizacji — bez zasięgu nowy ekran (np. „Tabliczki”) mógł się nie otworzyć.
 // Teraz instalacja pobiera wszystkie pliki z /precache-manifest.json; gdy brakuje któregoś pliku krytycznego,
 // instalacja się nie udaje i telefon zostaje przy poprzedniej, kompletnej wersji (spróbuje ponownie później).
-const APP_SHELL_CACHE = "wawis-app-shell-v15.32";
+const APP_SHELL_CACHE = "wawis-app-shell-v15.33";
 const APP_SHELL_PREFIX = "wawis-app-shell-";
 const PRECACHE_MANIFEST_URL = "/precache-manifest.json";
 const PRECACHE_CONCURRENCY = 4;
@@ -124,16 +124,13 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
-// WAWIS 13.70: czytniki tabliczek (OCR /ocr/* i czytnik kodów Code 128 z jsDelivr) zapisywane
-// w osobnym, trwałym cache — nie jest czyszczony przy aktualizacji wersji aplikacji, dzięki czemu
-// odczyt numeru SN działa także bez internetu (po pierwszym uruchomieniu z internetem).
+// WAWIS 13.70: czytniki tabliczek (OCR i czytnik kodów, od 15.33 oba z /ocr/* na własnym serwerze — wcześniej
+// czytnik kodów z jsDelivr) zapisywane w osobnym, trwałym cache — nie jest czyszczony przy aktualizacji wersji
+// aplikacji, dzięki czemu odczyt numeru SN i naklejek QR działa także bez internetu (po pierwszym pobraniu).
 const NAMEPLATE_READER_CACHE = "wawis-nameplate-readers-v1";
-const NAMEPLATE_READER_CDN_HOSTS = ["fastly.jsdelivr.net", "cdn.jsdelivr.net"];
 
 function isNameplateReaderAsset(url) {
-  if (url.origin === self.location.origin) return url.pathname.startsWith("/ocr/");
-  return NAMEPLATE_READER_CDN_HOSTS.includes(url.hostname)
-    && (url.pathname.startsWith("/npm/barcode-detector@") || url.pathname.startsWith("/npm/zxing-wasm@"));
+  return url.origin === self.location.origin && url.pathname.startsWith("/ocr/");
 }
 
 async function respondWithNameplateReaderAsset(request) {

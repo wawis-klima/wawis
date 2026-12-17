@@ -1,0 +1,97 @@
+/* WAWIS 15.33 (audyt 17.12.2026) — szczegóły montażu w widoku obok listy (panel do ok. 540 px).
+   Siatka z tytułem brała szerokość od rzędu „Faktura VAT · Płatność · Wystaw fakturę” (ok. 580 px w jednej linii),
+   a nie od panelu: tytuł wchodził pod „Edytuj / Zamknij”, a „Wystaw fakturę” wypadał poza panel (ucięty).
+   W protokole „Wyślij klientowi” nie mieścił się w jednej z trzech równych kolumn.
+   Tylko układ — rozmiary liter bez zmian (decyzja właściciela 20.11.2026).
+   Reguły zawężone do .jobDetailsPanelCard: job-details-invoice-v1210.css ładuje się później (ta sama waga selektora). */
+
+.jobDetailsPanelCard .jobDetailsStickyBar{
+  container:wawisJobDetailsBar / inline-size;
+  flex-wrap:wrap;
+}
+
+/* Podstawa 0: pasek nigdy się nie zawija w szerokim układzie (tytuł + przyciski w jednym rzędzie jak dotąd). */
+.jobDetailsPanelCard .jobDetailsStickyIdentity{
+  flex:1 1 0%;
+  grid-template-columns:minmax(0,1fr);
+}
+
+.jobDetailsPanelCard .jobDetailsStickyTitle{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+
+/* Rząd faktury i płatności zawija się, gdy brakuje miejsca (każdy element w całości). */
+.jobDetailsPanelCard .jobDetailsStickyMeta .desktopInvoiceActionsRowV1210{
+  flex-wrap:wrap;
+  row-gap:6px;
+}
+
+/* Wąski panel: tytuł obok „Edytuj / Zamknij”, statusy i faktura pod spodem na całej szerokości. */
+@container wawisJobDetailsBar (max-width: 819px){
+  .jobDetailsPanelCard .jobDetailsStickyIdentity{
+    display:contents;
+  }
+  .jobDetailsPanelCard .jobDetailsStickyTitle{
+    order:1;
+    flex:1 1 0%;
+  }
+  .jobDetailsPanelCard .jobDetailsQuickActions{
+    order:2;
+  }
+  .jobDetailsPanelCard .jobDetailsStickyMeta{
+    order:3;
+    flex:1 1 100%;
+    min-width:0;
+  }
+}
+
+/* Protokół: trzy przyciski w rzędzie tylko, gdy mieszczą się w całości; inaczej zawijają się w kolejną linię. */
+.jobDetailsPanelCard .desktopJobProtocolCard{
+  container:wawisJobProtocol / inline-size;
+}
+
+@container wawisJobProtocol (max-width: 520px){
+  .jobDetailsPanelCard .desktopJobProtocolActions{
+    display:flex;
+    flex-wrap:wrap;
+  }
+  .jobDetailsPanelCard .desktopJobProtocolActions .btn{
+    flex:1 0 auto;
+  }
+}
+
+/* Karta urządzenia w wąskim panelu (audyt: 1366 px). Układ „tabliczka | status | przyciski” w jednym rzędzie
+   włączał się według szerokości okna (powyżej 1250 px), a w panelu obok listy na kolumnę „Tabliczka” zostawało
+   ok. 50 px — etykieta „TABLICZKA” wchodziła na „STATUS”, a „URZĄDZENIE 1 / SINGLE-SPLIT” łamały się w pół.
+   Teraz decyduje szerokość karty: ten sam układ co na węższych ekranach (tabliczka | status, przyciski pod spodem).
+   Okno OCR z karty otwiera się przez portal do <body>, więc kontener go nie dotyczy. */
+.jobDetailsPanelCard .desktopJobDeviceCard{
+  container:wawisDeviceCard / inline-size;
+}
+
+@container wawisDeviceCard (max-width: 639px){
+  .jobDetailsPanelCard .desktopJobDeviceCardHeader{
+    flex-wrap:wrap;
+    row-gap:8px;
+  }
+  .jobDetailsPanelCard .desktopJobDeviceCardHeader > div:first-child{
+    flex:1 1 auto;
+    white-space:nowrap;
+  }
+  .jobDetailsPanelCard .desktopJobDeviceCardHeader .desktopJobDeviceHeaderActions{
+    margin-left:auto;
+    flex-wrap:nowrap;
+  }
+  .jobDetailsPanelCard .desktopDeviceUnitRow{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    align-items:start;
+  }
+  .jobDetailsPanelCard .desktopDeviceUnitIdentity{grid-column:1 / -1;}
+  .jobDetailsPanelCard .desktopDeviceNameplateMeta{grid-column:1;}
+  .jobDetailsPanelCard .desktopDeviceOcrMeta{grid-column:2;}
+  .jobDetailsPanelCard .desktopDeviceUnitAction{
+    grid-column:1 / -1;
+    justify-self:stretch;
+  }
+}

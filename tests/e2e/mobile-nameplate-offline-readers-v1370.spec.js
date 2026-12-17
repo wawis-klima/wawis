@@ -103,8 +103,10 @@ test('@mobile bez internetu (prawdziwy offline) czytniki są w telefonie i numer
     const cache = await caches.open('wawis-nameplate-readers-v1');
     return (await cache.keys()).map((request) => request.url);
   });
-  expect(readerUrls.some((url) => url.includes('/npm/barcode-detector@'))).toBe(true);
-  expect(readerUrls.some((url) => /\/npm\/zxing-wasm@.*\.wasm/.test(url))).toBe(true);
+  // 15.33: czytnik kodów z własnego serwera (/ocr/), nie z jsDelivr.
+  expect(readerUrls.some((url) => url.endsWith('/ocr/barcode-detector-3.2.1/ponyfill.js'))).toBe(true);
+  expect(readerUrls.some((url) => url.endsWith('/ocr/zxing-wasm-3.1.1/zxing_reader.wasm'))).toBe(true);
+  expect(readerUrls.some((url) => /jsdelivr/i.test(url))).toBe(false);
   expect(readerUrls.some((url) => url.includes('/ocr/core/tesseract-core'))).toBe(true);
 
   // Formularz otwieramy z internetem (ekrany aplikacji są już w telefonie), odczyt robimy bez sieci.

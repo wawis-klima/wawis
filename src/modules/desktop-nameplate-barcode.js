@@ -2,9 +2,16 @@ import {
   resolveRotensoModelFromEan,
   resolveRotensoNameplateModelExact,
 } from './desktop-nameplate-model-dictionary.js';
+import { BARCODE_READER_SCRIPT_PATH, BARCODE_READER_WASM_PATH } from './barcode-reader-assets.js';
 const UNIVERSAL_BARCODE_LOAD_TIMEOUT_MS = 12000;
-const UNIVERSAL_BARCODE_READER_URL = 'https://fastly.jsdelivr.net/npm/barcode-detector@3.2.1/dist/iife/ponyfill.min.js';
+// 15.33: czytnik i jego plik .wasm z własnego serwera (/ocr/), nie z jsDelivr — patrz barcode-reader-assets.js.
+const UNIVERSAL_BARCODE_READER_URL = BARCODE_READER_SCRIPT_PATH;
 const UNIVERSAL_BARCODE_SCRIPT_ID = 'wawis-universal-barcode-reader';
+// Bez tego biblioteka pobiera zxing_reader.wasm z fastly.jsdelivr.net. Jeden stały obiekt: ponowne ustawienie
+// tych samych opcji nie przeładowuje już uruchomionego modułu (biblioteka porównuje opcje po referencjach).
+const LOCAL_ZXING_MODULE_OVERRIDES = Object.freeze({
+  locateFile: (path, prefix) => (String(path).endsWith('.wasm') ? BARCODE_READER_WASM_PATH : `${prefix || ''}${path}`),
+});
 const BARCODE_DESKEW_ANGLES = Object.freeze([-18, -15, -12, -9, -6, -3, 3, 6, 9, 12, 15, 18]);
 let universalBarcodeReaderPromise = null;
 
@@ -184,9 +191,22 @@ function buildVariants(image, { maxDimension = 0 } = {}) {
   return variants;
 }
 
+// Wskazuje bibliotece plik .wasm z /ocr/. Fail-closed: bez tej opcji czytnik nie startuje (nie wraca do CDN).
+export function configureLocalBarcodeReaderWasm(api = globalThis.BarcodeDetectionAPI) {
+  if (typeof api?.prepareZXingModule === 'function') {
+    api.prepareZXingModule({ overrides: LOCAL_ZXING_MODULE_OVERRIDES });
+    return true;
+  }
+  if (typeof api?.setZXingModuleOverrides === 'function') {
+    api.setZXingModuleOverrides(LOCAL_ZXING_MODULE_OVERRIDES);
+    return true;
+  }
+  return false;
+}
+
 function loadUniversalBarcodeDetector() {
   const ready = globalThis.BarcodeDetectionAPI?.BarcodeDetector;
-  if (ready) return Promise.resolve(ready);
+  if (ready && configureLocalBarcodeReaderWasm()) return Promise.resolve(ready);
   if (typeof document === 'undefined') return Promise.resolve(null);
   if (universalBarcodeReaderPromise) return universalBarcodeReaderPromise;
 
@@ -194,7 +214,7 @@ function loadUniversalBarcodeDetector() {
     const existing = document.getElementById(UNIVERSAL_BARCODE_SCRIPT_ID);
     const finish = () => {
       const Detector = globalThis.BarcodeDetectionAPI?.BarcodeDetector;
-      if (Detector) resolve(Detector);
+      if (Detector && configureLocalBarcodeReaderWasm()) resolve(Detector);
       else reject(new Error('Uniwersalny lokalny czytnik kodów nie uruchomił się.'));
     };
     if (existing) {
@@ -210,7 +230,6 @@ function loadUniversalBarcodeDetector() {
     script.id = UNIVERSAL_BARCODE_SCRIPT_ID;
     script.src = UNIVERSAL_BARCODE_READER_URL;
     script.async = true;
-    script.crossOrigin = 'anonymous';
     script.addEventListener('load', finish, { once: true });
     script.addEventListener('error', () => reject(new Error('Nie udało się załadować uniwersalnego czytnika kodów.')), { once: true });
     document.head.appendChild(script);
