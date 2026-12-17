@@ -45,6 +45,10 @@ const install = getPushOffBanner(state({ supported: false, permission: 'default'
 assert.equal(install?.kind, 'install');
 assert.equal(install.canEnable, false);
 assert.match(install.text, /ekranie początkowym/);
+// W przeglądarce instrukcja instalacji ma pierwszeństwo także przy zgodzie „zablokowana” (zgoda karty przeglądarki
+// nie dotyczy zainstalowanej aplikacji; Chromium bez okna zawsze zgłasza „denied” — CI 15.32).
+const installDenied = getPushOffBanner(state({ supported: false, permission: 'denied', diagnostics: { standalone: false } }));
+assert.equal(installDenied?.kind, 'install');
 
 // Inny brak obsługi → komunikat diagnostyki, bez przycisku.
 const unsupported = getPushOffBanner(state({ supported: false, diagnostics: { standalone: true, reason: 'Brak wsparcia Push API w tej przeglądarce.' } }));

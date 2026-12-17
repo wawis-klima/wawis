@@ -4,6 +4,8 @@
 // Środowisko testowe nie ma klucza PUSH (VITE_WEB_PUSH_PUBLIC_KEY), więc tylko ten test podstawia klucz testowy
 // w module push-subscriptions.js serwowanym przez serwer deweloperski i udaje aplikację z ekranu początkowego.
 // Bez tego (jak we wszystkich pozostałych testach) pasek się nie pokazuje — sprawdza to ostatni test.
+// Stan zgody na powiadomienia ustawia każdy test sam: Chromium bez okna (CI, headless shell) zawsze zgłasza „denied”,
+// także po context.grantPermissions — wynik nie może zależeć od przeglądarki testowej.
 import { devices, expect, test } from '@playwright/test';
 import { WORKER, login } from './mock-helpers.js';
 
@@ -12,7 +14,7 @@ test.use(iphone14);
 
 const TEST_VAPID_KEY = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
 
-async function preparePush(page, { vapid = true, standalone = true, permission = null } = {}) {
+async function preparePush(page, { vapid = true, standalone = true, permission = 'default' } = {}) {
   if (vapid) {
     await page.route('**/src/mobile791/modules/push-subscriptions.js*', async (route) => {
       const response = await route.fetch();
@@ -111,19 +113,20 @@ test('@mobile 15.32 PUSH zablokowany w ustawieniach: pasek z instrukcją, bez pr
   await expect(page.getByTestId('push-off-banner-enable')).toHaveCount(0);
 });
 
-test('@mobile 15.32 aplikacja otwarta w przeglądarce, nie z ekranu początkowego: pasek z instrukcją', async ({ page }) => {
-  await preparePush(page, { standalone: false });
-  await login(page, WORKER);
-  const banner = page.getByTestId('push-off-banner');
-  await expect(banner).toBeVisible();
-  await expect(banner).toHaveAttribute('data-kind', 'install');
-  await expect(banner).toContainText('ekranie początkowym');
-  await expect(page.getByTestId('push-off-banner-enable')).toHaveCount(0);
-});
+for (const permission of ['default', 'denied']) {
+  test(`@mobile 15.32 aplikacja otwarta w przeglądarce, nie z ekranu początkowego: pasek z instrukcją (zgoda ${permission})`, async ({ page }) => {
+    await preparePush(page, { standalone: false, permission });
+    await login(page, WORKER);
+    const banner = page.getByTestId('push-off-banner');
+    await expect(banner).toBeVisible();
+    await expect(banner).toHaveAttribute('data-kind', 'install');
+    await expect(banner).toContainText('ekranie początkowym');
+    await expect(page.getByTestId('push-off-banner-enable')).toHaveCount(0);
+  });
+}
 
-test('@mobile 15.32 PUSH włączony (zgoda systemowa): bez paska', async ({ page, context }) => {
-  await context.grantPermissions(['notifications']);
-  await preparePush(page);
+test('@mobile 15.32 PUSH włączony (zgoda systemowa): bez paska', async ({ page }) => {
+  await preparePush(page, { permission: 'granted' });
   await login(page, WORKER);
   await expect(page.locator('.wawisPushMini')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('push-off-banner')).toHaveCount(0);

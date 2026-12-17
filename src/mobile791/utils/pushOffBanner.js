@@ -11,6 +11,18 @@ export function getPushOffBanner(pushState) {
   if (isPushDisplayOn(pushState)) return null;
   if (!pushState.vapidConfigured) return null;
 
+  // Otwarte w przeglądarce, nie z ikony na ekranie początkowym: PUSH i tak nie zadziała (wymagana zainstalowana
+  // aplikacja), a zainstalowana aplikacja na iPhonie ma własną zgodę — dlatego najpierw instrukcja instalacji,
+  // nawet gdy przeglądarka zgłasza zgodę „zablokowana”.
+  if (!pushState.supported && pushState.diagnostics?.standalone === false) {
+    return {
+      kind: "install",
+      canEnable: false,
+      title: "Nie dostajesz powiadomień o nowych montażach",
+      text: "Powiadomienia działają tylko w aplikacji otwartej z ikony na ekranie początkowym (Udostępnij → Do ekranu początkowego).",
+    };
+  }
+
   if (pushState.permission === "denied") {
     return {
       kind: "denied",
@@ -21,14 +33,6 @@ export function getPushOffBanner(pushState) {
   }
 
   if (!pushState.supported) {
-    if (pushState.diagnostics?.standalone === false) {
-      return {
-        kind: "install",
-        canEnable: false,
-        title: "Nie dostajesz powiadomień o nowych montażach",
-        text: "Powiadomienia działają tylko w aplikacji otwartej z ikony na ekranie początkowym (Udostępnij → Do ekranu początkowego).",
-      };
-    }
     return {
       kind: "unsupported",
       canEnable: false,
