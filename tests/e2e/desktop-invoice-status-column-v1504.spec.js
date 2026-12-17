@@ -26,6 +26,9 @@ test('15.04 komputer: Zakończone — kolumna FV: FV, Ręcznie, Brak; tabela tej
   await expect(table.locator('th[data-column="status"]')).toHaveText(/^Status$/i);
   await expect(table.locator('[data-invoice-status]')).toHaveCount(0);
   const widthBefore = await table.evaluate((el) => el.scrollWidth);
+  // 15.26: lista Montaży bez wybranego montażu ma całą szerokość (wariant A), więc szerokość kolumny zależy od ekranu —
+  // porównujemy z szerokością przed przełączeniem na „Zakończone” zamiast stałych 128 px z wąskiego układu.
+  const statusWidthBefore = await table.locator('th[data-column="status"]').evaluate((el) => Math.round(el.getBoundingClientRect().width));
 
   await page.getByRole('button', { name: /^Zakończone:/ }).click();
   // Kolumna Status zostaje (z „Zakończone”), stan faktury jest w kolumnie FV.
@@ -39,7 +42,7 @@ test('15.04 komputer: Zakończone — kolumna FV: FV, Ręcznie, Brak; tabela tej
   await expect(statusOf('Klient FV Fakturownia')).toHaveAttribute('title', /7\/12\/2026/);
   await expect(table.locator('tr', { hasText: 'Klient FV Fakturownia' }).locator('td[data-column="status"]')).toContainText('Zakończone');
   // Status bez zmian szerokości.
-  expect(await table.locator('th[data-column="status"]').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(128);
+  expect(await table.locator('th[data-column="status"]').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(statusWidthBefore);
 
   // Mieści się: tabela nie szersza niż w innych statusach, litery 12 px, napisy nieucięte i w jednej linii.
   expect(await table.evaluate((el) => el.scrollWidth), 'tabela się nie poszerza').toBeLessThanOrEqual(widthBefore);
