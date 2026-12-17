@@ -70,3 +70,22 @@
     min-width:0;
   }
 }
+
+/* 15.26 (wariant A, decyzja właściciela 17.12.2026): bez wybranego urządzenia lista na całą szerokość. */
+@media (min-width:701px){
+  .devicesSplitWorkspace.isListOnly{
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+}
+@media (min-width:701px){
+  /* Pełna szerokość: klient i model zawijają się do kolejnej linii zamiast kończyć wielokropkiem. */
+  .devicesSplitWorkspace.isListOnly .devicesClientButton,
+  .devicesSplitWorkspace.isListOnly .devicesRowDetailsButton,
+  .devicesSplitWorkspace.isListOnly .devicesClientButton > *,
+  .devicesSplitWorkspace.isListOnly .devicesRowDetailsButton > *{
+    white-space:normal !important;
+    overflow:visible !important;
+    text-overflow:clip !important;
+    overflow-wrap:anywhere;
+  }
+}

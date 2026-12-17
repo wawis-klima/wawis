@@ -64,17 +64,11 @@ async function loginAs(page, theme) {
 // knownProblems — problemy znalezione przy pierwszym uruchomieniu (17.12.2026), czekające na decyzję właściciela
 // o układzie ekranu. Tylko te dokładnie opisane są przepuszczane; każdy inny problem = NO-GO. Gdy problem zniknie,
 // test każe usunąć wpis (żeby wyjątek nie został na zawsze).
-const LAYOUT_DECISION = 'na laptopie lista ma ok. 590 px obok panelu szczegółów (także pustego) — kolumny się nie mieszczą; zgłoszone właścicielowi 17.12.2026';
+// 15.26 (wariant A): Montaże i Urządzenia bez wybranej pozycji mają listę na całą szerokość — bez znanych problemów.
 const LISTS = [
-  {
-    name: 'Montaże', nav: 'Montaże', row: '.desktopJobsTable tbody tr',
-    knownProblems: [{ pattern: /^komórka .* wychodzi poza widoczny obszar/, reason: `kolumny Tabliczki, FV i Data montażu poza widokiem — ${LAYOUT_DECISION}` }],
-  },
+  { name: 'Montaże', nav: 'Montaże', row: '.desktopJobsTable tbody tr', details: '.desktopJobsDetailsPane' },
   { name: 'Kontrahenci', nav: 'Kontrahenci', open: (page) => page.getByRole('button', { name: /Wszyscy kontrahenci/i }).click(), row: '.contractorsTable tbody tr' },
-  {
-    name: 'Urządzenia', nav: 'Urządzenia', row: '.devicesTable tbody tr',
-    knownProblems: [{ pattern: /^„.*”: tekst ucięty/, reason: `klient i model ucięte w wąskich kolumnach — ${LAYOUT_DECISION}` }],
-  },
+  { name: 'Urządzenia', nav: 'Urządzenia', row: '.devicesTable tbody tr', details: '.devicesSidePanel', clickInRow: '.devicesRowDetailsButton', close: 'Zamknij' },
   { name: 'Tankowania', nav: 'Tankowania', open: (page) => page.getByText('Wszystkie samochody', { exact: true }).first().click(), row: '.fuelHistoryList .fuelHistoryRow' },
   { name: 'Zgłoszenia', nav: 'Zgłoszenia', row: '[data-testid="service-request-row"]' },
 ];
@@ -168,6 +162,18 @@ for (const theme of ['light', 'dark']) {
       expect(reached, `${list.name}: kółkiem myszy nie da się dojść do ostatniego wiersza`).toBe(true);
       const lastProblems = splitKnown(list, await rows.last().evaluate(rowProblems), seen);
       expect(lastProblems, `${list.name}: ostatni wiersz`).toEqual([]);
+      if (list.details) {
+        // Wariant A: lista bez wybranej pozycji na całą szerokość, szczegóły dopiero po kliknięciu.
+        await expect(page.locator(list.details)).toHaveCount(0);
+        const target = list.clickInRow ? rows.first().locator(list.clickInRow) : rows.first().locator('td').first();
+        await rows.first().scrollIntoViewIfNeeded();
+        await target.click();
+        await expect(page.locator(list.details).first()).toBeVisible();
+        if (list.close) {
+          await page.locator(list.details).getByRole('button', { name: list.close, exact: true }).first().click();
+          await expect(page.locator(list.details)).toHaveCount(0);
+        }
+      }
       for (const known of list.knownProblems || []) {
         expect(seen.has(known), `${list.name}: znany problem „${known.reason}” już nie występuje — usuń wpis z knownProblems`).toBe(true);
       }

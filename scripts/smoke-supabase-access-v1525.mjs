@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import assert from 'node:assert/strict';
 import {
-  PRODUCTION_EDGE_FUNCTIONS, PRODUCTION_RPC_AUTHENTICATED, PRODUCTION_STORAGE_BUCKETS, PRODUCTION_TABLE_ACCESS,
+  PRODUCTION_EDGE_FUNCTIONS, PRODUCTION_RPC_ANON, PRODUCTION_RPC_AUTHENTICATED, PRODUCTION_STORAGE_BUCKETS, PRODUCTION_TABLE_ACCESS,
   productionTableAccessError,
 } from '../src/lib/supabaseProductionAccess.js';
 
@@ -179,5 +179,9 @@ ok(productionTableAccessError('service_requests', 'select')?.code === '42501', '
 ok(productionTableAccessError('service_visits', 'insert') === null && productionTableAccessError('service_visits', 'delete')?.code === '42501', 'service_visits: dodanie dozwolone, usunięcie odrzucone');
 ok(productionTableAccessError('mobile_sync_receipts', 'insert')?.code === 'PGRST205', 'tabela, której nie ma na produkcji — błąd jak z produkcji');
 ok(Object.keys(PRODUCTION_TABLE_ACCESS).every((name) => /^[SsIiUu-]{3}[D-]$/.test(PRODUCTION_TABLE_ACCESS[name]) || /^[Ss-][Ii-][Uu-][D-]$/.test(PRODUCTION_TABLE_ACCESS[name])), 'zapis uprawnień w poprawnym formacie');
+
+// 15.26: żadna funkcja bazy nie jest dostępna bez logowania (po odświeżeniu zapisu każda nowa = NO-GO).
+ok(PRODUCTION_RPC_ANON.length === 0, `funkcje bazy dostępne bez logowania: ${PRODUCTION_RPC_ANON.join(', ')}`);
+ok(/revoke execute on function public\.save_job_with_access\(uuid, jsonb, uuid\[\]\) from public, anon;/.test(read('supabase/migrations/20261217110000_revoke_anon_execute_v1526.sql')), 'migracja 15.26 odbiera dostęp anon i PUBLIC');
 
 console.log(`PASS: WAWIS 15.25 wywołania bazy zgodne z produkcją i atrapami (${checks} sprawdzeń; ${new Set(rpcUses.map((u) => u.name)).size} funkcji, ${new Set(tableUses.map((u) => u.name)).size} tabel, ${new Set(bucketUses.map((u) => u.name)).size} miejsc na pliki, ${new Set(edgeUses.map((u) => u.name)).size} funkcji serwera)`);

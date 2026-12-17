@@ -643,7 +643,10 @@ export default function DevicesPanel({ supabase, userId, jobs = [], isAdmin, ref
         {errorMessage ? <div className="devicesErrorBanner">{errorMessage}</div> : null}
       </div>
 
-      <div className="devicesSplitWorkspace">
+      {/* 15.26 (wariant A, decyzja właściciela 17.12.2026): bez wybranego urządzenia lista na całą szerokość — na laptopie
+          pusty panel „Wybierz urządzenie z tabeli” zabierał połowę ekranu i ucinał klienta i model. Panel szczegółów
+          pojawia się po kliknięciu, „Zamknij” przywraca pełną listę. */}
+      <div className={`devicesSplitWorkspace ${selectedDevice ? 'hasSelection' : 'isListOnly'}`}>
         <section className="card devicesTableCard desktopDataCard devicesSplitListPane">
           <div className="devicesSectionHeader devicesSplitStickyHeader">
             <h3>Lista urządzeń</h3>
@@ -777,7 +780,8 @@ export default function DevicesPanel({ supabase, userId, jobs = [], isAdmin, ref
           ) : null}
         </section>
 
-        <aside className={`devicesSidePanel card premiumCard ${selectedDevice ? 'isOpen' : 'isEmpty'}`} aria-label="Panel szczegółów urządzenia">
+        {selectedDevice ? (
+        <aside className="devicesSidePanel card premiumCard isOpen" aria-label="Panel szczegółów urządzenia">
           {selectedDevice ? (
             <>
               <div className="devicesSideStickyBar">
@@ -839,14 +843,9 @@ export default function DevicesPanel({ supabase, userId, jobs = [], isAdmin, ref
                 </section>
               </div>
             </>
-          ) : (
-            <div className="devicesSidePlaceholder">
-              <div className="sectionPill">Podgląd urządzenia</div>
-              <h3>Wybierz urządzenie z tabeli</h3>
-              <p>Po kliknięciu modelu lub klienta zobaczysz tutaj dane urządzenia, klienta, powiązany montaż, braki i skrót do historii SMS.</p>
-            </div>
-          )}
+          ) : null}
         </aside>
+        ) : null}
       </div>
 
       <AppModal open={Boolean(importReview)} onClose={() => !importBusy && setImportReview(null)} contentClassName="card contractorsImportDialog">
