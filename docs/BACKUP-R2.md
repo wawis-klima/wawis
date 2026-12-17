@@ -2,7 +2,9 @@
 
 ## Co robi system
 
-Codziennie ok. 01:20–02:20 (czas polski) workflow GitHub Actions **„WAWIS backup to R2”**:
+Dwa razy dziennie — zaplanowane na ok. 01:20 i 13:20 czasu zimowego (02:20 i 14:20 letniego); GitHub uruchamia
+zaplanowane zadania z opóźnieniem, w grudniu 2026 nawet 6–21 h — workflow GitHub Actions **„WAWIS backup to R2”**
+(drugie uruchomienie od 15.32, zgoda właściciela 17.12.2026):
 
 1. **Baza danych**
    - Wykonuje zrzut (`pg_dump`) schematów `public`, `private`, `auth`, `storage` i `supabase_migrations`.
@@ -37,6 +39,14 @@ Test działania skryptów na fikcyjnych danych, bez sekretów, robi workflow **�
 - wykrycie uszkodzonej kopii.
 
 ---
+
+### Strażnik kopii (od 15.32)
+
+Workflow **„WAWIS backup watchdog”** (`.github/workflows/backup-watchdog.yml`) co godzinę sprawdza wiek ostatniej
+udanej kopii. Gdy ma 26 h lub więcej: uruchamia kopię od razu (jeśli żadna nie trwa) i otwiera jedno zgłoszenie
+(Issue) z etykietą `backup-failure` — GitHub powiadamia właściciela. Zgłoszenie zamyka najbliższa udana kopia.
+Strażnik używa wyłącznie API GitHuba (bez sekretów kopii, bez połączenia z produkcją). Logika:
+`scripts/backup/backup-watchdog.mjs`, test: `scripts/smoke-backup-watchdog-v1532.mjs`.
 
 ## Konfiguracja — kroki dla właściciela (jednorazowo, ok. 30 minut)
 

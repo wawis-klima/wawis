@@ -1,0 +1,56 @@
+/* WAWIS 15.32 — pasek „Nie dostajesz powiadomień o nowych montażach” nad listą montaży na telefonie.
+   Kolory przez role (tryb jasny i ciemny). Rozmiary liter jak w pozostałych komunikatach telefonu. */
+.wawisPushOffBanner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--wr-line-blue-300);
+  border-radius: 12px;
+  background: var(--wr-bg-blue-50);
+  color: var(--wr-text-blue-800);
+  text-align: left;
+}
+
+.wawisPushOffBanner-denied,
+.wawisPushOffBanner-install,
+.wawisPushOffBanner-unsupported {
+  border-color: var(--wr-line-amber-300);
+  background: var(--wr-bg-amber-100);
+  color: var(--wr-text-amber-800);
+}
+
+.wawisPushOffBannerText {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.wawisPushOffBannerText strong {
+  font-weight: 800;
+}
+
+.wawisPushOffBannerText span {
+  overflow-wrap: anywhere;
+}
+
+.wawisPushOffBannerButton {
+  flex: 0 0 auto;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--wr-bg-blue-600);
+  color: var(--wr-text-white);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.wawisPushOffBannerButton:disabled {
+  opacity: .6;
+}

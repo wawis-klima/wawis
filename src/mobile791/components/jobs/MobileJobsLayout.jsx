@@ -46,6 +46,7 @@ export default function MobileJobsLayout({
   showAssignedJobsOnly,
   toggleAssignedJobsOnly,
   pushControl,
+  pushBanner = null,
   photoSyncStatus,
   retryPhotoUpload,
   retryAllPhotoUploads,
@@ -230,6 +231,9 @@ export default function MobileJobsLayout({
             {getProfileInitials(profile)}
           </button>
         </div>
+
+        {/* 15.32: pasek, gdy ten telefon nie dostaje powiadomień PUSH (tylko przy wyłączonym PUSH). */}
+        {pushBanner}
 
         {filterOpen ? (
           <div className="wawisCompactFilterExpanded">

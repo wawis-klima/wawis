@@ -9,6 +9,10 @@ name: WAWIS backup to R2
 on:
   schedule:
     - cron: '20 0 * * *'   # codziennie ok. 01:20 czasu zimowego / 02:20 letniego w Polsce
+    # 15.32 (zgoda właściciela 17.12.2026): drugie codzienne uruchomienie. GitHub uruchamiał kopię 6–21 h po czasie,
+    # przerwa sięgała 32 h. Dwie kopie dziennie (nazwy wg numeru przebiegu — nic się nie nadpisuje, kopie dzienne
+    # i tak znikają po 90 dniach). Gdy mimo to brak kopii od 26 h, uruchamia ją strażnik (backup-watchdog.yml).
+    - cron: '20 12 * * *'  # ok. 13:20 czasu zimowego / 14:20 letniego w Polsce
   workflow_dispatch:   # ręczne uruchomienie: Actions → „WAWIS backup to R2” → Run workflow
   # Próbna kopia z produkcji 26.10.2026 (z gałęzi ops/backup-r2): baza, pliki i próba odtworzenia — OK.
 
