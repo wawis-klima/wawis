@@ -10,3 +10,9 @@
 .smsEndedTableV1513 .smsDesktopColModel{width:20%}
 .smsEndedTableV1513 .smsDesktopColDate{width:12%}
 .smsEndedTableV1513 .smsEndedColActionV1513{width:24%}
+
+/* 15.23: kilka urządzeń klienta w jednym wierszu — jedno pod drugim. */
+.smsEndedDevicesV1523{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.smsEndedBlockedV1523{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--wr-text-c-7a8ca7)}
+/* Model i numer seryjny w dwóch liniach (wcześniej zlewały się: „ROTENSONIEZNANY105”). */
+.smsEndedDevicesV1523 .smsDesktopSerialCell{display:flex;flex-direction:column;align-items:flex-start;gap:2px}

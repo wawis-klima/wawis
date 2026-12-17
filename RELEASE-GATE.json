@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.22",
+  "version": "15.23",
   "scope": "full",
-  "release_branch": "release/v15.22",
+  "release_branch": "release/v15.23",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Zgłoszenie właściciela 16.12.2026: lista Kontrahentów na komputerze nie przewija się, „Edytuj” ucięty. Tylko CSS widoku desktop (Kontrahenci, Urządzenia). Bez zmian bazy, uprawnień, funkcji serwera i aplikacji na telefonie."
+    "notes": "Zgłoszenie właściciela 17.12.2026: „Po okresie przypomnień” pokazuje klienta z dwoma urządzeniami w dwóch wierszach. Odczyt produkcji (SELECT): grupa SMS po numerze i dacie, ostatni SMS 16.10.2026 objął oba urządzenia. Zmiana tylko widoku desktop i logiki przycisków; bez zmian bazy, uprawnień, funkcji serwera i aplikacji na telefonie."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.22",
+    "source_branch": "release/v15.23",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.22; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.23; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.22: przewijanie list Kontrahentów i Urządzeń, przyciski akcji w całości",
-    "release_ci": "WAWIS PR checks + E2E desktop-split-list-scroll-v1522 (1536×730, jasny/ciemny)",
-    "postdeploy": "Vercel READY/15.22; brak błędów runtime."
+    "code": "15.23: „Po okresie przypomnień” — jeden wiersz i jeden SMS na klienta",
+    "release_ci": "WAWIS PR checks + smoke-sms-ended-group-v1523 + E2E desktop-sms-ended-v1512",
+    "postdeploy": "Vercel READY/15.23; brak błędów runtime."
   }
 }

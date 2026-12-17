@@ -9,7 +9,7 @@ import SmsClientDetailsCard from './SmsClientDetailsCard.jsx';
 import SmsDeviceDetailsCard from './SmsDeviceDetailsCard.jsx';
 import SmsEndedCard from './SmsEndedCard.jsx';
 import './sms-ended-v1512.css';
-import { buildEndedReminderRows, dismissEndedReminder, extendServiceReminders, formatExtensionResult, loadEndedReminderDismissals } from '../../modules/sms-ended.js';
+import { buildEndedReminderRows, describeEndedGroup, dismissEndedGroup, extendEndedGroup, formatDeviceCount, formatExtensionResult, groupEndedReminderRows, loadEndedReminderDismissals } from '../../modules/sms-ended.js';
 import { buildReminderMessage, buildSmsTargets, calculateServiceDueDate, deriveSmsQueue, formatSmsDate, getDefaultSmsSettings, getSentThisMonthLogs, getSmsStatusLabel, getSmsSummary } from '../../modules/sms.js';
 import { loadSmsHistoryPage, loadSmsModuleData, loadSmsSettingsOnly, saveSmsSettings } from '../../modules/sms-fetch.js';
 import { approveAndSendSmsLogs, deleteServiceSmsQueueItems, generateServiceSmsQueue, sendUnsentSmsLog, sendManualServiceSms, sendTestSms } from '../../modules/sms-send.js';
@@ -1002,7 +1002,8 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
   }), [sentThisMonthLogs, targetByIdentity]);
 
   // 15.12: klienci po okresie przypomnień (ostatnie przypomnienie + 62 dni minęło) — przedłużenie o 5 lat.
-  const endedRows = useMemo(() => buildEndedReminderRows(targets, new Date(), endedDismissed), [targets, endedDismissed]);
+  // 15.23: jeden wiersz na klienta (kilka urządzeń pod jednym numerem = jeden wiersz i jeden SMS).
+  const endedRows = useMemo(() => groupEndedReminderRows(buildEndedReminderRows(targets, new Date(), endedDismissed)), [targets, endedDismissed]);
 
   // 15.14: pozycje usunięte z listy „Po okresie przypomnień” (przycisk „Usuń”).
   useEffect(() => {
@@ -1016,9 +1017,10 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
 
   const cityOptions = useMemo(() => {
     const values = new Set();
-    [...queueRows, ...sentRows, ...unsentRows, ...endedRows].forEach((row) => {
+    [...queueRows, ...sentRows, ...unsentRows].forEach((row) => {
       if (row.city && row.city !== '—') values.add(row.city);
     });
+    endedRows.forEach((row) => (row.cities || []).forEach((city) => values.add(city)));
     return [...values].sort((left, right) => left.localeCompare(right, 'pl', { sensitivity: 'base' }));
   }, [queueRows, sentRows, unsentRows, endedRows]);
 
@@ -1055,7 +1057,7 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
   const filteredEndedRows = useMemo(() => {
     const search = normalizeSearch(searchQuery);
     return endedRows.filter((row) => {
-      if (cityFilter !== 'all' && row.city !== cityFilter) return false;
+      if (cityFilter !== 'all' && !(row.cities || [row.city]).includes(cityFilter)) return false;
       if (!search) return true;
       const haystack = normalizeSearch([row.client, row.model, row.serial_number, row.city, row.phone, row.addressLine].join(' '));
       return haystack.includes(search);
@@ -1089,12 +1091,19 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
     setCityFilter('all');
   }
 
+  function describeGroupFailures(failed) {
+    return failed.map(({ row, error }) => `${row.model}${row.serial_number && row.serial_number !== '—' ? ` ${row.serial_number}` : ''}: ${normalizeDatabaseErrorMessage(error, 'błąd')}`);
+  }
+
+  // 15.23: wiersz = klient; przedłużenie obejmuje wszystkie jego urządzenia, „teraz” wysyła jeden SMS.
   async function handleExtendReminders(row, { sendNow = false } = {}) {
     if (!row?.canExtend || extendBusyKey || smsSendLockRef.current) return;
+    const many = row.extendableCount > 1;
+    const devicesNote = many ? `\n\nPrzedłużone zostaną wszystkie urządzenia klienta (${formatDeviceCount(row.extendableCount)})${sendNow ? ' — klient dostanie jeden SMS' : ''}.` : '';
     const question = sendNow
-      ? `Przedłużyć przypomnienia SMS dla: ${row.client} (${row.model}) o kolejne 5 lat i od razu wysłać SMS na numer ${row.phone}?\n\n`
+      ? `Przedłużyć przypomnienia SMS dla: ${describeEndedGroup(row)} o kolejne 5 lat i od razu wysłać SMS na numer ${row.phone}?${devicesNote}\n\n`
         + `Wysyłki nie można cofnąć. Kolejne przypomnienia w rocznice montażu${row.formattedNextDueAfterNow ? ` — następne ${row.formattedNextDueAfterNow}` : ''}.`
-      : `Przedłużyć przypomnienia SMS dla: ${row.client} (${row.model}) o kolejne 5 lat?\n\n`
+      : `Przedłużyć przypomnienia SMS dla: ${describeEndedGroup(row)} o kolejne 5 lat?${devicesNote}\n\n`
         + `Przypomnienia wrócą co roku w rocznicę montażu${row.formattedNextDueDate ? ` — najbliższe ${row.formattedNextDueDate}` : ''}.`;
     if (!window.confirm(question)) return;
     setExtendBusyKey(`${row.key}:${sendNow ? 'now' : 'plain'}`);
@@ -1102,9 +1111,14 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
     setErrorMessage('');
     let result = null;
     try {
-      result = await extendServiceReminders({ supabase, row, sendNow });
+      result = await extendEndedGroup({ supabase, group: row, sendNow });
     } catch (error) {
       setErrorMessage(normalizeDatabaseErrorMessage(error, 'Nie udało się przedłużyć przypomnień SMS.'));
+      setExtendBusyKey('');
+      return;
+    }
+    if (!result.extended.length) {
+      setErrorMessage(`Nie udało się przedłużyć przypomnień SMS: ${describeGroupFailures(result.failed).join('; ')}`);
       setExtendBusyKey('');
       return;
     }
@@ -1124,14 +1138,17 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
       await refreshDeviceCatalog();
       if (sendNow || result.nextDueNow) await refreshQueueAutomatically();
     } finally {
-      const message = formatExtensionResult(row, result, sent);
-      if (sent && !sent.ok) setErrorMessage(message);
+      const label = many ? { client: `${row.client} — ${formatDeviceCount(result.extended.length)}` } : row;
+      const failures = result.failed.length ? ` Nie przedłużono (${result.failed.length}): ${describeGroupFailures(result.failed).join('; ')}.` : '';
+      const message = `${formatExtensionResult(label, result, sent)}${failures}`;
+      if ((sent && !sent.ok) || result.failed.length) setErrorMessage(message);
       else setInfoMessage(message);
       setExtendBusyKey('');
     }
   }
 
   // 15.15: akcje dla zaznaczonych w „Po okresie przypomnień” — jedno potwierdzenie, po kolei, z podsumowaniem.
+  // 15.23: zaznaczany jest klient (wszystkie jego urządzenia), SMS „teraz” — jeden na klienta.
   async function handleBulkEnded(action) {
     if (extendBusyKey || smsSendLockRef.current) return;
     const chosen = endedRows.filter((row) => selectedEndedKeys.includes(row.key));
@@ -1141,25 +1158,32 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
     const question = action === 'dismiss'
       ? `Usunąć z listy „Po okresie przypomnień” zaznaczonych klientów (${targetsForAction.length})?\n\nBez przedłużenia i bez SMS. Urządzenia, klienci i historia SMS zostają w aplikacji.`
       : action === 'now'
-        ? `Przedłużyć o kolejne 5 lat i od razu wysłać SMS do zaznaczonych klientów (${targetsForAction.length})?${skipped ? `\n\nPominięci (nie da się przedłużyć): ${skipped}.` : ''}\n\nWysyłki nie można cofnąć. Kolejne przypomnienia w rocznice montażu.`
+        ? `Przedłużyć o kolejne 5 lat i od razu wysłać SMS do zaznaczonych klientów (${targetsForAction.length})?${skipped ? `\n\nPominięci (nie da się przedłużyć): ${skipped}.` : ''}\n\nKażdy klient dostanie jeden SMS, także przy kilku urządzeniach. Wysyłki nie można cofnąć. Kolejne przypomnienia w rocznice montażu.`
         : `Przedłużyć o kolejne 5 lat przypomnienia zaznaczonych klientów (${targetsForAction.length})?${skipped ? `\n\nPominięci (nie da się przedłużyć): ${skipped}.` : ''}\n\nPrzypomnienia wrócą co roku w rocznicę montażu.`;
     if (!window.confirm(question)) return;
     setExtendBusyKey(`bulk:${action}`);
     setInfoMessage('');
     setErrorMessage('');
-    const done = [];
+    let doneClients = 0;
+    let doneDevices = 0;
     const failed = [];
     const sendLogs = [];
     const dismissedKeys = [];
     for (const row of targetsForAction) {
       try {
         if (action === 'dismiss') {
-          dismissedKeys.push(await dismissEndedReminder({ supabase, row }));
+          const result = await dismissEndedGroup({ supabase, group: row });
+          dismissedKeys.push(...result.keys);
+          if (result.keys.length) doneClients += 1;
+          doneDevices += result.keys.length;
+          describeGroupFailures(result.failed).forEach((item) => failed.push(`${row.client}: ${item}`));
         } else {
-          const result = await extendServiceReminders({ supabase, row, sendNow: action === 'now' });
+          const result = await extendEndedGroup({ supabase, group: row, sendNow: action === 'now' });
           if (result.sendLog) sendLogs.push({ row, log: result.sendLog });
+          if (result.extended.length) doneClients += 1;
+          doneDevices += result.extended.length;
+          describeGroupFailures(result.failed).forEach((item) => failed.push(`${row.client}: ${item}`));
         }
-        done.push(row);
       } catch (error) {
         failed.push(`${row.client}: ${normalizeDatabaseErrorMessage(error, 'błąd')}`);
       }
@@ -1188,9 +1212,10 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
         await refreshQueueAutomatically();
       }
     } finally {
+      const devicesNote = doneDevices > doneClients ? ` Urządzeń: ${doneDevices}.` : '';
       const summary = action === 'dismiss'
-        ? `Usunięto z listy: ${done.length}.`
-        : `Przedłużono: ${done.length}.${action === 'now' ? ` Wysłano SMS: ${sentOk}.` : ''}`;
+        ? `Usunięto z listy: ${doneClients}.${devicesNote}`
+        : `Przedłużono: ${doneClients}.${devicesNote}${action === 'now' ? ` Wysłano SMS: ${sentOk}.` : ''}`;
       if (failed.length) setErrorMessage(`${summary} Problemy (${failed.length}): ${failed.slice(0, 5).join('; ')}${failed.length > 5 ? '…' : ''}`);
       else setInfoMessage(summary);
       setExtendBusyKey('');
@@ -1200,16 +1225,20 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
 
   async function handleDismissEnded(row) {
     if (!row || extendBusyKey) return;
-    const question = `Usunąć z listy „Po okresie przypomnień”: ${row.client} (${row.model})?\n\n`
-      + 'Bez przedłużenia i bez SMS. Urządzenie, klient i historia SMS zostają w aplikacji.';
+    const question = `Usunąć z listy „Po okresie przypomnień”: ${describeEndedGroup(row)}?\n\n`
+      + (row.deviceCount > 1 ? 'Bez przedłużenia i bez SMS. Urządzenia, klient i historia SMS zostają w aplikacji.' : 'Bez przedłużenia i bez SMS. Urządzenie, klient i historia SMS zostają w aplikacji.');
     if (!window.confirm(question)) return;
     setExtendBusyKey(`${row.key}:dismiss`);
     setInfoMessage('');
     setErrorMessage('');
     try {
-      const key = await dismissEndedReminder({ supabase, row });
-      setEndedDismissed((prev) => new Set([...prev, key]));
-      setInfoMessage(`Usunięto z listy „Po okresie przypomnień”: ${row.client}.`);
+      const result = await dismissEndedGroup({ supabase, group: row });
+      if (result.keys.length) setEndedDismissed((prev) => new Set([...prev, ...result.keys]));
+      if (result.failed.length) {
+        setErrorMessage(`Nie udało się usunąć z listy (${result.failed.length}): ${describeGroupFailures(result.failed).join('; ')}`);
+      } else {
+        setInfoMessage(`Usunięto z listy „Po okresie przypomnień”: ${row.client}.`);
+      }
     } catch (error) {
       setErrorMessage(normalizeDatabaseErrorMessage(error, 'Nie udało się usunąć pozycji z listy.'));
     } finally {
@@ -1512,7 +1541,7 @@ export default function SmsPanel({ supabase, jobs, isAdmin, isMobile = false, re
               onExtend={handleExtendReminders}
               onDismiss={handleDismissEnded}
               onPageChange={setCurrentPage}
-              onSelectClient={(row) => { setSelectedClient(row); setSelectedDevice(null); }}
+              onSelectClient={(row) => { setSelectedClient(row?.devices?.[0] || row); setSelectedDevice(null); }}
               onSelectDevice={(row) => { setSelectedDevice(row); setSelectedClient(null); }}
             />
           ) : (

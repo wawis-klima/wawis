@@ -52,7 +52,9 @@ const panel = read('src/components/sms/SmsPanel.jsx');
 ok(/import '\.\/sms-ended-v1512\.css';/.test(panel), 'style 15.12 w osobnym pliku (styles.css bez zmian)');
 ok(/<strong>Po okresie przypomnień<\/strong>/.test(panel) && /smsDesktopSummaryGrid4/.test(panel), 'czwarty kafelek w module SMS (15.16: „Brak telefonu” usunięty)');
 ok(/activeSummaryView === 'ended' \? \(\s*<SmsEndedCard/.test(panel), 'widok listy po okresie');
-ok(/window\.confirm\(question\)/.test(panel) && /extendServiceReminders\(\{ supabase, row(?:, sendNow)? \}\)/.test(panel), 'przedłużenie po potwierdzeniu');
+// 15.23: przedłużenie przez klienta (wszystkie jego urządzenia) — `extendEndedGroup` woła `extendServiceReminders`.
+ok(/window\.confirm\(question\)/.test(panel) && /extendEndedGroup\(\{ supabase, group: row(?:, sendNow)? \}\)/.test(panel), 'przedłużenie po potwierdzeniu');
+ok(/extendServiceReminders\(\{ supabase, row, sendNow: wantSend \}\)/.test(read('src/modules/sms-ended.js')), 'przedłużenie urządzenia tą samą funkcją bazy');
 ok(/Przedłuż o 5 lat/.test(read('src/components/sms/SmsEndedCard.jsx')), 'przycisk „Przedłuż o 5 lat”');
 ok(/\.smsDesktopSummaryGrid\.smsDesktopSummaryGrid4\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/.test(read('src/components/sms/sms-ended-v1512.css')), '4 kafelki w rzędzie');
 

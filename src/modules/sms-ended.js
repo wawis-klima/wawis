@@ -156,3 +156,135 @@ export function formatExtensionResult(row, result, sent = null) {
     ? `${base} Najbliższe przypomnienie (${next}) trafi teraz do kolejki do zatwierdzenia.`
     : `${base} Najbliższe przypomnienie: ${next}.`;
 }
+
+// ---------- 15.23: jeden wiersz na klienta ----------
+// Zgłoszenie właściciela 17.12.2026: klient z dwoma urządzeniami (ROBERT RUTCZYK) miał dwa wiersze, a drugie
+// „Przedłuż i wyślij SMS teraz” kończyło się błędem (SMS na ten numer już poszedł — grupa po numerze i dacie)
+// i zbędną pozycją w „Niewysłanych”. Teraz wiersze łączymy tak jak wysyłkę: po numerze telefonu (bez numeru —
+// po kontrahencie), jedno kliknięcie przedłuża wszystkie urządzenia klienta i wysyła najwyżej jeden SMS.
+
+function phoneGroupKey(value) {
+  const digits = String(value || '').replace(/\D+/g, '');
+  return hasPhone(digits) ? digits.slice(-9) : '';
+}
+
+function uniqueTexts(values) {
+  const seen = new Set();
+  const list = [];
+  for (const value of values) {
+    const item = text(value);
+    if (!item || item === '—') continue;
+    const comparable = item.toLocaleLowerCase('pl');
+    if (seen.has(comparable)) continue;
+    seen.add(comparable);
+    list.push(item);
+  }
+  return list;
+}
+
+function earliest(values) {
+  return values.filter(Boolean).sort((left, right) => isoDay(left) - isoDay(right))[0] || '';
+}
+
+export function formatDeviceCount(count) {
+  const n = Number(count) || 0;
+  if (n === 1) return '1 urządzenie';
+  const lastTwo = n % 100;
+  const last = n % 10;
+  return `${n} ${last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'urządzenia' : 'urządzeń'}`;
+}
+
+/** Wiersze urządzeń z `buildEndedReminderRows` → jeden wiersz na klienta (kolejność: najświeższe zakończenia). */
+export function groupEndedReminderRows(rows = []) {
+  const groups = new Map();
+  for (const row of rows || []) {
+    const phone = phoneGroupKey(row.phone);
+    const contractor = text(row.contractor_id);
+    const groupKey = phone ? `phone:${phone}` : contractor ? `contractor:${contractor}` : `single:${row.key}`;
+    if (!groups.has(groupKey)) groups.set(groupKey, []);
+    groups.get(groupKey).push(row);
+  }
+  return [...groups.entries()].map(([groupKey, devices]) => {
+    const first = devices[0];
+    const extendable = devices.filter((row) => row.canExtend);
+    const blocked = devices.filter((row) => !row.canExtend);
+    const lastDue = devices.map((row) => row.last_due_date).sort((left, right) => isoDay(right) - isoDay(left))[0] || '';
+    const nextDue = earliest(extendable.map((row) => row.next_due_date));
+    const nextAfterNow = earliest(extendable.map((row) => row.next_due_after_now));
+    return {
+      key: `client:${groupKey}`,
+      selectionKey: `ended:client:${groupKey}`,
+      devices,
+      deviceCount: devices.length,
+      client: uniqueTexts(devices.map((row) => row.client)).join(', ') || 'Klient',
+      addressLine: uniqueTexts(devices.map((row) => row.addressLine)).join('; '),
+      city: first.city,
+      cities: uniqueTexts(devices.map((row) => row.city)),
+      phone: first.phone,
+      contractor_id: first.contractor_id || null,
+      model: devices.map((row) => row.model).join(', '),
+      serial_number: devices.map((row) => row.serial_number).join(', '),
+      formattedInstallationDate: uniqueTexts(devices.map((row) => row.formattedInstallationDate)).join(', '),
+      last_due_date: lastDue,
+      service_due_date: lastDue,
+      formattedLastDueDate: formatSmsDate(lastDue),
+      statusLabel: uniqueTexts(devices.map((row) => row.statusLabel)).join(', '),
+      next_due_date: nextDue,
+      formattedNextDueDate: nextDue ? formatSmsDate(nextDue) : '',
+      next_due_after_now: nextAfterNow,
+      formattedNextDueAfterNow: nextAfterNow ? formatSmsDate(nextAfterNow) : '',
+      canExtend: extendable.length > 0,
+      extendableCount: extendable.length,
+      blockReason: extendable.length ? '' : uniqueTexts(blocked.map((row) => row.blockReason)).join(' '),
+      blockedDevices: extendable.length ? blocked.map((row) => ({ key: row.key, label: `${row.model} ${row.serial_number !== '—' ? row.serial_number : ''}`.trim(), reason: row.blockReason })) : [],
+    };
+  });
+}
+
+/**
+ * Przedłuża wszystkie urządzenia klienta, które da się przedłużyć. Przy `sendNow` SMS „teraz” zamawia tylko
+ * pierwsze udane przedłużenie (jeden SMS na klienta), pozostałe urządzenia są przedłużane bez wysyłki.
+ */
+export async function extendEndedGroup({ supabase, group, sendNow = false }) {
+  const devices = (group?.devices || []).filter((row) => row.canExtend);
+  if (!supabase || !devices.length) throw new Error(group?.blockReason || 'Brak urządzeń do przedłużenia.');
+  const extended = [];
+  const failed = [];
+  let sendLog = null;
+  let years = null;
+  let nextDueNow = false;
+  const nextDates = [];
+  for (const row of devices) {
+    const wantSend = sendNow === true && !sendLog;
+    try {
+      const result = await extendServiceReminders({ supabase, row, sendNow: wantSend });
+      extended.push(row);
+      if (wantSend && result.sendLog) sendLog = result.sendLog;
+      years = Math.max(years || 0, result.years || 0) || years;
+      nextDueNow = nextDueNow || result.nextDueNow === true;
+      if (result.nextDueDate) nextDates.push(result.nextDueDate);
+    } catch (error) {
+      failed.push({ row, error });
+    }
+  }
+  return { extended, failed, sendLog, years, nextDueNow, nextDueDate: earliest(nextDates) };
+}
+
+/** „Usuń” dla klienta — wszystkie jego urządzenia znikają z listy (bez przedłużenia i bez SMS). */
+export async function dismissEndedGroup({ supabase, group }) {
+  const keys = [];
+  const failed = [];
+  for (const row of group?.devices || []) {
+    try {
+      keys.push(await dismissEndedReminder({ supabase, row }));
+    } catch (error) {
+      failed.push({ row, error });
+    }
+  }
+  return { keys, failed };
+}
+
+export function describeEndedGroup(group) {
+  if (!group) return 'klient';
+  return group.deviceCount > 1 ? `${group.client} (${formatDeviceCount(group.deviceCount)})` : `${group.client} (${group.model})`;
+}

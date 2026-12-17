@@ -153,3 +153,47 @@ test('15.15 komputer: „Przedłuż zaznaczone” w „Po okresie przypomnień�
   expect(dialogs[0]).toContain('zaznaczonych klientów (1)');
   await expect(bar).toHaveCount(0);
 });
+
+// 15.23 (zgłoszenie właściciela 17.12.2026, ROBERT RUTCZYK): dwa urządzenia jednego klienta — jeden wiersz,
+// jedno „Przedłuż i wyślij SMS teraz” przedłuża oba i wysyła jeden SMS (wcześniej dwa wiersze i błąd przy drugim).
+test('15.23 komputer: klient z dwoma urządzeniami — jeden wiersz i jeden SMS', async ({ page }) => {
+  await loginToSmsWith(page, () => {
+    window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+      const job = store.jobs.find((item) => item.id === 'mock-job-001');
+      Object.assign(job, { installation_date: '2021-03-10', service_reminder_years: 5, sms_consent: true, sms_reminder_enabled: true, model: 'Rotenso', serial_number: 'Nieznany105' });
+      if (!store.jobs.some((item) => item.id === 'mock-job-rutczyk-2')) {
+        store.jobs.push({ ...JSON.parse(JSON.stringify(job)), id: 'mock-job-rutczyk-2', model: 'Rotenso', serial_number: 'Nieznany106', devices: [] });
+      }
+    });
+  });
+  const endedCard = page.locator('.smsDesktopSummaryGrid4 .smsDesktopMetricCard').nth(3);
+  await expect(endedCard.locator('.smsDesktopMetricValue')).toHaveText('1');
+  await endedCard.click();
+
+  const rows = page.locator('.smsDesktopTableCard tbody tr', { hasText: 'Klient Testowy A' });
+  await expect(rows).toHaveCount(1);
+  await expect(rows.getByTestId('sms-ended-devices').locator('button')).toHaveCount(2);
+
+  const dialogs = [];
+  page.on('dialog', async (dialog) => { dialogs.push(dialog.message()); await dialog.accept(); });
+  await rows.getByRole('button', { name: 'Przedłuż i wyślij SMS teraz' }).click();
+  await expect(page.locator('.successBox')).toContainText('Przedłużono przypomnienia SMS dla: Klient Testowy A — 2 urządzenia');
+  await expect(page.locator('.successBox')).toContainText('SMS wysłany teraz.');
+  await expect(page.locator('.errorBox')).toHaveCount(0);
+  expect(dialogs[0]).toContain('(2 urządzenia)');
+  expect(dialogs[0]).toContain('klient dostanie jeden SMS');
+
+  let state = null;
+  await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+    window.__wawisSmsState = {
+      years: ['mock-job-001', 'mock-job-rutczyk-2'].map((id) => store.jobs.find((item) => item.id === id)?.service_reminder_years),
+      // Zamówione SMS-y „teraz” (atrapa dopisuje po wysyłce wpis z końcówką „-sent”).
+      extendLogs: store.sms_log.filter((log) => /^mock-sms-extend-\d+$/.test(String(log.id))).length,
+      sentLogs: store.sms_log.filter((log) => /^mock-sms-extend-\d+-sent$/.test(String(log.id))).length,
+    };
+  }));
+  state = await page.evaluate(() => window.__wawisSmsState);
+  expect(state.years).toEqual([10, 10]);
+  expect(state.extendLogs).toBe(1);
+  expect(state.sentLogs).toBe(1);
+});

@@ -3,6 +3,7 @@ import React from 'react';
 // WAWIS 15.12 — klienci po okresie przypomnień SMS: przedłużenie o kolejne 5 lat (rocznice montażu).
 // 15.13: drugi przycisk „Przedłuż i wyślij SMS teraz”. 15.14: „Usuń” — bez przedłużenia i bez SMS.
 // 15.15: zaznaczanie wielu i akcje dla zaznaczonych.
+// 15.23: wiersz = klient (wszystkie urządzenia pod jednym numerem); przyciski obejmują wszystkie urządzenia.
 export default function SmsEndedCard({
   rows = [],
   selectedKeys = [],
@@ -78,10 +79,14 @@ export default function SmsEndedCard({
                   </button>
                 </td>
                 <td>
-                  <button type="button" className="smsDesktopSerialButton smsDesktopSerialCell" onClick={() => onSelectDevice?.(row)}>
-                    <strong>{row.model}</strong>
-                    <span>{row.serial_number || '—'}</span>
-                  </button>
+                  <div className="smsEndedDevicesV1523" data-testid="sms-ended-devices">
+                    {(row.devices || [row]).map((device) => (
+                      <button key={device.key} type="button" className="smsDesktopSerialButton smsDesktopSerialCell" onClick={() => onSelectDevice?.(device)}>
+                        <strong>{device.model}</strong>
+                        <span>{device.serial_number || '—'}</span>
+                      </button>
+                    ))}
+                  </div>
                 </td>
                 <td>
                   <div className="smsDesktopDateCell">
@@ -114,6 +119,13 @@ export default function SmsEndedCard({
                     <button type="button" className="smsDesktopGhostBtn" disabled={Boolean(busyKey)} onClick={() => onDismiss?.(row)}>
                       {busyKey === `${row.key}:dismiss` ? 'Usuwanie…' : 'Usuń'}
                     </button>
+                    {row.blockedDevices?.length ? (
+                      <div className="smsEndedBlockedV1523">
+                        {row.blockedDevices.map((item) => (
+                          <span key={item.key}>Bez przedłużenia: {item.label} — {item.reason}</span>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                 </td>
               </tr>
