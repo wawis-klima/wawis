@@ -1,0 +1,36 @@
+name: WAWIS trial — mobile E2E równolegle
+
+# Próba 17.12.2026 (zgoda właściciela): czy testy iPhone'a (@mobile) przechodzą stabilnie w 2–3 procesach
+# i ile to skraca CI. Tylko odczyt repozytorium, bez sekretów, atrapa Supabase, bez wdrożenia.
+# Workflow tymczasowy — usuwany po próbie.
+on:
+  push:
+    branches: [ci/mobile-e2e-parallel-trial]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-e2e:
+    name: mobile-e2e workers=${{ matrix.workers }} #${{ matrix.attempt }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        workers: [1, 2, 3]
+        attempt: [1, 2, 3]
+    env:
+      WAWIS_MOBILE_E2E_WORKERS: ${{ matrix.workers }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --include=optional --registry=https://registry.npmjs.org/
+      - run: npx playwright install chromium --only-shell
+        timeout-minutes: 6
+      - name: Mobile E2E
+        run: node scripts/run-playwright-mobile.cjs --reporter=line,github

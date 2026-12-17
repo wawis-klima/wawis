@@ -5,6 +5,9 @@ const { assertPlaywrightCli, childExitCode } = require('./playwright-runner-util
 const root = path.resolve(__dirname, '..');
 const extraArgs = process.argv.slice(2);
 const configPath = path.join(root, 'playwright.config.js');
+// 15.24: liczba równoległych procesów testów iPhone'a (dotąd zawsze 1). Wartość z WAWIS_MOBILE_E2E_WORKERS (1–4).
+const requestedWorkers = Number.parseInt(String(process.env.WAWIS_MOBILE_E2E_WORKERS || ''), 10);
+const mobileWorkers = String(Number.isInteger(requestedWorkers) && requestedWorkers >= 1 && requestedWorkers <= 4 ? requestedWorkers : 1);
 
 let playwrightCli;
 try {
@@ -22,7 +25,7 @@ const result = spawnSync(process.execPath, [
   '--grep',
   '@mobile',
   '--workers',
-  '1',
+  mobileWorkers,
   ...extraArgs,
 ], {
   cwd: root,
