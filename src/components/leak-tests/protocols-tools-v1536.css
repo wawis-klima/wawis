@@ -1,0 +1,9 @@
+/* 15.36: narzędzie „Podpis instalatora w starszych protokołach” zwinięte pod „Narzędzia” (audyt 17.12.2026). */
+.protocolsToolsDetails { margin-top: 16px; margin-bottom: 0; }
+.protocolsToolsSummary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; cursor: pointer; list-style: none; }
+.protocolsToolsSummary::-webkit-details-marker { display: none; }
+.protocolsToolsSummary::before { content: "▸"; color: var(--wr-text-slate-500); }
+.protocolsToolsDetails[open] > .protocolsToolsSummary::before { content: "▾"; }
+.protocolsToolsLabel { color: var(--wr-text-slate-500); font-weight: 700; }
+.protocolsToolsTitle { font-weight: 700; }
+.protocolsToolsCount { margin-left: auto; color: var(--wr-text-slate-600); }

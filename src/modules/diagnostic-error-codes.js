@@ -222,3 +222,14 @@ export function getSafeDiagnosticDetails(entry = {}) {
   }
   return { code, message: DESCRIPTIONS[code] };
 }
+
+// 15.36 (audyt 17.12.2026): informacyjne ostrzeżenia bibliotek, które nie oznaczają problemu i zagłuszały
+// Diagnostykę (69 zdarzeń „dwa klienty sesji w jednej karcie” — klient komputera i telefonu dzielą jedną sesję).
+// Nadal trafiają do konsoli przeglądarki, ale nie są zapisywane jako zdarzenia diagnostyczne.
+const IGNORED_CONSOLE_DIAGNOSTICS = [/multiple gotrueclient instances detected/i];
+
+export function isIgnoredConsoleDiagnostic(args = []) {
+  const first = Array.isArray(args) ? args[0] : args;
+  const text = typeof first === 'string' ? first : String(first?.message || '');
+  return IGNORED_CONSOLE_DIAGNOSTICS.some((pattern) => pattern.test(text));
+}

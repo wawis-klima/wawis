@@ -142,13 +142,8 @@ function IconCard({ type = 'dashboard' }) {
   return <svg {...common}><rect x="4" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" /></svg>;
 }
 
-function Sparkline({ tone = 'blue' }) {
-  return (
-    <svg className={`centrum360Sparkline centrum360Sparkline-${tone}`} viewBox="0 0 96 36" fill="none" aria-hidden="true">
-      <path d="M3 29 C14 26, 15 18, 25 22 S38 31, 48 19 S60 10, 71 15 S84 22, 93 6" />
-    </svg>
-  );
-}
+// 15.36 (audyt 17.12.2026): usunięto „Sparkline” — stały rysunek rosnącej linii przy kafelkach sugerował trend,
+// którego nie było (np. rosnąca linia przy wartości 0). Prawdziwe dane tygodnia pokazuje wykres „Montaże w tygodniu”.
 
 export default function Centrum360Panel({ jobs = [], contractors = [], profiles = [], profile = null, smsDueTodayCount = 0, metrics = null, onNavigate = () => {}, supabase = null }) {
   const greetingName = useMemo(() => getGreetingName(profile), [profile]);
@@ -279,7 +274,6 @@ export default function Centrum360Panel({ jobs = [], contractors = [], profiles 
               <strong>{card.value}</strong>
               <small>{card.note}</small>
             </span>
-            <Sparkline tone={card.tone} />
           </button>
         ))}
       </div>

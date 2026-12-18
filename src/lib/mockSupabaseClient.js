@@ -1129,9 +1129,11 @@ export function createMockSupabaseClient() {
         else store.contractors.push(contractor);
         return { data: clone(index >= 0 ? store.contractors[index] : contractor), error: null };
       }
-      // 15.22: lista urządzeń tylko na życzenie testu (store.mockDevicesRpcV2 = true) — pozostałe testy działają
-      // jak dotąd (bez tej funkcji), bo część z nich zakłada wyniki liczone bez katalogu urządzeń.
-      if (name === 'admin_list_devices_with_contractor_v2' && store.mockDevicesRpcV2 === true) {
+      // 15.22: lista urządzeń tylko na życzenie testu (store.mockDevicesRpcV2 = true).
+      // 15.36 (audyt 17.12.2026): domyślnie WŁĄCZONA, jak na produkcji — wcześniej ekran Urządzeń w testach działał
+      // w trybie awaryjnym (czerwony komunikat, 0 urządzeń), którego produkcja nie zna. Tryb awaryjny tylko na
+      // życzenie testu: store.mockDevicesRpcV2 = false.
+      if (name === 'admin_list_devices_with_contractor_v2' && store.mockDevicesRpcV2 !== false) {
         const rows = (store.devices || []).map((device) => {
           const contractor = (store.contractors || []).find((item) => item.id === device.contractor_id) || null;
           return {

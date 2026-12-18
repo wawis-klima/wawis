@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.35",
+  "version": "15.36",
   "scope": "full",
-  "release_branch": "release/v15.35",
+  "release_branch": "release/v15.36",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Decyzja właściciela 18.12.2026: karta „Zespół”. Nowa funkcja bazy tylko do odczytu (admin_team_status_v1535) założona na produkcji przed wydaniem; bez zmian tabel, danych, RLS. Rozmiary liter bez zmian."
+    "notes": "Porządki z audytu 17.12.2026 (decyzja właściciela 18.12.2026). Znaleziony błąd etykiety źródła Urządzeń na produkcji. Bez zmian bazy; rozmiary liter bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.35",
+    "source_branch": "release/v15.36",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.35; karta „Zespół” w Centrum 360; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.36; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.35: karta „Zespół” w Centrum 360 (funkcja bazy tylko do odczytu)",
-    "release_ci": "WAWIS PR checks + E2E desktop-team-status-v1535",
-    "postdeploy": "Vercel READY/15.35; Centrum 360 → Zespół na komputerze administratora."
+    "code": "15.36: etykieta źródła Urządzeń, Centrum 360 bez stałego rysunku, narzędzie podpisów zwinięte, filtr ostrzeżenia sesji",
+    "release_ci": "WAWIS PR checks + E2E desktop-audit-cleanup-v1536 + installer-signature-backfill-v1439",
+    "postdeploy": "Vercel READY/15.36; Urządzenia: zielone „Źródło: tabela devices”."
   }
 }

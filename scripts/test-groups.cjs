@@ -301,6 +301,7 @@ const GROUPS = {
     'node scripts/smoke-sms-queue-daily-0630-v1418.mjs',
   ],
   desktop: [
+    'node scripts/smoke-audit-cleanup-v1536.mjs',
     'node scripts/smoke-team-status-v1535.mjs',
     'npm run test:smoke:desktop-new-job-compact',
     'node scripts/smoke-quotes-v1505.mjs',

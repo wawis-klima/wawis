@@ -33,6 +33,9 @@ test('14.39: dopisanie podpisu instalatora do starego protokołu montażu', asyn
   await page.getByRole('button', { name: /^Protokoły$/ }).click();
   const card = page.getByTestId('installer-signature-backfill-card');
   await expect(card.getByTestId('installer-signature-backfill-count')).toContainText('Do uzupełnienia: 1');
+  // 15.36: narzędzie zwinięte pod „Narzędzia” — przycisk dopiero po rozwinięciu.
+  await expect(card.getByTestId('installer-signature-backfill-run')).toBeHidden();
+  await card.locator('summary').click();
   await card.getByTestId('installer-signature-backfill-run').click();
   await expect(card.getByTestId('installer-signature-backfill-result')).toContainText('Dodano podpis instalatora: 1.', { timeout: 30_000 });
 

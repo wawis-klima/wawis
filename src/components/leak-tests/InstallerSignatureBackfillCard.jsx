@@ -52,11 +52,22 @@ export default function InstallerSignatureBackfillCard({ supabase }) {
   if (!error && !result && items && !items.length) return null;
   if (!error && !result && !items) return null;
 
+  // 15.36 (audyt 17.12.2026): jednorazowe narzędzie zwinięte pod „Narzędzia” na dole zakładki — nie zajmuje już
+  // góry ekranu. Otwiera się samo, gdy trwa dopisywanie albo jest wynik lub błąd.
+  const forceOpen = Boolean(busy || result || error);
   return (
-    <section className="card protocolsExportCard" data-testid="installer-signature-backfill-card">
+    <details className="card protocolsExportCard protocolsToolsDetails" data-testid="installer-signature-backfill-card" open={forceOpen || undefined}>
+      <summary className="protocolsToolsSummary">
+        <span className="protocolsToolsLabel">Narzędzia</span>
+        <span className="protocolsToolsTitle">Podpis instalatora w starszych protokołach</span>
+        {items?.length ? (
+          <span className="protocolsToolsCount" data-testid="installer-signature-backfill-count">
+            Do uzupełnienia: <strong>{ready.length}</strong>{blocked.length ? ` · nie da się teraz: ${blocked.length}` : ''}
+          </span>
+        ) : null}
+      </summary>
       <div className="leakTestsHead">
         <div>
-          <h2>Podpis instalatora w starszych protokołach</h2>
           <p className="leakTestsLead">
             Protokoły montażu zapisane przed 08.11.2026 nie mają podpisu instalatora. Aplikacja dopisze go w polu
             „Pieczątka i podpis instalatora” (wzór osoby, która zakończyła montaż) — reszta dokumentu i podpis klienta bez zmian.
@@ -64,11 +75,6 @@ export default function InstallerSignatureBackfillCard({ supabase }) {
           </p>
         </div>
       </div>
-      {items?.length ? (
-        <p data-testid="installer-signature-backfill-count">
-          Do uzupełnienia: <strong>{ready.length}</strong>{blocked.length ? ` · nie da się teraz: ${blocked.length}` : ''}
-        </p>
-      ) : null}
       {blocked.length && !busy ? (
         <ul className="protocolsBackfillList">
           {blocked.map((item) => (
@@ -99,6 +105,6 @@ export default function InstallerSignatureBackfillCard({ supabase }) {
           ) : null}
         </div>
       ) : null}
-    </section>
+    </details>
   );
 }
