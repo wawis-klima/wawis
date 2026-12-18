@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.33",
+  "version": "15.34",
   "scope": "full",
-  "release_branch": "release/v15.33",
+  "release_branch": "release/v15.34",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Audyt 17.12.2026: czytnik kodów z jsDelivr bez kontroli integralności; „Wystaw fakturę” ucięty w szczegółach obok listy; nachodzące etykiety karty urządzenia (1366 px); 3 zgłoszenia CSP inline z jednego komputera. Decyzja właściciela 17.12.2026 („Tak rób”). Bez zmian bazy; rozmiary liter bez zmian."
+    "notes": "Decyzja właściciela 18.12.2026: włączenie blokowania CSP. Obserwacja 14.49–15.33: zero zgłoszeń z aplikacji poza 3 z jednego komputera (rozszerzenie). Znaleziony brak skrótu skryptu 404.html (naklejka QR). Bez zmian bazy i kodu aplikacji."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.33",
+    "source_branch": "release/v15.34",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.33; /ocr/barcode-detector-3.2.1/ponyfill.js i zxing_reader.wasm dostępne; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.34; nagłówek Content-Security-Policy na produkcji; /u/<KOD> przekierowuje; brak zgłoszeń app.csp.* z aplikacji.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.33: czytnik kodów z /ocr/ (bez jsDelivr); szczegóły montażu i karta urządzenia w wąskim panelu; CSP: rodzaj extension",
-    "release_ci": "WAWIS PR checks + E2E desktop-details-fit-v1533 + nameplate built mobile-barcode-reader-self-hosted-v1533 + WebKit built",
-    "postdeploy": "Vercel READY/15.33; pliki czytnika z /ocr/ (200); test na iPhonie: skaner naklejki QR i odczyt tabliczki."
+    "code": "15.34: CSP wymuszana (skrót 404.html dla naklejki QR)",
+    "release_ci": "WAWIS PR checks + built/WebKit csp-enforced-v1534",
+    "postdeploy": "Vercel READY/15.34; nagłówek CSP; przekierowanie /u/<KOD>; test na iPhonie: naklejka QR aparatem, odczyt tabliczki."
   }
 }

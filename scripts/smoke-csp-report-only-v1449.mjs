@@ -1,8 +1,10 @@
-// WAWIS 14.49 — pełna polityka CSP w trybie Report-Only + Permissions-Policy (audyt 20.11.2026, decyzja właściciela).
+// WAWIS 14.49 — pełna polityka CSP + Permissions-Policy (audyt 20.11.2026, decyzja właściciela).
 // RED na 14.48: vercel.json ma tylko `frame-ancestors 'self'` — brak ograniczeń skryptów, połączeń, obrazów i workerów
 // oraz brak Permissions-Policy; zdarzenia `securitypolicyviolation` nie trafiają do diagnostyki.
-// Report-Only: przeglądarka niczego nie blokuje (aparat, mikrofon, OCR, PDF, czytnik kodów działają jak dotąd),
-// a każde źródło spoza listy trafia do diagnostyki jako `app.csp.<dyrektywa>.<źródło>.warning` bez adresu URL.
+// 14.49–15.33: tryb Report-Only (obserwacja). 15.34 (decyzja właściciela 18.12.2026): ta sama polityka WYMUSZANA,
+// jeden nagłówek Content-Security-Policy z `frame-ancestors 'self'`. Każde naruszenie nadal trafia do diagnostyki
+// jako `app.csp.<dyrektywa>.<źródło>.warning` bez adresu URL. Każdy skrypt inline w plikach HTML (index.html
+// i 404.html — przekierowanie naklejki QR /u/<KOD>) musi mieć swój skrót w script-src.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -20,11 +22,11 @@ import { getDiagnosticSeverity } from '../src/modules/diagnostics-core.js';
 
 const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
 const headers = Object.fromEntries(vercel.headers[0].headers.map(({ key, value }) => [key.toLowerCase(), value]));
-const reportOnly = headers['content-security-policy-report-only'];
-assert.ok(reportOnly, 'jest nagłówek Content-Security-Policy-Report-Only');
-assert.equal(headers['content-security-policy'], "frame-ancestors 'self'", 'wymuszana CSP bez zmian (tylko osadzanie)');
+const enforced = headers['content-security-policy'];
+assert.ok(enforced, 'jest wymuszany nagłówek Content-Security-Policy');
+assert.equal(headers['content-security-policy-report-only'], undefined, '15.34: bez osobnej polityki Report-Only');
 
-const policy = new Map(reportOnly.split(';').map((part) => part.trim()).filter(Boolean).map((part) => {
+const policy = new Map(enforced.split(';').map((part) => part.trim()).filter(Boolean).map((part) => {
   const [name, ...sources] = part.split(/\s+/);
   return [name, sources];
 }));
@@ -33,19 +35,29 @@ for (const directive of ['default-src', 'script-src', 'style-src', 'img-src', 'f
   'worker-src', 'frame-src', 'manifest-src', 'object-src', 'base-uri', 'form-action']) {
   assert.ok(policy.has(directive), `dyrektywa ${directive}`);
 }
-assert.equal(policy.has('frame-ancestors'), false, 'frame-ancestors jest ignorowane w Report-Only — zostaje w wymuszanej CSP');
+assert.deepEqual(policy.get('frame-ancestors'), ["'self'"], 'osadzanie tylko na tej samej stronie (jak od 14.16)');
 assert.deepEqual(policy.get('object-src'), ["'none'"]);
 assert.ok(!has('script-src', "'unsafe-inline'") && !has('script-src', "'unsafe-eval'"), 'skrypty bez unsafe-inline/unsafe-eval');
 assert.ok(has('script-src', "'wasm-unsafe-eval'"), 'OCR (Tesseract WASM) i czytnik kodów (zxing WASM)');
 
-// Skrypt startowy w index.html (raport startu) musi mieć poprawny hash — każda jego zmiana wymaga nowego hasha.
-const indexHtml = fs.readFileSync('index.html', 'utf8');
-const inlineScripts = [...indexHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
-assert.ok(inlineScripts.length >= 1, 'index.html ma skrypt startowy');
-for (const body of inlineScripts) {
-  const hash = `'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`;
-  assert.ok(has('script-src', hash), `script-src zawiera hash skryptu inline z index.html (${hash})`);
+// Każdy skrypt inline w każdym pliku HTML musi mieć poprawny skrót — każda zmiana skryptu wymaga nowego skrótu.
+// 15.34: także public/404.html (naklejka QR zeskanowana aparatem: /u/<KOD> → /?qr=<KOD>); bez skrótu wymuszona CSP
+// zablokowałaby przekierowanie i klient zobaczyłby „Nie znaleziono strony”.
+const htmlFiles = ['index.html', ...fs.readdirSync('public').filter((name) => name.endsWith('.html')).map((name) => `public/${name}`)];
+assert.ok(htmlFiles.includes('public/404.html'), 'public/404.html sprawdzany');
+const hashedScripts = [];
+for (const file of htmlFiles) {
+  const html = fs.readFileSync(file, 'utf8');
+  assert.doesNotMatch(html, /\son[a-z]+\s*=\s*["']/i, `${file}: bez atrybutów zdarzeń (onclick= itp.)`);
+  for (const match of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+    const hash = `'sha256-${crypto.createHash('sha256').update(match[1], 'utf8').digest('base64')}'`;
+    assert.ok(has('script-src', hash), `script-src zawiera skrót skryptu inline z ${file} (${hash})`);
+    hashedScripts.push(file);
+  }
 }
+assert.ok(hashedScripts.includes('index.html') && hashedScripts.includes('public/404.html'), 'skrypty inline: index.html i 404.html');
+const extraHashes = (policy.get('script-src') || []).filter((source) => source.startsWith("'sha256-"));
+assert.equal(extraHashes.length, hashedScripts.length, 'w script-src tylko skróty istniejących skryptów');
 
 // Supabase: REST, Storage (podpisane linki do zdjęć/PDF), Edge Functions i Realtime.
 const supabaseOrigin = `https://${CSP_SUPABASE_HOST}`;
@@ -170,4 +182,4 @@ for (const file of ['src/modules/diagnostics.js', 'src/mobile791/modules/diagnos
   assert.ok(source.indexOf('installCspViolationDiagnostics(logDiagnostic)', install) > install, `${file}: nasłuch CSP`);
 }
 
-console.log('PASS WAWIS 14.49 — CSP Report-Only (Supabase, Open-Meteo, czytnik kodów z /ocr/ bez CDN, OCR/WASM, blob:, hash skryptu startowego, rozszerzenia przeglądarki), Permissions-Policy (aparat i mikrofon dla aplikacji), zgłoszenia CSP w diagnostyce bez adresów.');
+console.log('PASS WAWIS 14.49/15.34 — CSP wymuszana (Supabase, Open-Meteo, czytnik kodów z /ocr/ bez CDN, OCR/WASM, blob:, hash skryptu startowego, rozszerzenia przeglądarki), Permissions-Policy (aparat i mikrofon dla aplikacji), zgłoszenia CSP w diagnostyce bez adresów.');

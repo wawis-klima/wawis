@@ -33,6 +33,8 @@ export default defineConfig({
     'mobile-indexeddb-newer-version-v1376.spec.js',
     // 15.32: lżejsza aktualizacja — kopiowanie niezmienionych plików z poprzedniej wersji (Cache API jak w Safari).
     'mobile-precache-reuse-v1532.spec.js',
+    // 15.34: wymuszona CSP w silniku Safari (wasm-unsafe-eval, workery OCR, przekierowanie naklejki QR).
+    'csp-enforced-v1534.spec.js',
     'mobile-lazy-screen-fallback-v1376.spec.js',
     'mobile-protocol-signature-offline-v1377.spec.js',
     'mobile-protocol-record-unknown-v1378.spec.js',

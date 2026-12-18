@@ -1,6 +1,6 @@
-// WAWIS 14.49 — obserwacja polityki CSP w trybie Report-Only (decyzja właściciela 20.11.2026).
-// Przeglądarka NIE blokuje niczego (nagłówek Content-Security-Policy-Report-Only), tylko zgłasza
-// zdarzenie `securitypolicyviolation`. Zapisujemy je w diagnostyce jako stały typ zdarzenia:
+// WAWIS 14.49 — zgłoszenia polityki CSP do diagnostyki (decyzja właściciela 20.11.2026). 14.49–15.33 tryb Report-Only,
+// od 15.34 polityka wymuszana (decyzja 18.12.2026) — każde zablokowane źródło nadal trafia tu jako zgłoszenie.
+// Przeglądarka blokuje źródła spoza listy (od 15.34) i zgłasza zdarzenie `securitypolicyviolation`. Zapisujemy je w diagnostyce jako stały typ zdarzenia:
 //   app.csp.<dyrektywa>.<źródło>.warning
 // Zgodnie z zasadami diagnostyki nie zapisujemy adresów URL ani ścieżek — tylko dyrektywę z zamkniętej
 // listy i rodzaj źródła z zamkniętej listy (np. supabase, jsdelivr, inline, eval, extension). Po tygodniu bez zgłoszeń

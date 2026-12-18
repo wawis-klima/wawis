@@ -12,20 +12,20 @@ assert.equal(rule.source, '/(.*)', 'nagłówki dla wszystkich adresów');
 const headers = Object.fromEntries(rule.headers.map(({ key, value }) => [key.toLowerCase(), value]));
 // 14.49 (decyzja właściciela 20.11.2026): dochodzą CSP w trybie Report-Only i Permissions-Policy
 // z aparatem i mikrofonem dla aplikacji — szczegóły w smoke-csp-report-only-v1449.mjs.
+// 15.34 (decyzja właściciela 18.12.2026): CSP wymuszana — jeden nagłówek, bez Report-Only.
 assert.deepEqual(Object.keys(headers).sort(), [
   'content-security-policy',
-  'content-security-policy-report-only',
   'permissions-policy',
   'referrer-policy',
   'x-content-type-options',
   'x-frame-options',
 ], 'dokładnie te nagłówki');
 assert.equal(headers['x-frame-options'], 'SAMEORIGIN');
-assert.equal(headers['content-security-policy'], "frame-ancestors 'self'");
+assert.match(headers['content-security-policy'], /(?:^|; )frame-ancestors 'self'(?:;|$)/);
 assert.equal(headers['x-content-type-options'], 'nosniff');
 assert.equal(headers['referrer-policy'], 'strict-origin-when-cross-origin');
-assert.doesNotMatch(headers['content-security-policy'], /script-src|default-src|connect-src|img-src|worker-src/,
-  'WYMUSZANA CSP nadal nie ogranicza skryptów, połączeń, obrazów ani workerów (tylko Report-Only)');
+// Pełna polityka (skrypty, połączenia, obrazy, workery) — szczegóły w smoke-csp-report-only-v1449.mjs.
+assert.match(headers['content-security-policy'], /default-src 'self'/, 'wymuszana CSP ogranicza źródła (15.34)');
 assert.match(headers['permissions-policy'], /(?:^|, )camera=\(self\)(?:,|$)/, 'aparat dla aplikacji bez zmian');
 assert.match(headers['permissions-policy'], /(?:^|, )microphone=\(self\)(?:,|$)/, 'mikrofon (dyktowanie) bez zmian');
 assert.doesNotMatch(JSON.stringify(rule.headers), /cache-control/i, 'pamięć podręczna i service worker bez zmian');
@@ -40,4 +40,4 @@ assert.match(vercel.buildCommand, /vercel-deploy-guard\.cjs/);
 assert.match(vercel.buildCommand, /release-policy-gate\.cjs --deploy/);
 assert.deepEqual(vercel.regions, ['fra1']);
 
-console.log('PASS WAWIS 14.16/14.49 — nagłówki: SAMEORIGIN, frame-ancestors self, nosniff, referrer, CSP Report-Only, Permissions-Policy; aparat, mikrofon, OCR i PDF bez zmian.');
+console.log('PASS WAWIS 14.16/14.49 — nagłówki: SAMEORIGIN, frame-ancestors self, nosniff, referrer, CSP wymuszana (15.34), Permissions-Policy; aparat, mikrofon, OCR i PDF bez zmian.');
