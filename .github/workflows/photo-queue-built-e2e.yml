@@ -44,7 +44,7 @@ jobs:
 
       - name: Verify built E2E evidence (fail-closed)
         if: always()
-        run: node scripts/verify-built-photo-queue-e2e.cjs playwright-report-built/results.json 17  # 15.32: +1 lżejsza aktualizacja (kopia niezmienionych plików); 14.34: +2 wzory podpisów (administrator / pracownik)
+        run: node scripts/verify-built-photo-queue-e2e.cjs playwright-report-built/results.json 22  # 15.34: +5 wymuszona CSP; 15.32: +1 lżejsza aktualizacja (kopia niezmienionych plików); 14.34: +2 wzory podpisów (administrator / pracownik)
 
       - name: Upload report
         if: always()

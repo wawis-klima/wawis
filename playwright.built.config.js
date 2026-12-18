@@ -21,6 +21,8 @@ export default defineConfig({
     'mobile-protocol-record-unknown-v1378.spec.js',
     // 14.30: style telefonu dopiero po buildzie (okno podpisu bez CSS na produkcji). 14.33: okno wzoru podpisu.
     'signature-pattern-v1433.spec.js',
+    // 15.34: wymuszona CSP z vercel.json — strony bez logowania, komputer, telefon (OCR, czytnik, zdjęcie, PDF).
+    'csp-enforced-v1534.spec.js',
   ],
   timeout: 90_000,
   expect: { timeout: 10_000 },
