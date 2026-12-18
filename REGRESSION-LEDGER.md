@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.36 — porządki z audytu i etykieta źródła Urządzeń
+
+- Urządzenia: `sourceMode === 'devices-rpc'` przy źródłach `devices-rpc-v2-paged` (komputer) / `devices-rpc-v2` (telefon) dawało „Źródło awaryjne: montaże” na produkcji. Ukryte, bo atrapa bazy domyślnie nie ma listy v2 (testy widziały prawdziwy tryb awaryjny). Teraz etykieta = `hasWritableDevicesRpc` (startsWith). Strażnicy: `smoke-audit-cleanup-v1536.mjs`, E2E `desktop-audit-cleanup-v1536.spec.js` z listą v2 włączoną w teście (RED: „Źródło awaryjne”). Próba włączenia v2 domyślnie w atrapie: 6 testów (SMS „Po okresie przypomnień”, licznik zgłoszeń) przygotowuje dane tylko w montażach — OPEN, do osobnego wydania (uzupełnić ich dane o katalog urządzeń).
+- Centrum 360 bez `Sparkline`; narzędzie podpisów w `<details>`; filtr `isIgnoredConsoleDiagnostic` (tylko „Multiple GoTrueClient instances”) w obu przechwytywaniach konsoli. Status: CLOSED po zielonym Closure Gate.
+
 ## 15.35 — karta „Zespół” (decyzja właściciela 18.12.2026)
 
 - Problem z audytu: PUSH Krystiana trafiał na stary telefon (0 wyświetlonych od 8.10) i nikt tego nie widział. Karta w Centrum 360 z funkcji `admin_team_status_v1535` (SECURITY DEFINER, `search_path=''`, `current_user_is_admin()`, `revoke … from public, anon`; tylko SELECT). Strażnicy: `smoke-team-status-v1535.mjs` (m.in. brak insert/update/delete/drop w migracji, brak pól e-mail/endpoint/treści, błąd bazy ≠ pusta lista), E2E `desktop-team-status-v1535.spec.js` (RED na 15.34: brak karty). `smoke-supabase-access-v1525` — funkcja w zapisie produkcji i w atrapie. Status: CLOSED po zielonym Closure Gate.

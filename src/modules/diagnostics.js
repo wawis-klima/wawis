@@ -15,7 +15,7 @@ import {
 } from './diagnostic-privacy.js';
 export { setDiagnosticUser } from './diagnostic-privacy.js';
 
-import { getSafeDiagnosticDetails } from './diagnostic-error-codes.js';
+import { getSafeDiagnosticDetails, isIgnoredConsoleDiagnostic } from './diagnostic-error-codes.js';
 
 const DIAGNOSTIC_EXPORT_MAX_ENTRIES = 180;
 const REMOTE_DIAGNOSTIC_INTERVAL_MS = 2 * 60 * 1000;
@@ -441,7 +441,8 @@ export function installDiagnosticConsoleCapture() {
 
     console[methodName] = (...args) => {
       try {
-        logDiagnostic(`console.${methodName}`, { args });
+        // 15.36: informacyjne ostrzeżenia bibliotek (np. dwa klienty sesji) tylko w konsoli, bez zdarzenia.
+        if (!isIgnoredConsoleDiagnostic(args)) logDiagnostic(`console.${methodName}`, { args });
       } catch {
         // ignore diagnostic write errors
       }

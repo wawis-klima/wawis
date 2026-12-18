@@ -1131,6 +1131,8 @@ export function createMockSupabaseClient() {
       }
       // 15.22: lista urządzeń tylko na życzenie testu (store.mockDevicesRpcV2 = true) — pozostałe testy działają
       // jak dotąd (bez tej funkcji), bo część z nich zakłada wyniki liczone bez katalogu urządzeń.
+      // 15.36: próba włączenia domyślnie — testy SMS „Po okresie przypomnień” i licznik zgłoszeń przygotowują dane
+      // tylko w montażach (bez katalogu urządzeń). Przełączenie wymaga uzupełnienia ich danych — osobne wydanie.
       if (name === 'admin_list_devices_with_contractor_v2' && store.mockDevicesRpcV2 === true) {
         const rows = (store.devices || []).map((device) => {
           const contractor = (store.contractors || []).find((item) => item.id === device.contractor_id) || null;

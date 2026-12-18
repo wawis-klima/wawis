@@ -529,8 +529,9 @@ export default function DevicesPanel({ supabase, userId, jobs = [], isAdmin, ref
             zasilane z modułu Montaże, a status urządzenia jest utrzymywany niezależnie pod przyszły serwis i SMS.
           </p>
           <div className="devicesSourceNote">
-            <span className={`badge ${sourceMode === 'devices-rpc' ? 'badgeGreen' : 'badgeAmber'}`}>
-              {sourceMode === 'devices-rpc' ? 'Źródło: tabela devices' : 'Źródło awaryjne: montaże'}
+            {/* 15.36: źródło „devices-rpc-v2” / „devices-rpc-v1” to też tabela urządzeń (jak na komputerze). */}
+            <span className={`badge ${hasWritableDevicesRpc ? 'badgeGreen' : 'badgeAmber'}`}>
+              {hasWritableDevicesRpc ? 'Źródło: tabela devices' : 'Źródło awaryjne: montaże'}
             </span>
           </div>
         </div>

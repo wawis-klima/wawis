@@ -1,5 +1,5 @@
 ## Aktualna wersja
-- 15.35
+- 15.36
 
 WAWIS 13.62: pilna naprawa zapisu zdjęć i tabliczek na iPhonach z lokalną bazą zdjęć v4 (pozostałość po wycofanych 13.42–13.48). Aplikacja otwiera bazę v3, v4 i przyszłe bez obniżania wersji, pokazuje „Zapisano na telefonie” tylko po rzeczywistym zapisie, nie zawiesza się przy zablokowanej bazie wstrzymuje stare zdjęcia z 22.10 do decyzji użytkownika („Wyślij stare zdjęcia” / „Usuń stare zdjęcia”) i oferuje akcję „Napraw kolejkę zdjęć” (wyłącznie po potwierdzeniu; usuwa tylko niewysłane zdjęcia z telefonu). Bez zmian backendu i transportu uploadu.
 
@@ -1068,6 +1068,7 @@ Aplikacja do katalogowania montaży klimatyzatorów dla firmy Wawis Klimatyzacja
 8. Globalne wyszukiwanie desktopowe znajduje klienta również po dodatkowym adresie, nazwie lokalizacji i notatce.
 
 ## Ostatnia poprawka
+- wersja `15.36` — Urządzenia: poprawna etykieta źródła (tabela devices); Centrum 360 bez stałego rysunku „trendu”; narzędzie podpisów pod „Narzędzia”; mniej szumu w Diagnostyce.
 - wersja `15.35` — karta „Zespół” w Centrum 360: wersja na telefonie, aktywność, powiadomienia, kolejka zdjęć i tabliczki każdej osoby.
 - wersja `15.34` — ochrona CSP włączona (blokuje, nie tylko raportuje); skrót skryptu przekierowania naklejki QR w 404.html.
 - wersja `15.33` — czytnik kodów (EAN, Code 128, QR) z własnego serwera zamiast jsDelivr; komputer: „Wystaw fakturę” i tytuł w szczegółach montażu obok listy, karta urządzenia bez nachodzących etykiet; CSP rozpoznaje rozszerzenia przeglądarki.

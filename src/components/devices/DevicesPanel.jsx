@@ -589,8 +589,10 @@ export default function DevicesPanel({ supabase, userId, jobs = [], isAdmin, ref
           <div className="sectionPill">Katalog administratora</div>
           <h1>Urządzenia</h1>
           <div className="devicesSourceNote">
-            <span className={`badge ${sourceMode === 'devices-rpc' ? 'badgeGreen' : 'badgeAmber'}`}>
-              {sourceMode === 'devices-rpc' ? 'Źródło: tabela devices' : 'Źródło awaryjne: montaże'}
+            {/* 15.36: odczyt stronicowany zwraca „devices-rpc-v2-paged” / „devices-rpc-v1-paged” — wcześniej porównanie
+                z dokładnym „devices-rpc” pokazywało „Źródło awaryjne”, choć dane były z tabeli urządzeń. */}
+            <span className={`badge ${hasWritableDevicesRpc ? 'badgeGreen' : 'badgeAmber'}`}>
+              {hasWritableDevicesRpc ? 'Źródło: tabela devices' : 'Źródło awaryjne: montaże'}
             </span>
           </div>
         </div>
