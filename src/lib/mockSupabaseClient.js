@@ -681,6 +681,25 @@ export function createMockSupabaseClient() {
               userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', current: String(item.id) === String(me) }] };
         }), error: null };
       }
+      // 15.35: karta „Zespół” (jak admin_team_status_v1535 — tylko administrator, tylko odczyt). Test może podać
+      // własne wiersze (store.mockTeamStatusRows) albo wymusić błąd (store.mockTeamStatusError).
+      if (name === 'admin_team_status_v1535') {
+        const me = restoreSession(store.users)?.user?.id || '';
+        const meProfile = (store.profiles || []).find((item) => String(item.id) === String(me));
+        if (!/^(admin|administrator)$/i.test(String(meProfile?.role || '').trim())) {
+          return { data: null, error: { message: 'Tylko administrator może odczytać stan zespołu.', code: '42501' } };
+        }
+        if (store.mockTeamStatusError) return { data: null, error: { message: String(store.mockTeamStatusError), code: 'XX000' } };
+        const rows = Array.isArray(store.mockTeamStatusRows) ? clone(store.mockTeamStatusRows) : (store.profiles || [])
+          .filter((item) => /^(employee|pracownik|admin|administrator)$/i.test(String(item.role || '').trim()))
+          .map((item) => ({
+            user_id: item.id, full_name: item.full_name, role: item.role,
+            phone_version: null, phone_seen_at: null, queue_pending: null, queue_errors: null,
+            last_activity_at: nowIso(), push_active_subscriptions: 1, push_sent_30d: 0, push_displayed_30d: 0,
+            push_last_displayed_at: null, nameplate_issues_7d: 0, photos_7d: 0,
+          }));
+        return { data: { generated_at: nowIso(), rows }, error: null };
+      }
       // 15.05: wyceny (jak quote_save_v1505 — numer W/MM/RRRR/NN, pozycje zastępowane w całości; tylko administrator).
       if (name === 'quote_save_v1505') {
         const me = restoreSession(store.users)?.user?.id || '';

@@ -5,7 +5,7 @@
 // w kodzie aplikacji. Plik trafia tylko do atrap i testów — aplikacja go nie importuje.
 // Odświeżenie: po każdej zmianie uprawnień, tabel, funkcji bazy albo funkcji serwera na produkcji.
 
-export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-17'; // 15.26: po odebraniu dostępu anon
+export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-18'; // 15.35: admin_team_status_v1535 (karta „Zespół”)
 
 // Tabele public: S = SELECT, I = INSERT, U = UPDATE, D = DELETE dla roli `authenticated`;
 // małe litery = uprawnienie tylko do wybranych kolumn, „-” = brak.
@@ -66,7 +66,7 @@ admin_get_sms_settings admin_import_nameplate_products admin_list_contractors ad
 admin_list_devices_basic admin_list_devices_for_service admin_list_devices_with_contractor
 admin_list_devices_with_contractor_v2 admin_list_ended_reminder_dismissals_v1514 admin_list_user_logins_v1476
 admin_restore_deleted_job admin_set_fuel_purchase_price_v1389 admin_set_job_vat_invoice_issued admin_set_sms_phone_v1515
-admin_set_user_blocked_v1476 admin_sync_device_from_job admin_sync_devices_from_jobs admin_update_device_status
+admin_set_user_blocked_v1476 admin_sync_device_from_job admin_sync_devices_from_jobs admin_team_status_v1535 admin_update_device_status
 admin_upsert_contractor admin_upsert_device admin_upsert_nameplate_product admin_upsert_sms_settings
 calculate_service_due_date change_job_status_guarded current_user_can_access_job current_user_can_edit_job
 current_user_can_finalize_job current_user_can_view_job current_user_can_write_job_protocol current_user_is_admin

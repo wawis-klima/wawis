@@ -169,7 +169,8 @@
     "supabase/migrations/20261215110000_sms_reminder_extend_send_now_v1513.sql",
     "supabase/migrations/20261215130000_sms_reminder_dismiss_v1514.sql",
     "supabase/migrations/20261215140000_sms_missing_phone_v1515.sql",
-    "supabase/migrations/20261217110000_revoke_anon_execute_v1526.sql"
+    "supabase/migrations/20261217110000_revoke_anon_execute_v1526.sql",
+    "supabase/migrations/20261218180000_admin_team_status_v1535.sql"
   ],
   "migrationCoverageFrom": "20260917000000"
 }

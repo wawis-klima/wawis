@@ -4,6 +4,7 @@ import AdminDesktopShell from "./AdminDesktopShell.jsx";
 import "../../styles/desktop-jobs-split-height-v1530.css";
 import "../../styles/desktop-split-fit-v1531.css";
 import "../../styles/desktop-details-fit-v1533.css";
+import "../../styles/centrum360-team-v1535.css";
 
 function useIndependentWheelScroll(enabled) {
   const paneRef = useRef(null);

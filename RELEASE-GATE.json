@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.34",
+  "version": "15.35",
   "scope": "full",
-  "release_branch": "release/v15.34",
+  "release_branch": "release/v15.35",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Decyzja właściciela 18.12.2026: włączenie blokowania CSP. Obserwacja 14.49–15.33: zero zgłoszeń z aplikacji poza 3 z jednego komputera (rozszerzenie). Znaleziony brak skrótu skryptu 404.html (naklejka QR). Bez zmian bazy i kodu aplikacji."
+    "notes": "Decyzja właściciela 18.12.2026: karta „Zespół”. Nowa funkcja bazy tylko do odczytu (admin_team_status_v1535) założona na produkcji przed wydaniem; bez zmian tabel, danych, RLS. Rozmiary liter bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.34",
+    "source_branch": "release/v15.35",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.34; nagłówek Content-Security-Policy na produkcji; /u/<KOD> przekierowuje; brak zgłoszeń app.csp.* z aplikacji.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.35; karta „Zespół” w Centrum 360; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.34: CSP wymuszana (skrót 404.html dla naklejki QR)",
-    "release_ci": "WAWIS PR checks + built/WebKit csp-enforced-v1534",
-    "postdeploy": "Vercel READY/15.34; nagłówek CSP; przekierowanie /u/<KOD>; test na iPhonie: naklejka QR aparatem, odczyt tabliczki."
+    "code": "15.35: karta „Zespół” w Centrum 360 (funkcja bazy tylko do odczytu)",
+    "release_ci": "WAWIS PR checks + E2E desktop-team-status-v1535",
+    "postdeploy": "Vercel READY/15.35; Centrum 360 → Zespół na komputerze administratora."
   }
 }
