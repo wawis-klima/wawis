@@ -16,13 +16,25 @@ const cspHeader = vercel.headers.flatMap((rule) => rule.headers).find((header) =
 const PRODUCTION_SUPABASE = 'https://uohziyaudbpwmupvljyd.supabase.co';
 const MOCK_SUPABASE = 'https://mock-supabase.invalid';
 const CSP = String(cspHeader?.value || '').replaceAll(PRODUCTION_SUPABASE, `${PRODUCTION_SUPABASE} ${MOCK_SUPABASE}`);
-const NOT_FOUND_HTML = fs.readFileSync(path.resolve('dist-e2e-built/404.html'), 'utf8');
+// public/404.html trafia do builda bez zmian (katalog public) — ten sam plik, który Vercel podaje dla /u/<KOD>.
+const NOT_FOUND_HTML = fs.readFileSync(path.resolve('public/404.html'), 'utf8');
 
 test.use({ serviceWorkers: 'block' });
 
+// Tylko zbudowana aplikacja (playwright.built.config.js, playwright.webkit-built.config.js): serwer deweloperski
+// Vite wstrzykuje własne skrypty i połączenia (HMR), których produkcja nie ma.
+async function skipUnlessBuilt(request) {
+  // Serwer deweloperski odpowiada stroną HTML na każdy adres — liczy się tylko prawdziwy plik JSON z budowy.
+  const manifest = await request.get('/precache-manifest.json')
+    .then((response) => response.ok() && /json/i.test(response.headers()['content-type'] || ''))
+    .catch(() => false);
+  test.skip(!manifest, 'Test wymaga budowy produkcyjnej (playwright.built.config.js).');
+}
+
 async function enforceCsp(context, baseURL) {
   const origin = new URL(baseURL).origin;
-  await context.route((url) => url.origin === origin, async (route) => {
+  // Tylko http(s): WebKit przepuszcza tu też adresy blob: tej strony (podgląd zdjęcia, PDF), których route.fetch nie pobierze.
+  await context.route((url) => /^https?:$/.test(url.protocol) && url.origin === origin, async (route) => {
     const { pathname } = new URL(route.request().url());
     if (/^\/u\/[0-9A-Za-z-]{8,9}\/?$/.test(pathname)) {
       return route.fulfill({ status: 404, contentType: 'text/html; charset=utf-8', headers: { 'content-security-policy': CSP }, body: NOT_FOUND_HTML });
@@ -62,7 +74,8 @@ test('15.34 sanity: polityka z vercel.json jest wymuszana (nagłówek Content-Se
 test.describe('@mobile 15.34 CSP wymuszone — strony bez logowania', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('naklejka QR zeskanowana aparatem: /u/<KOD> → 404.html przekierowuje → formularz klienta wysyła zgłoszenie', async ({ page, context, baseURL }) => {
+  test('naklejka QR zeskanowana aparatem: /u/<KOD> → 404.html przekierowuje → formularz klienta wysyła zgłoszenie', async ({ page, context, baseURL, request }) => {
+    await skipUnlessBuilt(request);
     await enforceCsp(context, baseURL);
     const consoleMessages = collectConsoleViolations(page);
     const submitted = [];
@@ -89,7 +102,8 @@ test.describe('@mobile 15.34 CSP wymuszone — strony bez logowania', () => {
     await expectNoViolations(page, consoleMessages);
   });
 
-  test('wycena dla klienta: treść i „Akceptuję”', async ({ page, context, baseURL }) => {
+  test('wycena dla klienta: treść i „Akceptuję”', async ({ page, context, baseURL, request }) => {
+    await skipUnlessBuilt(request);
     await enforceCsp(context, baseURL);
     const consoleMessages = collectConsoleViolations(page);
     await page.route(`${MOCK_SUPABASE}/functions/v1/quote-public`, async (route) => {
@@ -118,7 +132,8 @@ test.describe('@mobile 15.34 CSP wymuszone — strony bez logowania', () => {
 test.describe('15.34 CSP wymuszone — komputer administratora', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('wszystkie moduły i szczegóły zakończonego montażu bez naruszeń', async ({ page, context, baseURL }) => {
+  test('wszystkie moduły i szczegóły zakończonego montażu bez naruszeń', async ({ page, context, baseURL, request }) => {
+    await skipUnlessBuilt(request);
     test.setTimeout(180_000);
     await enforceCsp(context, baseURL);
     const consoleMessages = collectConsoleViolations(page);
@@ -148,7 +163,8 @@ test.describe('@mobile 15.34 CSP wymuszone — telefon pracownika', () => {
   const { defaultBrowserType: _defaultBrowserType, ...iphone14 } = devices['iPhone 14'];
   test.use(iphone14);
 
-  test('zdjęcie montażu i odczyt tabliczki (OCR + czytnik kodów WebAssembly) bez naruszeń', async ({ page, context, baseURL }) => {
+  test('zdjęcie montażu i odczyt tabliczki (OCR + czytnik kodów WebAssembly) bez naruszeń', async ({ page, context, baseURL, request }) => {
+    await skipUnlessBuilt(request);
     test.setTimeout(200_000);
     await enforceCsp(context, baseURL);
     const consoleMessages = collectConsoleViolations(page);
