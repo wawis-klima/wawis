@@ -2,7 +2,7 @@
 
 ## 15.36 — porządki z audytu i etykieta źródła Urządzeń
 
-- Urządzenia: `sourceMode === 'devices-rpc'` przy źródłach `devices-rpc-v2-paged` (komputer) / `devices-rpc-v2` (telefon) dawało „Źródło awaryjne: montaże” na produkcji. Ukryte, bo atrapa bazy nie miała listy v2 (testy widziały prawdziwy tryb awaryjny). Teraz etykieta = `hasWritableDevicesRpc` (startsWith), atrapa z v2 domyślnie (`mockDevicesRpcV2 !== false`). Strażnicy: `smoke-audit-cleanup-v1536.mjs`, E2E `desktop-audit-cleanup-v1536.spec.js` (RED: „Źródło awaryjne”). Pełny zestaw E2E komputera z nową atrapą: 104/104.
+- Urządzenia: `sourceMode === 'devices-rpc'` przy źródłach `devices-rpc-v2-paged` (komputer) / `devices-rpc-v2` (telefon) dawało „Źródło awaryjne: montaże” na produkcji. Ukryte, bo atrapa bazy domyślnie nie ma listy v2 (testy widziały prawdziwy tryb awaryjny). Teraz etykieta = `hasWritableDevicesRpc` (startsWith). Strażnicy: `smoke-audit-cleanup-v1536.mjs`, E2E `desktop-audit-cleanup-v1536.spec.js` z listą v2 włączoną w teście (RED: „Źródło awaryjne”). Próba włączenia v2 domyślnie w atrapie: 6 testów (SMS „Po okresie przypomnień”, licznik zgłoszeń) przygotowuje dane tylko w montażach — OPEN, do osobnego wydania (uzupełnić ich dane o katalog urządzeń).
 - Centrum 360 bez `Sparkline`; narzędzie podpisów w `<details>`; filtr `isIgnoredConsoleDiagnostic` (tylko „Multiple GoTrueClient instances”) w obu przechwytywaniach konsoli. Status: CLOSED po zielonym Closure Gate.
 
 ## 15.35 — karta „Zespół” (decyzja właściciela 18.12.2026)

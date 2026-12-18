@@ -1,5 +1,5 @@
 // WAWIS 15.36 — porządki z audytu 17.12.2026: Centrum 360 bez stałego rysunku „trendu”, narzędzie podpisów zwinięte
-// pod „Narzędzia”, informacyjne ostrzeżenie „dwa klienty sesji” poza Diagnostyką, atrapa Urządzeń jak produkcja.
+// pod „Narzędzia”, informacyjne ostrzeżenie „dwa klienty sesji” poza Diagnostyką, etykieta źródła Urządzeń.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { isIgnoredConsoleDiagnostic, getSafeDiagnosticDetails } from '../src/modules/diagnostic-error-codes.js';
@@ -25,8 +25,6 @@ for (const file of ['src/modules/diagnostics.js', 'src/mobile791/modules/diagnos
   assert.match(source, /if \(!isIgnoredConsoleDiagnostic\(args\)\) logDiagnostic\(`console\.\$\{methodName\}`, \{ args \}\);/, `${file}: filtr w przechwytywaniu konsoli`);
 }
 
-const mock = fs.readFileSync('src/lib/mockSupabaseClient.js', 'utf8');
-assert.match(mock, /name === 'admin_list_devices_with_contractor_v2' && store\.mockDevicesRpcV2 !== false/, 'atrapa: lista urządzeń v2 domyślnie');
 
 // Etykieta źródła: każde źródło „devices-rpc…” (odczyt v2/v1, stronicowany) to tabela urządzeń. RED na 15.35:
 // porównanie z dokładnym „devices-rpc” pokazywało „Źródło awaryjne: montaże” także na produkcji.
@@ -36,4 +34,4 @@ for (const file of ['src/components/devices/DevicesPanel.jsx', 'src/mobile791/co
   assert.match(source, /\{hasWritableDevicesRpc \? 'Źródło: tabela devices' : 'Źródło awaryjne: montaże'\}/, file);
 }
 
-console.log('PASS WAWIS 15.36 — porządki z audytu: kafelki bez stałego „trendu”, narzędzie podpisów pod „Narzędzia”, bez szumu „dwa klienty sesji”, Urządzenia w atrapie jak na produkcji, etykieta źródła urządzeń.');
+console.log('PASS WAWIS 15.36 — porządki z audytu: kafelki bez stałego „trendu”, narzędzie podpisów pod „Narzędzia”, bez szumu „dwa klienty sesji”, etykieta źródła urządzeń.');
