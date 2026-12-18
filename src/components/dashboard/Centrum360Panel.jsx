@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import TeamStatusPanel from './TeamStatusPanel.jsx';
 import { getJobDeviceRows } from '../../modules/job-devices.js';
 import { buildContractorsWithJobFallback } from '../../modules/contractors.js';
 import { getJobTypeClass, getJobTypeLabel, renderInitialBadges } from '../../utils/jobHelpers.jsx';
@@ -367,6 +368,9 @@ export default function Centrum360Panel({ jobs = [], contractors = [], profiles 
             <button type="button" onClick={() => onNavigate('contractors', 'contractors')}><span>Kontrahenci w bazie</span><strong>{dashboardCounts.contractorsCount}</strong></button>
           </div>
         </div>
+
+        {/* 15.35: karta „Zespół” — stan telefonów pracowników (tylko administrator, tylko odczyt). */}
+        <TeamStatusPanel supabase={supabase} />
       </div>
     </section>
   );

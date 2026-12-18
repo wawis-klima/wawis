@@ -1,0 +1,24 @@
+/* WAWIS 15.35 — karta „Zespół” w Centrum 360. Kolory przez role (tryb jasny i ciemny).
+   Rozmiary liter jak w pozostałych kartach Centrum 360 (15 / 14 / 13 px) — bez nowych rozmiarów. */
+.centrum360TeamPanel{grid-column:1 / -1}
+
+.teamStatusTableWrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.teamStatusTable{width:100%;border-collapse:separate;border-spacing:0;min-width:640px}
+.teamStatusTable th,
+.teamStatusTable td{padding:10px 12px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--wr-line-slate-50)}
+.teamStatusTable thead th{font-size:13px;font-weight:750;color:var(--wr-text-slate-500);line-height:1.25}
+.teamStatusTable tbody tr:last-child th,
+.teamStatusTable tbody tr:last-child td{border-bottom:0}
+.teamStatusTable tbody th{display:grid;gap:2px;min-width:140px}
+.teamStatusName{font-size:15px;font-weight:750;color:var(--wr-text-slate-900)}
+.teamStatusRole{font-size:13px;color:var(--wr-text-slate-500)}
+.teamStatusRowCritical th{border-left:3px solid var(--wr-line-red-500)}
+
+.teamStatusChip{display:inline-flex;align-items:center;min-height:28px;padding:4px 10px;border-radius:999px;border:1px solid var(--wr-line-slate-200);background:var(--wr-bg-slate-50);color:var(--wr-text-slate-700);font-size:13px;font-weight:700;white-space:nowrap}
+.teamStatusChip-ok{border-color:var(--wr-line-green-200);background:var(--wr-bg-green-50);color:var(--wr-text-green-800)}
+.teamStatusChip-warn{border-color:var(--wr-line-amber-300);background:var(--wr-bg-amber-50);color:var(--wr-text-amber-800)}
+.teamStatusChip-bad{border-color:var(--wr-line-red-300);background:var(--wr-bg-red-50);color:var(--wr-text-red-800)}
+.teamStatusChip-neutral{color:var(--wr-text-slate-500)}
+
+.teamStatusError{text-align:left}
+.teamStatusNote{margin:14px 0 0;font-size:13px;line-height:1.35;color:var(--wr-text-slate-500)}

@@ -1,5 +1,9 @@
 # WAWIS — Regression Ledger
 
+## 15.35 — karta „Zespół” (decyzja właściciela 18.12.2026)
+
+- Problem z audytu: PUSH Krystiana trafiał na stary telefon (0 wyświetlonych od 8.10) i nikt tego nie widział. Karta w Centrum 360 z funkcji `admin_team_status_v1535` (SECURITY DEFINER, `search_path=''`, `current_user_is_admin()`, `revoke … from public, anon`; tylko SELECT). Strażnicy: `smoke-team-status-v1535.mjs` (m.in. brak insert/update/delete/drop w migracji, brak pól e-mail/endpoint/treści, błąd bazy ≠ pusta lista), E2E `desktop-team-status-v1535.spec.js` (RED na 15.34: brak karty). `smoke-supabase-access-v1525` — funkcja w zapisie produkcji i w atrapie. Status: CLOSED po zielonym Closure Gate.
+
 ## 15.34 — CSP wymuszana (decyzja właściciela 18.12.2026)
 
 - Polityka z 14.49 przełączona z Report-Only na wymuszaną (jeden nagłówek z `frame-ancestors 'self'`). Ryzyko przed włączeniem: `public/404.html` ma skrypt inline (przekierowanie `/u/<KOD>` → `/?qr=<KOD>`, adres z naklejki QR na `serwis.wawis.pl`) bez skrótu w `script-src`; obserwacja go nie pokazała, bo diagnostyka działa tylko po zalogowaniu. Skrót dodany. Strażnicy: `smoke-csp-report-only-v1449.mjs` (każdy skrypt inline w index.html i public/*.html ma skrót; brak zbędnych skrótów; brak atrybutów zdarzeń), E2E `csp-enforced-v1534.spec.js` w `playwright.built.config.js` i `playwright.webkit-built.config.js` (RED bez skrótu 404.html: zostaje `/u/UYE8EYCQ`). Workery (OCR, czytnik kodów) dostają politykę z nagłówka własnej odpowiedzi — test nakłada nagłówek na wszystkie odpowiedzi serwera, jak Vercel. Status: CLOSED po zielonym Closure Gate; po wdrożeniu kontrola: naklejka QR aparatem iPhone'a, odczyt tabliczki, zgłoszenia `app.csp.*` w diagnostyce.
