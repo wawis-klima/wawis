@@ -4,12 +4,15 @@
 // POST (administrator, JWT) — dociąga brakujące obwieszczenia od początku liczenia zbiornika.
 // POST z nagłówkiem x-wawis-dry: 1 (od 14.12 tylko administrator, JWT) — bez zapisu: odczyt i analiza ostatnich obwieszczeń
 // (domyślnie 3, body {"limit": n} do 40; diagnostyka parsera; wyłącznie dane publiczne);
-// body {"action":"market"} — podgląd średnich dla Śląska (AutoCentrum, zapaliwo.pl), też bez zapisu.
+// body {"action":"market"} — podgląd średnich (AutoCentrum, zapaliwo.pl, od 15.39 biuletyn KE), też bez zapisu.
 // POST z nagłówkiem x-wawis-snapshot: 1 i jednorazowym kodem z bazy (od 15.37; codzienne zadanie pg_cron) — zapis
 // WYŁĄCZNIE publicznych średnich cen rynkowych do public.fuel_market_prices (zapaliwo najwyżej raz na dobę, AutoCentrum raz na 6 h).
 //
 // Źródła ceny „na stacji” (decyzja właściciela 30.10.2026): 1) AutoCentrum — średnia tygodniowa dla
 // śląskiego, 2) zapaliwo.pl — średnia dzienna dla śląskiego, 3) urzędowa cena maksymalna (Monitor Polski).
+// WAWIS 15.39 (decyzja właściciela 19.12.2026): przed ceną urzędową — średnia tygodniowa dla CAŁEJ POLSKI z biuletynu
+// Komisji Europejskiej (Weekly Oil Bulletin, © UE, CC BY 4.0), przeliczona z euro po średnim kursie NBP z dnia cen.
+// Zapis jako source='ec_oil_bulletin', region='polska' — nigdy jako średnia dla Śląska.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { extractText, getDocumentProxy } from "npm:unpdf@0.12.1";
 import {
@@ -24,6 +27,14 @@ import {
   ZAPALIWO_URL,
   parseAutocentrumWeekly,
   parseZapaliwoSlaskieDiesel,
+  addDays,
+  EC_OIL_BULLETIN_PAGE_URL,
+  EC_OIL_BULLETIN_LATEST_URL,
+  EC_OIL_BULLETIN_MAX_BYTES,
+  readEcOilBulletinPolandDiesel,
+  pickNbpEurMid,
+  ecDieselGrossPln,
+  nbpEurRatesUrl,
 } from "./parse.js";
 
 const corsHeaders = {
@@ -91,9 +102,35 @@ function warsawDate(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
+type EcBulletinPrice = { priceDate: string; eurPer1000l: number; eurPlnMid: number; rateDate: string; rateTable: string; gross: number };
+
+// WAWIS 15.39: biuletyn KE — plik ok. 17 KB (xlsx), ceny w euro za 1000 l; kurs EUR z tabeli A NBP z dnia cen.
+async function readEcBulletinPrice(today: string): Promise<EcBulletinPrice> {
+  const response = await fetchWithTimeout(EC_OIL_BULLETIN_LATEST_URL, 20000);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const declared = Number(response.headers.get("content-length") || 0);
+  if (declared > EC_OIL_BULLETIN_MAX_BYTES) throw new Error("plik za duży");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length > EC_OIL_BULLETIN_MAX_BYTES) throw new Error("plik za duży");
+  const parsed = await readEcOilBulletinPolandDiesel(bytes);
+  if (!parsed) throw new Error("nie znaleziono ceny oleju napędowego dla Polski (zmieniony układ pliku)");
+  if (parsed.priceDate > addDays(today, 1) || parsed.priceDate < addDays(today, -60)) {
+    throw new Error(`nieoczekiwana data cen ${parsed.priceDate}`);
+  }
+  const ratesResponse = await fetchWithTimeout(nbpEurRatesUrl(parsed.priceDate), 15000);
+  if (!ratesResponse.ok) throw new Error(`kurs NBP: HTTP ${ratesResponse.status}`);
+  const rate = pickNbpEurMid(await ratesResponse.json(), parsed.priceDate);
+  if (!rate) throw new Error(`brak kursu EUR z NBP dla ${parsed.priceDate}`);
+  const gross = ecDieselGrossPln(parsed.eurPer1000l, rate.mid);
+  if (gross == null) throw new Error("cena po przeliczeniu poza zakresem");
+  return { ...parsed, eurPlnMid: rate.mid, rateDate: rate.effectiveDate, rateTable: rate.table, gross };
+}
+
 async function readMarketPrices() {
   const today = warsawDate();
-  const result: { autocentrum: unknown[]; zapaliwo: number | null; errors: string[] } = { autocentrum: [], zapaliwo: null, errors: [] };
+  const result: { autocentrum: unknown[]; zapaliwo: number | null; ecBulletin: EcBulletinPrice | null; errors: string[] } = {
+    autocentrum: [], zapaliwo: null, ecBulletin: null, errors: [],
+  };
   try {
     const response = await fetchWithTimeout(AUTOCENTRUM_SLASKIE_ON_URL, 20000);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -109,6 +146,11 @@ async function readMarketPrices() {
     if (result.zapaliwo == null) result.errors.push("zapaliwo.pl: nie znaleziono ceny ON dla śląskiego");
   } catch (error) {
     result.errors.push(`zapaliwo.pl: ${String((error as Error)?.message || error).slice(0, 120)}`);
+  }
+  try {
+    result.ecBulletin = await readEcBulletinPrice(today);
+  } catch (error) {
+    result.errors.push(`biuletyn KE: ${String((error as Error)?.message || error).slice(0, 120)}`);
   }
   return { today, ...result };
 }
@@ -138,8 +180,22 @@ async function syncMarketPrices(admin: any, { respectRateLimit = false } = {}) {
     const { error } = await admin.from("fuel_market_prices").upsert(rows, { onConflict: "source,region,period_start" });
     if (error) throw error;
   }
+  // WAWIS 15.39: średnia krajowa KE osobnym zapisem — jej błąd (np. baza jeszcze bez źródła ec_oil_bulletin)
+  // nie może zablokować zapisu cen dla Śląska.
+  let added = rows.length;
+  if (market.ecBulletin) {
+    const ec = market.ecBulletin;
+    const { error } = await admin.from("fuel_market_prices").upsert([{
+      source: "ec_oil_bulletin", region: "polska", period_start: ec.priceDate, period_end: addDays(ec.priceDate, 6),
+      diesel_gross: ec.gross,
+      label: `Polska, ceny z ${ec.priceDate}: ${ec.eurPer1000l.toFixed(2)} € za 1000 l, kurs NBP ${ec.eurPlnMid.toFixed(4)} z ${ec.rateDate}`,
+      source_url: EC_OIL_BULLETIN_PAGE_URL, fetched_at: new Date().toISOString(),
+    }], { onConflict: "source,region,period_start" });
+    if (error) market.errors.push(`biuletyn KE: zapis ${String(error.message || error).slice(0, 120)}`);
+    else added += 1;
+  }
   if (market.errors.length) console.warn("fuel market prices", market.errors);
-  return { added: rows.length, errors: market.errors };
+  return { added, errors: market.errors };
 }
 
 function warsawYear(date = new Date()) {

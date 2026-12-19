@@ -1,3 +1,7 @@
+## 15.39
+- Oszczędności na paliwie: nowe źródło zapasowe ceny na stacji (decyzja właściciela 19.12.2026). Gdy brak średnich dla Śląska (AutoCentrum od 26.11.2026, zapaliwo.pl z przerwami), cena na stacji to średnia tygodniowa oleju napędowego dla całej Polski z biuletynu Komisji Europejskiej (Weekly Oil Bulletin, © UE, CC BY 4.0), przeliczona z euro za 1000 l po średnim kursie NBP z dnia cen. Kolejność: AutoCentrum → zapaliwo.pl → średnia krajowa KE (do 10 dni) → urzędowa cena maksymalna. W zakładce zawsze opisana jako „średnia krajowa (KE)”, z podaniem źródła.
+- Funkcja serwera `fuel-reference-prices`: odczyt pliku KE (własny czytnik xlsx, bez nowych bibliotek, limit rozmiaru), kurs z API NBP, zapis osobno od cen dla Śląska (błąd KE nie blokuje zapaliwo.pl). Baza: `fuel_market_prices` przyjmuje źródło `ec_oil_bulletin` wyłącznie z regionem `polska` (migracja `20261219180000`, bez usuwania danych i zmian uprawnień).
+
 ## 15.38
 - Poprawki z audytu 19.12.2026 (decyzja właściciela 19.12.2026). Rozmiary liter bez zmian.
 - **Diagnostyka na laptopie (1280–1366 px):** tytuł „Raport diagnostyczny” był ściśnięty do jednej litery w wierszu (przyciski zabierały całą szerokość), a „Diagnostyka” łamała się w środku słowa. Teraz tytuł ma swoją kolumnę, przyciski zawijają się do drugiego rzędu, opis jest pod tytułem.

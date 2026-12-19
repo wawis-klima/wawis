@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  EC_BULLETIN_ATTRIBUTION,
   STATION_PRICE_SOURCES,
   buildWeeklyMarketSeries,
   calculateFuelSavings,
@@ -13,6 +14,8 @@ import {
 import './FuelSavingsPanel.css';
 
 // WAWIS 13.97 — zakładka „Oszczędności” (tylko administrator, tylko komputer).
+
+const STATION_PRICE_SOURCES_URL = Object.freeze({ ec: 'https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en' });
 
 function money(value, digits = 2) {
   const number = Number(value);
@@ -51,8 +54,10 @@ function monthLabel(monthKey) {
 /** Wykres: cena netto na stacji (linia) i cena ze zbiornika (pozioma) — szary pas między nimi to oszczędność na litrze. */
 function PriceGapChart({ marketPrices, referencePrices, tankPrice, sinceKey }) {
   // Linia: średnia tygodniowa dla Śląska (netto) — tygodnie AutoCentrum, a bez nich średnia dzienna zapaliwo.pl (15.38);
-  // gdy brak obu — ceny urzędowe.
-  const weekly = buildWeeklyMarketSeries(marketPrices, sinceKey)
+  // od 15.39 tygodnie bez obu — średnia krajowa z biuletynu KE; gdy brak wszystkich — ceny urzędowe.
+  const weeklySeries = buildWeeklyMarketSeries(marketPrices, sinceKey);
+  const hasNational = weeklySeries.some((row) => row.source === 'ec_oil_bulletin');
+  const weekly = weeklySeries
     .map((row) => ({ key: row.key, value: row.gross / (1 + fuelVatRateForDate(row.key, referencePrices) / 100) }));
   const official = (referencePrices || [])
     .filter((price) => String(price.valid_from) >= String(sinceKey || ''))
@@ -88,7 +93,9 @@ function PriceGapChart({ marketPrices, referencePrices, tankPrice, sinceKey }) {
         ) : null))}
       </svg>
       <figcaption>
-        <span><i className="isStation" />{weekly.length >= 2 ? 'Średnia na stacjach — Śląsk (netto)' : 'Cena maksymalna na stacji (netto)'}</span>
+        <span><i className="isStation" />{weekly.length >= 2
+          ? (hasNational ? 'Średnia na stacjach — Śląsk, tygodnie bez danych: cała Polska (KE) (netto)' : 'Średnia na stacjach — Śląsk (netto)')
+          : 'Cena maksymalna na stacji (netto)'}</span>
         <span><i className="isTank" />Twoja cena ze zbiornika (netto)</span>
         <span><i className="isGap" />Oszczędność na każdym litrze</span>
       </figcaption>
@@ -133,6 +140,10 @@ export default function FuelSavingsPanel({ supabase, isAdmin, entries = [], vehi
     || null;
   const firstBatch = savings.batches[0] || null;
   const sinceKey = firstBatch ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' }).format(new Date(firstBatch.happenedAt)) : '';
+  // 15.39: informacja o źródle (licencja CC BY 4.0 wymaga podania źródła), gdy średnia krajowa KE jest gdziekolwiek użyta.
+  const usesNational = savings.todayReference?.source === 'ec_oil_bulletin'
+    || savings.refuels.some((row) => row.reference?.source === 'ec_oil_bulletin')
+    || buildWeeklyMarketSeries(data.marketPrices, sinceKey).some((row) => row.source === 'ec_oil_bulletin');
 
   async function savePrice(movementId) {
     const draft = priceDrafts[movementId] || {};
@@ -207,11 +218,18 @@ export default function FuelSavingsPanel({ supabase, isAdmin, entries = [], vehi
               <b>AutoCentrum bez danych:</b>{' '}
               {sourceStatus.autocentrumLast ? `brak średnich dla Śląska od ${dateLabel(`${sourceStatus.autocentrumLast}T12:00:00Z`)}` : 'brak średnich dla Śląska'}
               {sourceStatus.zapaliwoStale
-                ? ` i brak aktualnych cen z zapaliwo.pl${sourceStatus.zapaliwoLast ? ` (ostatnia: ${dateLabel(`${sourceStatus.zapaliwoLast}T12:00:00Z`)})` : ''} — cenę na stacji liczymy z ceny urzędowej.`
+                ? ` i brak aktualnych cen z zapaliwo.pl${sourceStatus.zapaliwoLast ? ` (ostatnia: ${dateLabel(`${sourceStatus.zapaliwoLast}T12:00:00Z`)})` : ''} — ${sourceStatus.ecStale
+                  ? 'cenę na stacji liczymy z ceny urzędowej.'
+                  : 'cenę na stacji bierzemy ze średniej dla całej Polski z biuletynu Komisji Europejskiej (nie dla Śląska).'}`
                 : ' — cenę na stacji bierzemy ze średniej dziennej zapaliwo.pl.'}
             </li>
           ) : null}
-          <li className="isNote">Cena na stacji w dniu tankowania: 1) średnia tygodniowa dla Śląska z AutoCentrum, 2) gdy jej brak — średnia dzienna dla Śląska z zapaliwo.pl, 3) na końcu urzędowa cena maksymalna (Monitor Polski). Źródło jest podane przy każdym tankowaniu.</li>
+          <li className="isNote">Cena na stacji w dniu tankowania: 1) średnia tygodniowa dla Śląska z AutoCentrum, 2) gdy jej brak — średnia dzienna dla Śląska z zapaliwo.pl, 3) gdy i jej brak — średnia tygodniowa dla całej Polski z biuletynu Komisji Europejskiej, 4) na końcu urzędowa cena maksymalna (Monitor Polski). Źródło jest podane przy każdym tankowaniu.</li>
+          {usesNational ? (
+            <li className="isNote" data-testid="fuel-savings-ec-attribution">
+              Średnia krajowa (KE): <a href={STATION_PRICE_SOURCES_URL.ec} target="_blank" rel="noreferrer">{EC_BULLETIN_ATTRIBUTION}</a>
+            </li>
+          ) : null}
         </ul>
       </div>
 
