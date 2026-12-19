@@ -1129,11 +1129,9 @@ export function createMockSupabaseClient() {
         else store.contractors.push(contractor);
         return { data: clone(index >= 0 ? store.contractors[index] : contractor), error: null };
       }
-      // 15.22: lista urządzeń tylko na życzenie testu (store.mockDevicesRpcV2 = true) — pozostałe testy działają
-      // jak dotąd (bez tej funkcji), bo część z nich zakłada wyniki liczone bez katalogu urządzeń.
-      // 15.36: próba włączenia domyślnie — testy SMS „Po okresie przypomnień” i licznik zgłoszeń przygotowują dane
-      // tylko w montażach (bez katalogu urządzeń). Przełączenie wymaga uzupełnienia ich danych — osobne wydanie.
-      if (name === 'admin_list_devices_with_contractor_v2' && store.mockDevicesRpcV2 === true) {
+      // 15.37: lista urządzeń v2 domyślnie, jak na produkcji (wcześniej tylko na życzenie testu od 15.22).
+      // Test może ją wyłączyć (store.mockDevicesRpcV2 = false), żeby sprawdzić tryb awaryjny „z montaży”.
+      if (name === 'admin_list_devices_with_contractor_v2' && store.mockDevicesRpcV2 !== false) {
         const rows = (store.devices || []).map((device) => {
           const contractor = (store.contractors || []).find((item) => item.id === device.contractor_id) || null;
           return {

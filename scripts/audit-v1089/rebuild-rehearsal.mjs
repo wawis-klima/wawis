@@ -52,7 +52,8 @@ create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,na
 create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;
 create table cron.job(jobid bigint,jobname text,schedule text,command text,active boolean);
 create function cron.unschedule(bigint) returns boolean language sql as $$select true$$;
-create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;`;
+create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;
+create function cron.alter_job(job_id bigint,schedule text default null,command text default null,database text default null,username text default null,active boolean default null) returns void language sql as $$select$$;`;
 
 async function runPass(pass) {
   const db = new PGlite();

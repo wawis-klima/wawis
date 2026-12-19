@@ -8,6 +8,7 @@ import { join } from "node:path";
 const root = new URL("../", import.meta.url).pathname;
 const functionsDir = join(root, "supabase/functions");
 const expected = [
+  "backup-watchdog/index.ts", // 15.37: alarm o braku kopii zapasowej
   "send-assignment-push/index.ts",
   "send-fuel-entry-push/index.ts",
   "send-protocol-signed-push/index.ts",

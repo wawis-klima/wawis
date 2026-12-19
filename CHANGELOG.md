@@ -1,3 +1,10 @@
+## 15.37
+- Porządki z audytu 17.12.2026 (decyzja właściciela 19.12.2026). Aplikacja na telefonie i komputerze bez zmian widocznych dla pracowników; rozmiary liter bez zmian.
+- **Strażnik kopii zapasowej w bazie:** GitHub pomija albo opóźnia zaplanowane przebiegi (strażnik GitHuba miał 3 przebiegi na ok. 15 h). Teraz baza co godzinę (7:00–20:59) sprawdza wiek ostatniej udanej kopii; od 26 h administrator dostaje jedno powiadomienie PUSH na jedną przerwę w kopiach. Strażnik GitHuba zostaje i dalej sam ponawia kopię. Zmiana w bazie i nowa funkcja serwera `backup-watchdog` wprowadzone 19.12.2026 za zgodą właściciela; pierwsze sprawdzenie: kopia sprzed 4 h, bez alarmu.
+- **Ceny paliw — jednorazowy kod:** codzienne pobieranie średnich cen dla Śląska działa tylko z kodem wystawionym przez bazę (ważny 15 min, jednorazowy). Wcześniej wystarczał sam nagłówek, więc zapis mógł uruchomić każdy, kto znał adres. Zmiana w bazie i nowa wersja funkcji `fuel-reference-prices` wprowadzone 19.12.2026 za zgodą właściciela.
+- **Testy:** atrapa bazy domyślnie podaje listę urządzeń (v2) jak produkcja. 6 testów (SMS „Po okresie przypomnień”, licznik przy „SMS”) przygotowuje teraz dane także w katalogu urządzeń, jak po synchronizacji w bazie.
+- Zamknięte 4 stare PR-y (#189, #292, #395, #401), gałęzie zostały.
+
 ## 15.36
 - Porządki z audytu 17.12.2026 (decyzja właściciela 18.12.2026: „pierwszą grupę zróbmy dziś”). Bez zmian bazy; rozmiary liter bez zmian.
 - **Urządzenia (komputer i telefon administratora) — błąd etykiety:** nad listą zawsze świeciło żółte „Źródło awaryjne: montaże”, choć dane pochodziły z tabeli urządzeń. Odczyt stronicowany zwraca źródło `devices-rpc-v2-paged`, a etykieta porównywała dokładne `devices-rpc`. Teraz zielone „Źródło: tabela devices”, a żółte tylko w prawdziwym trybie awaryjnym.

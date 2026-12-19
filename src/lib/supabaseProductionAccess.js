@@ -5,7 +5,7 @@
 // w kodzie aplikacji. Plik trafia tylko do atrap i testów — aplikacja go nie importuje.
 // Odświeżenie: po każdej zmianie uprawnień, tabel, funkcji bazy albo funkcji serwera na produkcji.
 
-export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-18'; // 15.35: admin_team_status_v1535 (karta „Zespół”)
+export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-19'; // 15.37: funkcja serwera backup-watchdog (claim/finish tylko service_role)
 
 // Tabele public: S = SELECT, I = INSERT, U = UPDATE, D = DELETE dla roli `authenticated`;
 // małe litery = uprawnienie tylko do wybranych kolumn, „-” = brak.
@@ -92,7 +92,7 @@ export const PRODUCTION_RPC_ANON = Object.freeze([]);
 export const PRODUCTION_STORAGE_BUCKETS = Object.freeze(['fuel-odometer-photos', 'job-photos', 'job-protocol-signatures', 'job-protocols', 'service-visit-files']);
 
 export const PRODUCTION_EDGE_FUNCTIONS = Object.freeze(`
-fakturownia-client fuel-reference-prices generate-service-sms-queue gus-bir-lookup notify-new-login postal-code-lookup
+backup-watchdog fakturownia-client fuel-reference-prices generate-service-sms-queue gus-bir-lookup notify-new-login postal-code-lookup
 purge-service-visit push-delivery-receipt push-stall-alert qr-service-request quote-public quote-send
 send-assignment-push send-fuel-entry-push send-job-protocol-email send-protocol-signed-push send-service-sms
 send-service-visit-assignment-push send-service-visit-completed-push send-service-visit-protocol-email

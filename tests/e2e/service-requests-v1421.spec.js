@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, login } from './mock-helpers.js';
+import { ADMIN, resetMockSupabase } from './mock-helpers.js';
+
+// Logowanie bez przeładowania strony — atrapa trzyma przygotowane dane w pamięci strony.
+async function loginWithoutResetKeepingStore(page) {
+  await page.locator('input[name="email"]').fill(ADMIN.email);
+  await page.locator('input[name="password"]').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Zaloguj' }).click();
+}
 
 // WAWIS 14.21 — liczniki KOMUNIKACJA, zakładki Awarie/Przeglądy, zgłoszenie → Przeglądy serwisowe.
 // Dane testowe: nowe zgłoszenie „Awaria” (Klient Testowy A) i załatwione „Przegląd” (Klient Testowy B).
@@ -7,20 +14,34 @@ test.describe('14.21: zgłoszenia — liczniki i przegląd ze zgłoszenia', () =
   test.use({ viewport: { width: 1440, height: 1000 } });
 
   test('licznik w menu, zakładki rodzaju i zaplanowanie przeglądu z wpisanym urządzeniem i uwagami', async ({ page }) => {
-    await login(page, ADMIN);
-    await expect(page.getByTestId('nav-badge-requests')).toHaveText('1');
-    await expect(page.getByTestId('nav-badge-sms')).toHaveCount(0, { timeout: 2000 });
-    // 14.41: SMS czekający na zatwierdzenie pokazuje cyfrę przy „SMS” (dane z RPC ekranu SMS).
+    // 15.37: atrapa ma katalog urządzeń (lista v2) jak produkcja, a licznik przy „SMS” = „Klienci na liście” (14.78).
+    // Dane jak w prawdziwym poranku: urządzenie Klienta Testowego A ma termin przeglądu (montaż rok temu), poranne
+    // zadanie dodało SMS czekający na zatwierdzenie → cyfra „1”. Po wysłaniu SMS-a klient znika z listy → bez znaczka.
+    await resetMockSupabase(page);
     await page.evaluate(() => {
       window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
-        store.sms_log.push({ id: 'pending-1441', sms_type: 'service_reminder', status: 'pending_approval', reminder_group_id: 'g-1441', reminder_group_primary: true, client: 'Klient SMS', phone: '500100200', created_at: new Date().toISOString() });
+        const day = new Date();
+        day.setFullYear(day.getFullYear() - 1);
+        const installed = day.toISOString().slice(0, 10);
+        const job = store.jobs.find((item) => item.id === 'mock-job-001');
+        Object.assign(job, { installation_date: installed, service_reminder_years: 5, sms_consent: true, sms_reminder_enabled: true });
+        store.devices.filter((item) => item.source_job_id === job.id)
+          .forEach((item) => Object.assign(item, { installation_date: installed, service_reminder_years: 5 }));
+        store.sms_log.push({ id: 'pending-1441', sms_type: 'service_reminder', status: 'pending_approval', reminder_group_id: 'g-1441', reminder_group_primary: true, reminder_cycle: 1, job_id: 'mock-job-001', device_id: 'mock-device-001', client: 'Klient Testowy A', phone: '500100200', created_at: new Date().toISOString() });
+      });
+    });
+    await loginWithoutResetKeepingStore(page);
+    await expect(page.getByTestId('nav-badge-requests')).toHaveText('1');
+    // 14.41: SMS czekający na zatwierdzenie pokazuje cyfrę przy „SMS” (dane z RPC ekranu SMS).
+    await expect(page.getByTestId('nav-badge-sms')).toHaveText('1');
+    await page.evaluate(() => {
+      window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+        const row = store.sms_log.find((item) => item.id === 'pending-1441');
+        Object.assign(row, { status: 'sent', sent_at: new Date().toISOString() });
       });
       window.dispatchEvent(new Event('focus'));
     });
-    await expect(page.getByTestId('nav-badge-sms')).toHaveText('1');
-    await page.evaluate(() => {
-      window.__KLIMA_MOCK_SUPABASE__.mutate((store) => { store.sms_log = store.sms_log.filter((row) => row.id !== 'pending-1441'); });
-    });
+    await expect(page.getByTestId('nav-badge-sms')).toHaveCount(0);
     await page.getByRole('button', { name: /^Zgłoszenia$/ }).click();
 
     const panel = page.getByTestId('service-requests-panel');

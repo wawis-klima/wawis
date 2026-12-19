@@ -390,6 +390,7 @@ const GROUPS = {
     'node scripts/smoke-worker-same-name-client-v1414.mjs',
   ],
   infra: [
+    'node scripts/smoke-backup-watchdog-db-v1537.mjs',
     'node scripts/smoke-backup-watchdog-v1532.mjs',
     'node scripts/smoke-version-bump-readme-v1399.cjs',
     'node scripts/smoke-postgres-readiness-v1276.mjs',
