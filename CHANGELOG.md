@@ -1,3 +1,11 @@
+## 15.38
+- Poprawki z audytu 19.12.2026 (decyzja właściciela 19.12.2026). Rozmiary liter bez zmian.
+- **Diagnostyka na laptopie (1280–1366 px):** tytuł „Raport diagnostyczny” był ściśnięty do jednej litery w wierszu (przyciski zabierały całą szerokość), a „Diagnostyka” łamała się w środku słowa. Teraz tytuł ma swoją kolumnę, przyciski zawijają się do drugiego rzędu, opis jest pod tytułem.
+- **Urządzenia:** znaczek „Aktywne” nie wchodzi już pod przyciski „Edytuj / Usuń” (1280–1440 px).
+- **Centrum 360 → Status zleceń:** liczby w legendzie mieszczą się w karcie także przy 1280 px i trzech cyfrach (mniejsze koło w wąskiej karcie).
+- **Ceny paliw:** od 26.11.2026 AutoCentrum nie podaje średnich ON dla Śląska. Zakładka „Oszczędności” mówi o tym wprost i podaje, z czego liczy (zapaliwo.pl, a bez niego cena urzędowa); wykres ceny na stacji nie kończy się już na listopadzie — tygodnie bez AutoCentrum są liczone ze średnich dziennych zapaliwo.pl.
+- **Podwójne PUSH:** gdy telefon dostanie nowy adres powiadomień, a starego aplikacja nie może wyłączyć, stara subskrypcja tego samego urządzenia jest wyłączana w ciągu 10 minut (gdy milczy od 12 h), a nie po 7 dniach. Przypadek z produkcji: Michał, 13–19.12, każde przypisanie dwa razy. Zmiana w bazie wprowadzona 19.12.2026 za zgodą właściciela; nic nie jest usuwane.
+
 ## 15.37
 - Porządki z audytu 17.12.2026 (decyzja właściciela 19.12.2026). Aplikacja na telefonie i komputerze bez zmian widocznych dla pracowników; rozmiary liter bez zmian.
 - **Strażnik kopii zapasowej w bazie:** GitHub pomija albo opóźnia zaplanowane przebiegi (strażnik GitHuba miał 3 przebiegi na ok. 15 h). Teraz baza co godzinę (7:00–20:59) sprawdza wiek ostatniej udanej kopii; od 26 h administrator dostaje jedno powiadomienie PUSH na jedną przerwę w kopiach. Strażnik GitHuba zostaje i dalej sam ponawia kopię. Zmiana w bazie i nowa funkcja serwera `backup-watchdog` wprowadzone 19.12.2026 za zgodą właściciela; pierwsze sprawdzenie: kopia sprzed 4 h, bez alarmu.

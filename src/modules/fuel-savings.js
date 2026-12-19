@@ -124,6 +124,74 @@ export function findStationPrice({ marketPrices = [], referencePrices = [], date
   };
 }
 
+function mondayKey(dateKey) {
+  const time = Date.parse(`${dateKey}T12:00:00Z`);
+  if (!Number.isFinite(time)) return '';
+  const weekday = (new Date(time).getUTCDay() + 6) % 7; // poniedziałek = 0
+  return new Date(time - weekday * DAY_MS).toISOString().slice(0, 10);
+}
+
+function daysBetween(fromKey, toKey) {
+  return Math.round((Date.parse(`${toKey}T12:00:00Z`) - Date.parse(`${fromKey}T12:00:00Z`)) / DAY_MS);
+}
+
+export const AUTOCENTRUM_STALE_DAYS = 14;
+
+/**
+ * WAWIS 15.38 (audyt 19.12.2026): od 26.11.2026 AutoCentrum nie podaje średnich ON dla śląskiego (strona pokazuje „ON -”),
+ * a zakładka liczyła dalej z zapaliwo.pl bez słowa. Stan źródeł: kiedy ostatnio był okres z każdego z nich i czy
+ * jest nieaktualny (AutoCentrum — tydzień skończony ponad 14 dni temu; zapaliwo.pl — dzień starszy niż 3 dni).
+ */
+export function getMarketSourceStatus(marketPrices = [], todayKey = '') {
+  const rows = Array.isArray(marketPrices) ? marketPrices : [];
+  const last = (source, field) => rows
+    .filter((row) => row?.source === source && Number(row.diesel_gross) > 0)
+    .map((row) => String(row[field] || ''))
+    .filter(Boolean)
+    .sort()
+    .pop() || null;
+  const autocentrumLast = last('autocentrum', 'period_end');
+  const zapaliwoLast = last('zapaliwo', 'period_start');
+  return {
+    autocentrumLast,
+    autocentrumStale: Boolean(todayKey) && (!autocentrumLast || daysBetween(autocentrumLast, todayKey) > AUTOCENTRUM_STALE_DAYS),
+    zapaliwoLast,
+    zapaliwoStale: Boolean(todayKey) && (!zapaliwoLast || daysBetween(zapaliwoLast, todayKey) > ZAPALIWO_MAX_AGE_DAYS),
+  };
+}
+
+/**
+ * WAWIS 15.38: linia „średnia na stacjach” na wykresie. Dotąd tylko tygodnie AutoCentrum — po 23.11.2026 wykres stanął.
+ * Teraz tygodnie AutoCentrum, a tygodnie bez AutoCentrum — średnia z dziennych cen zapaliwo.pl z tego tygodnia
+ * (to samo źródło, z którego liczone są tankowania). Cena brutto; klucz = poniedziałek tygodnia.
+ * @returns {Array<{ key: string, gross: number, source: 'autocentrum' | 'zapaliwo' }>}
+ */
+export function buildWeeklyMarketSeries(marketPrices = [], sinceKey = '') {
+  const rows = Array.isArray(marketPrices) ? marketPrices : [];
+  const weeks = rows
+    .filter((row) => row?.source === 'autocentrum' && Number(row.diesel_gross) > 0 && String(row.period_end) >= String(sinceKey || ''))
+    .map((row) => ({ key: String(row.period_start), end: String(row.period_end), gross: Number(row.diesel_gross), source: 'autocentrum' }));
+  const coveredByWeek = (dateKey) => weeks.some((week) => week.key <= dateKey && week.end >= dateKey);
+  const dailyByWeek = new Map();
+  for (const row of rows) {
+    if (row?.source !== 'zapaliwo' || !(Number(row.diesel_gross) > 0)) continue;
+    const dateKey = String(row.period_start);
+    if (dateKey < String(sinceKey || '') || coveredByWeek(dateKey)) continue;
+    const key = mondayKey(dateKey);
+    if (!key) continue;
+    const bucket = dailyByWeek.get(key) || [];
+    bucket.push(Number(row.diesel_gross));
+    dailyByWeek.set(key, bucket);
+  }
+  const fromDaily = [...dailyByWeek.entries()].map(([key, values]) => ({
+    key,
+    gross: values.reduce((sum, value) => sum + value, 0) / values.length,
+    source: 'zapaliwo',
+  }));
+  return [...weeks.map(({ key, gross, source }) => ({ key, gross, source })), ...fromDaily]
+    .sort((a, b) => a.key.localeCompare(b.key));
+}
+
 /**
  * @param {{ movements: Array, referencePrices: Array, marketPrices?: Array, entries?: Array, vehicles?: Array, now?: Date }} input
  */

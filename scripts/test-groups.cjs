@@ -201,6 +201,7 @@ const GROUPS = {
     'node scripts/codex-acceptance-push-v1269.mjs',
     'node scripts/smoke-push-recipient-dedupe-v1268.mjs',
     'node scripts/smoke-push-stale-cleanup-v1384.mjs',
+    'node scripts/smoke-push-replaced-v1538.mjs',
     'node scripts/smoke-push-delivery-receipts-v1265.mjs',
     'npm run test:smoke:push-job-deeplink',
     'npm run test:smoke:assignment-push',
@@ -302,6 +303,7 @@ const GROUPS = {
   ],
   desktop: [
     'node scripts/smoke-audit-cleanup-v1536.mjs',
+    'node scripts/smoke-audit-fixes-v1538.mjs',
     'node scripts/smoke-team-status-v1535.mjs',
     'npm run test:smoke:desktop-new-job-compact',
     'node scripts/smoke-quotes-v1505.mjs',

@@ -5,7 +5,7 @@
 // w kodzie aplikacji. Plik trafia tylko do atrap i testów — aplikacja go nie importuje.
 // Odświeżenie: po każdej zmianie uprawnień, tabel, funkcji bazy albo funkcji serwera na produkcji.
 
-export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-19'; // 15.37: funkcja serwera backup-watchdog (claim/finish tylko service_role)
+export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-19'; // 15.38: bez zmian dla aplikacji (nowa funkcja private.* tylko dla zadania bazy)
 
 // Tabele public: S = SELECT, I = INSERT, U = UPDATE, D = DELETE dla roli `authenticated`;
 // małe litery = uprawnienie tylko do wybranych kolumn, „-” = brak.
