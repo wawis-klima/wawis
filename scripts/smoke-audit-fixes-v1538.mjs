@@ -44,11 +44,12 @@ assert.deepEqual(buildWeeklyMarketSeries([], ''), []);
 
 const stale = getMarketSourceStatus(market, '2026-12-19');
 assert.equal(AUTOCENTRUM_STALE_DAYS, 14);
-assert.deepEqual({ ...stale }, { autocentrumLast: '2026-11-22', autocentrumStale: true, zapaliwoLast: '2026-12-18', zapaliwoStale: false });
+// 15.39: + ecLast / ecStale (średnia krajowa z biuletynu KE) — tu brak wierszy KE.
+assert.deepEqual({ ...stale }, { autocentrumLast: '2026-11-22', autocentrumStale: true, zapaliwoLast: '2026-12-18', zapaliwoStale: false, ecLast: null, ecStale: true });
 assert.equal(getMarketSourceStatus(market, '2026-12-06').autocentrumStale, false, '14 dni po końcu tygodnia — jeszcze aktualne');
 assert.equal(getMarketSourceStatus(market, '2026-12-07').autocentrumStale, true);
 assert.equal(getMarketSourceStatus(market, '2026-12-22').zapaliwoStale, true, 'zapaliwo.pl starsze niż 3 dni');
-assert.deepEqual({ ...getMarketSourceStatus([], '2026-12-19') }, { autocentrumLast: null, autocentrumStale: true, zapaliwoLast: null, zapaliwoStale: true });
+assert.deepEqual({ ...getMarketSourceStatus([], '2026-12-19') }, { autocentrumLast: null, autocentrumStale: true, zapaliwoLast: null, zapaliwoStale: true, ecLast: null, ecStale: true });
 
 const panel = read('src/components/fuel/FuelSavingsPanel.jsx');
 assert.match(panel, /buildWeeklyMarketSeries\(marketPrices, sinceKey\)/, 'wykres: tygodnie AutoCentrum + zapaliwo.pl');
