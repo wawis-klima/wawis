@@ -5,7 +5,9 @@
 // Cena na stacji (decyzja właściciela 30.10.2026) — pierwsze dostępne źródło dla dnia tankowania:
 //   1) AutoCentrum — średnia tygodniowa ON dla województwa śląskiego,
 //   2) zapaliwo.pl — średnia dzienna ON dla śląskiego (ten sam dzień albo do 3 dni wcześniej),
-//   3) urzędowa cena maksymalna (obwieszczenie Ministra Energii, Monitor Polski) — ostatnie zabezpieczenie.
+//   3) od 15.39 (decyzja właściciela 19.12.2026) — średnia tygodniowa dla CAŁEJ POLSKI z biuletynu Komisji Europejskiej
+//      (Weekly Oil Bulletin, ceny z poniedziałku, do 10 dni wstecz), przeliczona z euro po średnim kursie NBP,
+//   4) urzędowa cena maksymalna (obwieszczenie Ministra Energii, Monitor Polski) — ostatnie zabezpieczenie.
 // Średnie rynkowe są brutto; netto = brutto / (1 + VAT). VAT z obwieszczenia na ten dzień (program
 // „Ceny Paliwa Niżej”: 8%), a gdy go brak — znane okresy programu, poza nimi 23%.
 
@@ -71,13 +73,18 @@ export function fuelVatRateForDate(dateKey = '', referencePrices = []) {
 export const STATION_PRICE_SOURCES = Object.freeze({
   autocentrum: { label: 'Śląsk — średnia tygodniowa (AutoCentrum)', short: 'AutoCentrum' },
   zapaliwo: { label: 'Śląsk — średnia dzienna (zapaliwo.pl)', short: 'zapaliwo.pl' },
+  ec_oil_bulletin: { label: 'Polska — średnia tygodniowa (Komisja Europejska)', short: 'średnia krajowa (KE)' },
   urzedowa: { label: 'Cena maksymalna (Monitor Polski)', short: 'cena urzędowa' },
 });
 
 const ZAPALIWO_MAX_AGE_DAYS = 3;
+// Biuletyn KE: ceny z poniedziałku, plik w czwartek — do czasu nowego pliku liczymy cenami sprzed nawet 10 dni.
+export const EC_BULLETIN_MAX_AGE_DAYS = 10;
+export const EC_BULLETIN_ATTRIBUTION = 'Biuletyn cen paliw Komisji Europejskiej (Weekly Oil Bulletin), © Unia Europejska, licencja CC BY 4.0; ceny w euro za 1000 l przeliczone na zł za litr po średnim kursie NBP z dnia cen.';
 
 /**
- * Cena na stacji dla dnia tankowania: AutoCentrum (tydzień) → zapaliwo.pl (dzień, do 3 dni wstecz) → urzędowa.
+ * Cena na stacji dla dnia tankowania: AutoCentrum (tydzień) → zapaliwo.pl (dzień, do 3 dni wstecz)
+ * → średnia krajowa KE (tydzień, do 10 dni wstecz) → urzędowa.
  * @returns {{ source, label, gross, net, vatRate, url, periodLabel, eli? } | null}
  */
 export function findStationPrice({ marketPrices = [], referencePrices = [], dateKey = '' } = {}) {
@@ -108,6 +115,14 @@ export function findStationPrice({ marketPrices = [], referencePrices = [], date
   if (day && Number(day.diesel_gross) > 0) {
     const ageDays = (Date.parse(`${dateKey}T12:00:00Z`) - Date.parse(`${day.period_start}T12:00:00Z`)) / DAY_MS;
     if (ageDays <= ZAPALIWO_MAX_AGE_DAYS) return toResult('zapaliwo', day, `dzień ${day.period_start}`);
+  }
+
+  // WAWIS 15.39: średnia dla całej Polski (nie dla Śląska) — tylko gdy brak obu źródeł dla Śląska.
+  const national = market
+    .filter((row) => row?.source === 'ec_oil_bulletin' && String(row.period_start) <= dateKey)
+    .sort((a, b) => String(b.period_start).localeCompare(String(a.period_start)))[0];
+  if (national && Number(national.diesel_gross) > 0 && daysBetween(String(national.period_start), dateKey) <= EC_BULLETIN_MAX_AGE_DAYS) {
+    return toResult('ec_oil_bulletin', national, `cała Polska, ceny z ${national.period_start}`);
   }
 
   const official = findReferencePrice(referencePrices, dateKey);
@@ -152,11 +167,14 @@ export function getMarketSourceStatus(marketPrices = [], todayKey = '') {
     .pop() || null;
   const autocentrumLast = last('autocentrum', 'period_end');
   const zapaliwoLast = last('zapaliwo', 'period_start');
+  const ecLast = last('ec_oil_bulletin', 'period_start');
   return {
     autocentrumLast,
     autocentrumStale: Boolean(todayKey) && (!autocentrumLast || daysBetween(autocentrumLast, todayKey) > AUTOCENTRUM_STALE_DAYS),
     zapaliwoLast,
     zapaliwoStale: Boolean(todayKey) && (!zapaliwoLast || daysBetween(zapaliwoLast, todayKey) > ZAPALIWO_MAX_AGE_DAYS),
+    ecLast,
+    ecStale: Boolean(todayKey) && (!ecLast || daysBetween(ecLast, todayKey) > EC_BULLETIN_MAX_AGE_DAYS),
   };
 }
 
@@ -164,7 +182,8 @@ export function getMarketSourceStatus(marketPrices = [], todayKey = '') {
  * WAWIS 15.38: linia „średnia na stacjach” na wykresie. Dotąd tylko tygodnie AutoCentrum — po 23.11.2026 wykres stanął.
  * Teraz tygodnie AutoCentrum, a tygodnie bez AutoCentrum — średnia z dziennych cen zapaliwo.pl z tego tygodnia
  * (to samo źródło, z którego liczone są tankowania). Cena brutto; klucz = poniedziałek tygodnia.
- * @returns {Array<{ key: string, gross: number, source: 'autocentrum' | 'zapaliwo' }>}
+ * 15.39: tygodnie bez obu źródeł dla Śląska — średnia krajowa z biuletynu KE (source 'ec_oil_bulletin').
+ * @returns {Array<{ key: string, gross: number, source: 'autocentrum' | 'zapaliwo' | 'ec_oil_bulletin' }>}
  */
 export function buildWeeklyMarketSeries(marketPrices = [], sinceKey = '') {
   const rows = Array.isArray(marketPrices) ? marketPrices : [];
@@ -188,7 +207,15 @@ export function buildWeeklyMarketSeries(marketPrices = [], sinceKey = '') {
     gross: values.reduce((sum, value) => sum + value, 0) / values.length,
     source: 'zapaliwo',
   }));
-  return [...weeks.map(({ key, gross, source }) => ({ key, gross, source })), ...fromDaily]
+  const usedKeys = new Set([...weeks.map((week) => mondayKey(week.key)), ...fromDaily.map((week) => week.key)]);
+  const national = new Map();
+  for (const row of rows) {
+    if (row?.source !== 'ec_oil_bulletin' || !(Number(row.diesel_gross) > 0)) continue;
+    const key = mondayKey(String(row.period_start));
+    if (!key || String(row.period_end || row.period_start) < String(sinceKey || '') || usedKeys.has(key) || national.has(key)) continue;
+    national.set(key, { key, gross: Number(row.diesel_gross), source: 'ec_oil_bulletin' });
+  }
+  return [...weeks.map(({ key, gross, source }) => ({ key, gross, source })), ...fromDaily, ...national.values()]
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
@@ -344,7 +371,7 @@ export async function loadFuelSavingsData({ supabase, isAdmin }) {
     supabase
       .from('fuel_market_prices')
       .select('source, region, period_start, period_end, diesel_gross, label, source_url, fetched_at')
-      .eq('region', 'slaskie')
+      .in('region', ['slaskie', 'polska']) // 15.39: + średnia krajowa z biuletynu KE
       .order('period_start', { ascending: true })
       .limit(5000),
   ]);

@@ -73,7 +73,8 @@ assert.equal(result.todayReference.source, 'zapaliwo');
 
 // 5. Funkcja Edge i przygotowana migracja.
 const fn = fs.readFileSync('supabase/functions/fuel-reference-prices/index.ts', 'utf8');
-assert.doesNotMatch(fn, /probe-wob|xlsx/, 'biuletyn UE odrzucony przez właściciela — bez martwego kodu');
+// 15.39 (decyzja właściciela 19.12.2026): biuletyn KE wrócił jako zapas (średnia krajowa) — testy w smoke-fuel-ec-bulletin-v1539.
+assert.doesNotMatch(fn, /probe-wob/, 'bez próbnego odczytu z 13.99');
 const snapshot = fn.slice(fn.indexOf('if (request.headers.get("x-wawis-snapshot") === "1")'), fn.indexOf('const supabaseUrl = Deno.env.get("SUPABASE_URL")'));
 assert.match(snapshot, /rpc\("claim_fuel_snapshot_v1537"[^]*claimed !== true\) return json\(\{[^}]*\}, 403\)[^]*syncMarketPrices\(admin, \{ respectRateLimit: true \}\)/,
   'od 15.37 zapis średnich dopiero po potwierdzeniu jednorazowego kodu przez bazę');

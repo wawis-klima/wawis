@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.38",
+  "version": "15.39",
   "scope": "full",
-  "release_branch": "release/v15.38",
+  "release_branch": "release/v15.39",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Poprawki z audytu 19.12.2026 (decyzja właściciela 19.12.2026): Diagnostyka/Urządzenia/Centrum 360 na laptopie, ceny paliw bez AutoCentrum, podwójne PUSH. Zmiana w bazie (funkcja private + zadanie co 10 min) za zgodą właściciela 19.12.2026; rozmiary liter bez zmian."
+    "notes": "Średnia krajowa ceny ON z biuletynu Komisji Europejskiej (CC BY 4.0, kurs NBP) jako zapas przed ceną urzędową, gdy brak średnich dla Śląska (decyzja właściciela 19.12.2026). Zmiana w bazie (poszerzenie CHECK w fuel_market_prices) i wdrożenie funkcji fuel-reference-prices — tylko za osobną zgodą właściciela; rozmiary liter bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.38",
+    "source_branch": "release/v15.39",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.38; brak błędów runtime; zadanie wawis-push-replaced-v1538 bez błędów.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.39; brak błędów runtime; migracja 20261219180000 i funkcja fuel-reference-prices (za zgodą właściciela); pierwszy wiersz ec_oil_bulletin sprawdzony SELECT.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.38: układ na laptopie (Diagnostyka, Urządzenia, Centrum 360), źródła cen paliw, zastąpione subskrypcje PUSH",
-    "release_ci": "WAWIS PR checks + E2E desktop-laptop-fit-v1538 + smoke-audit-fixes-v1538 + smoke-push-replaced-v1538",
-    "postdeploy": "Vercel READY/15.38; cron.job_run_details wawis-push-replaced-v1538 succeeded."
+    "code": "15.39: średnia krajowa KE jako zapas ceny na stacji (zakładka Oszczędności)",
+    "release_ci": "WAWIS PR checks + smoke-fuel-ec-bulletin-v1539 + E2E fuel-ec-bulletin-v1539",
+    "postdeploy": "Vercel READY/15.39; SELECT fuel_market_prices source=ec_oil_bulletin."
   }
 }
