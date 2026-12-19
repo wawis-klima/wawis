@@ -75,7 +75,8 @@ assert.equal(result.todayReference.source, 'zapaliwo');
 const fn = fs.readFileSync('supabase/functions/fuel-reference-prices/index.ts', 'utf8');
 assert.doesNotMatch(fn, /probe-wob|xlsx/, 'biuletyn UE odrzucony przez właściciela — bez martwego kodu');
 const snapshot = fn.slice(fn.indexOf('if (request.headers.get("x-wawis-snapshot") === "1")'), fn.indexOf('const supabaseUrl = Deno.env.get("SUPABASE_URL")'));
-assert.match(snapshot, /syncMarketPrices\(createClient\(url, key\), \{ respectRateLimit: true \}\)/);
+assert.match(snapshot, /rpc\("claim_fuel_snapshot_v1537"[^]*claimed !== true\) return json\(\{[^}]*\}, 403\)[^]*syncMarketPrices\(admin, \{ respectRateLimit: true \}\)/,
+  'od 15.37 zapis średnich dopiero po potwierdzeniu jednorazowego kodu przez bazę');
 assert.doesNotMatch(snapshot, /fuel_reference_prices|fuel_tank_movements|purchase_/, 'tryb codzienny zapisuje tylko publiczne średnie ceny');
 assert.match(fn, /from\("fuel_market_prices"\)\.upsert\(rows, \{ onConflict: "source,region,period_start" \}\)/);
 assert.match(fn, /rpc\("current_user_is_admin"\)[^]*isAdmin !== true\) return json/);

@@ -27,6 +27,7 @@ function loadHandler(file, extraContext) {
 // Atrapa sesji: rola decyduje o wyniku RPC current_user_is_staff / current_user_is_admin.
 let role = null; // null = brak sesji, 'Oczekujący', 'Pracownik', 'Administrator'
 const rpcCalls = [];
+let fuelSnapshotClaim = false; // WAWIS 15.37: wynik potwierdzenia jednorazowego kodu przez bazę
 function fakeCreateClient() {
   return {
     auth: { getUser: async () => (role ? { data: { user: { id: 'u-1' } }, error: null } : { data: { user: null }, error: { message: 'no session' } }) },
@@ -34,6 +35,7 @@ function fakeCreateClient() {
       rpcCalls.push(name);
       if (name === 'current_user_is_staff') return { data: ['Pracownik', 'Administrator'].includes(role), error: null };
       if (name === 'current_user_is_admin') return { data: role === 'Administrator', error: null };
+      if (name === 'claim_fuel_snapshot_v1537') return { data: fuelSnapshotClaim, error: null };
       return { data: null, error: { message: `unexpected rpc ${name}` } };
     },
     from: () => {
@@ -80,12 +82,26 @@ assert.equal(adminDry.status, 200, 'fuel dry: administrator nadal może uruchomi
 assert.equal((await adminDry.json()).dry, true);
 assert.ok(fuelFetches >= 1, 'fuel dry administratora faktycznie czyta obwieszczenia');
 
-// Zadanie pg_cron (x-wawis-snapshot) działa bez sesji jak dotąd: zapis wyłącznie publicznych średnich,
-// z limitem częstotliwości w funkcji. Zmiana nie może zatrzymać codziennego zadania.
-role = null; fuelFetches = 0;
-const snapshot = await fuelHandler(post({ 'x-wawis-snapshot': '1' }, {}));
-assert.equal(snapshot.status, 200, 'codzienne zadanie cen rynkowych nadal działa');
+// Zadanie pg_cron (x-wawis-snapshot) działa bez sesji, ale od 15.37 tylko z jednorazowym kodem wystawionym przez bazę
+// (private.run_fuel_snapshot_v1537 → claim_fuel_snapshot_v1537). Sam nagłówek nie wystarcza.
+const runId = '11111111-2222-4333-8444-555555555555';
+const token = 'a'.repeat(64);
+role = null; fuelFetches = 0; fuelSnapshotClaim = true; rpcCalls.length = 0;
+for (const [label, body] of [['bez kodu', {}], ['zły format kodu', { runId, token: 'abc' }], ['bez runId', { token }]]) {
+  const denied = await fuelHandler(post({ 'x-wawis-snapshot': '1' }, body));
+  assert.equal(denied.status, 403, `snapshot ${label}: odrzucony`);
+}
+assert.equal(fuelFetches, 0, 'snapshot bez kodu: żadnego pobierania stron z cenami');
+assert.ok(!rpcCalls.includes('claim_fuel_snapshot_v1537'), 'kod o złym formacie nie trafia nawet do bazy');
+fuelSnapshotClaim = false;
+const reused = await fuelHandler(post({ 'x-wawis-snapshot': '1' }, { runId, token }));
+assert.equal(reused.status, 403, 'kod nieważny albo już użyty: odrzucony');
+assert.equal(fuelFetches, 0, 'kod odrzucony przez bazę: żadnego pobierania');
+fuelSnapshotClaim = true;
+const snapshot = await fuelHandler(post({ 'x-wawis-snapshot': '1' }, { runId, token }));
+assert.equal(snapshot.status, 200, 'codzienne zadanie cen rynkowych z ważnym kodem nadal działa');
 assert.equal((await snapshot.json()).snapshot, true);
+assert.ok(fuelFetches >= 1, 'z ważnym kodem zadanie faktycznie pobiera średnie ceny');
 
 // ---------- gus-bir-lookup: tylko pracownik lub administrator ----------
 let gusFetches = 0;

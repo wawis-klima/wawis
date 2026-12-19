@@ -5,8 +5,8 @@
 // POST z nagłówkiem x-wawis-dry: 1 (od 14.12 tylko administrator, JWT) — bez zapisu: odczyt i analiza ostatnich obwieszczeń
 // (domyślnie 3, body {"limit": n} do 40; diagnostyka parsera; wyłącznie dane publiczne);
 // body {"action":"market"} — podgląd średnich dla Śląska (AutoCentrum, zapaliwo.pl), też bez zapisu.
-// POST z nagłówkiem x-wawis-snapshot: 1 (codzienne zadanie pg_cron) — zapis WYŁĄCZNIE publicznych średnich cen
-// rynkowych do public.fuel_market_prices (zapaliwo najwyżej raz na dobę, AutoCentrum raz na 6 h).
+// POST z nagłówkiem x-wawis-snapshot: 1 i jednorazowym kodem z bazy (od 15.37; codzienne zadanie pg_cron) — zapis
+// WYŁĄCZNIE publicznych średnich cen rynkowych do public.fuel_market_prices (zapaliwo najwyżej raz na dobę, AutoCentrum raz na 6 h).
 //
 // Źródła ceny „na stacji” (decyzja właściciela 30.10.2026): 1) AutoCentrum — średnia tygodniowa dla
 // śląskiego, 2) zapaliwo.pl — średnia dzienna dla śląskiego, 3) urzędowa cena maksymalna (Monitor Polski).
@@ -175,10 +175,21 @@ Deno.serve(async (request) => {
     }
 
     if (request.headers.get("x-wawis-snapshot") === "1") {
+      // WAWIS 15.37: tylko z jednorazowym kodem wystawionym przez bazę (private.run_fuel_snapshot_v1537 →
+      // claim_fuel_snapshot_v1537). Wcześniej wystarczał sam nagłówek — każdy znający adres mógł uruchomić zapis.
       const url = Deno.env.get("SUPABASE_URL") || "";
       const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
       if (!url || !key) return json({ error: "Brakuje konfiguracji Supabase." }, 500);
-      const result = await syncMarketPrices(createClient(url, key), { respectRateLimit: true });
+      const run = await request.json().catch(() => ({}));
+      const runId = String(run?.runId || "");
+      const token = String(run?.token || "");
+      if (!/^[0-9a-f-]{36}$/i.test(runId) || !/^[0-9a-f]{64}$/.test(token)) {
+        return json({ error: "Zadanie bez ważnego kodu." }, 403);
+      }
+      const admin = createClient(url, key);
+      const { data: claimed, error: claimError } = await admin.rpc("claim_fuel_snapshot_v1537", { p_run_id: runId, p_token: token });
+      if (claimError || claimed !== true) return json({ error: "Kod zadania nieważny albo już użyty." }, 403);
+      const result = await syncMarketPrices(admin, { respectRateLimit: true });
       return json({ ok: true, snapshot: true, ...result });
     }
 

@@ -13,6 +13,9 @@ test('15.12 komputer: lista klientów po okresie przypomnień i przedłużenie o
       job.service_reminder_years = 5;
       job.sms_consent = true;
       job.sms_reminder_enabled = true;
+      // 15.37: atrapa zwraca katalog urządzeń (lista v2) jak produkcja — urządzenie z tego montażu ma te same daty.
+      store.devices.filter((item) => item.source_job_id === job.id)
+        .forEach((item) => Object.assign(item, { installation_date: job.installation_date, service_reminder_years: job.service_reminder_years }));
     });
   });
   await page.locator('input[name="email"]').fill(ADMIN.email);
@@ -57,6 +60,9 @@ test('15.13 komputer: „Przedłuż i wyślij SMS teraz” wysyła SMS od razu',
       job.service_reminder_years = 5;
       job.sms_consent = true;
       job.sms_reminder_enabled = true;
+      // 15.37: atrapa zwraca katalog urządzeń (lista v2) jak produkcja — urządzenie z tego montażu ma te same daty.
+      store.devices.filter((item) => item.source_job_id === job.id)
+        .forEach((item) => Object.assign(item, { installation_date: job.installation_date, service_reminder_years: job.service_reminder_years }));
     });
   });
   await page.locator('input[name="email"]').fill(ADMIN.email);
@@ -94,6 +100,10 @@ test('15.14 komputer: „Usuń” zdejmuje klienta z listy po okresie przypomnie
       job.service_reminder_years = 5;
       job.sms_consent = true;
       job.sms_reminder_enabled = true;
+      // 15.37: atrapa zwraca katalog urządzeń (lista v2) jak produkcja — urządzenie z tego montażu ma te same daty.
+      // „Usuń” zapisuje w bazie id urządzenia (na produkcji zawsze UUID) — urządzenie atrapy dostaje takie id.
+      store.devices.filter((item) => item.source_job_id === job.id)
+        .forEach((item) => Object.assign(item, { id: '0d5c7a1e-1512-4b14-9c37-000000000001', installation_date: job.installation_date, service_reminder_years: job.service_reminder_years }));
     });
   });
   await page.locator('input[name="email"]').fill(ADMIN.email);
@@ -139,6 +149,9 @@ test('15.15 komputer: „Przedłuż zaznaczone” w „Po okresie przypomnień�
     window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
       const job = store.jobs.find((item) => item.id === 'mock-job-001');
       Object.assign(job, { installation_date: '2021-03-10', service_reminder_years: 5, sms_consent: true, sms_reminder_enabled: true });
+      // 15.37: katalog urządzeń (lista v2) — urządzenie z montażu z tymi samymi datami, jak po synchronizacji w bazie.
+      store.devices.filter((item) => item.source_job_id === job.id)
+        .forEach((item) => Object.assign(item, { installation_date: job.installation_date, service_reminder_years: job.service_reminder_years }));
     });
   });
   await page.locator('.smsDesktopSummaryGrid4 .smsDesktopMetricCard').nth(3).click();
@@ -163,6 +176,12 @@ test('15.23 komputer: klient z dwoma urządzeniami — jeden wiersz i jeden SMS'
       Object.assign(job, { installation_date: '2021-03-10', service_reminder_years: 5, sms_consent: true, sms_reminder_enabled: true, model: 'Rotenso', serial_number: 'Nieznany105' });
       if (!store.jobs.some((item) => item.id === 'mock-job-rutczyk-2')) {
         store.jobs.push({ ...JSON.parse(JSON.stringify(job)), id: 'mock-job-rutczyk-2', model: 'Rotenso', serial_number: 'Nieznany106', devices: [] });
+      }
+      // 15.37: katalog urządzeń (lista v2) — dwa urządzenia tego klienta, każde z własnego montażu, jak po synchronizacji.
+      const first = store.devices.find((item) => item.source_job_id === job.id);
+      Object.assign(first, { installation_date: job.installation_date, service_reminder_years: 5, model: 'Rotenso', serial_number: 'Nieznany105' });
+      if (!store.devices.some((item) => item.source_job_id === 'mock-job-rutczyk-2')) {
+        store.devices.push({ ...JSON.parse(JSON.stringify(first)), id: 'mock-device-rutczyk-2', source_job_id: 'mock-job-rutczyk-2', serial_number: 'Nieznany106' });
       }
     });
   });

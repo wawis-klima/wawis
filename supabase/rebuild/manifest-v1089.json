@@ -170,7 +170,9 @@
     "supabase/migrations/20261215130000_sms_reminder_dismiss_v1514.sql",
     "supabase/migrations/20261215140000_sms_missing_phone_v1515.sql",
     "supabase/migrations/20261217110000_revoke_anon_execute_v1526.sql",
-    "supabase/migrations/20261218180000_admin_team_status_v1535.sql"
+    "supabase/migrations/20261218180000_admin_team_status_v1535.sql",
+    "supabase/migrations/20261219100000_fuel_snapshot_one_time_code_v1537.sql",
+    "supabase/migrations/20261219110000_backup_watchdog_db_v1537.sql"
   ],
   "migrationCoverageFrom": "20260917000000"
 }
