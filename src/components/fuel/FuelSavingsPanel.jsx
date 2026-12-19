@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   STATION_PRICE_SOURCES,
+  buildWeeklyMarketSeries,
   calculateFuelSavings,
   fuelVatRateForDate,
+  getMarketSourceStatus,
   loadFuelSavingsData,
   setFuelDeliveryPrice,
   syncFuelReferencePrices,
+  warsawDateKey,
 } from '../../modules/fuel-savings.js';
 import './FuelSavingsPanel.css';
 
@@ -47,10 +50,10 @@ function monthLabel(monthKey) {
 
 /** Wykres: cena netto na stacji (linia) i cena ze zbiornika (pozioma) — szary pas między nimi to oszczędność na litrze. */
 function PriceGapChart({ marketPrices, referencePrices, tankPrice, sinceKey }) {
-  // Linia: średnia tygodniowa dla Śląska (AutoCentrum, netto); gdy jej brak — ceny urzędowe.
-  const weekly = (marketPrices || [])
-    .filter((row) => row.source === 'autocentrum' && String(row.period_end) >= String(sinceKey || ''))
-    .map((row) => ({ key: String(row.period_start), value: Number(row.diesel_gross) / (1 + fuelVatRateForDate(String(row.period_start), referencePrices) / 100) }));
+  // Linia: średnia tygodniowa dla Śląska (netto) — tygodnie AutoCentrum, a bez nich średnia dzienna zapaliwo.pl (15.38);
+  // gdy brak obu — ceny urzędowe.
+  const weekly = buildWeeklyMarketSeries(marketPrices, sinceKey)
+    .map((row) => ({ key: row.key, value: row.gross / (1 + fuelVatRateForDate(row.key, referencePrices) / 100) }));
   const official = (referencePrices || [])
     .filter((price) => String(price.valid_from) >= String(sinceKey || ''))
     .map((price) => ({ key: String(price.valid_from), value: Number(price.diesel_net) }));
@@ -124,6 +127,7 @@ export default function FuelSavingsPanel({ supabase, isAdmin, entries = [], vehi
   }, [reload, refreshToken]);
 
   const savings = useMemo(() => calculateFuelSavings({ ...data, entries, vehicles }), [data, entries, vehicles]);
+  const sourceStatus = useMemo(() => getMarketSourceStatus(data.marketPrices, warsawDateKey(new Date())), [data.marketPrices]);
   const currentBatch = savings.batches.find((batch) => batch.remaining > 0.01 && batch.netPrice != null)
     || savings.batches.filter((batch) => batch.netPrice != null).slice(-1)[0]
     || null;
@@ -198,6 +202,15 @@ export default function FuelSavingsPanel({ supabase, isAdmin, entries = [], vehi
               : 'brak aktualnej ceny ze stacji.'}
           </li>
           <li><b>Oszczędność tankowania</b> = litry × (cena na stacji w dniu tankowania − cena ze zbiornika). Liczymy netto, bo firma odlicza VAT. Litry są brane z dostaw po kolei (najpierw najstarsza).</li>
+          {sourceStatus.autocentrumStale ? (
+            <li data-testid="fuel-savings-source-stale">
+              <b>AutoCentrum bez danych:</b>{' '}
+              {sourceStatus.autocentrumLast ? `brak średnich dla Śląska od ${dateLabel(`${sourceStatus.autocentrumLast}T12:00:00Z`)}` : 'brak średnich dla Śląska'}
+              {sourceStatus.zapaliwoStale
+                ? ` i brak aktualnych cen z zapaliwo.pl${sourceStatus.zapaliwoLast ? ` (ostatnia: ${dateLabel(`${sourceStatus.zapaliwoLast}T12:00:00Z`)})` : ''} — cenę na stacji liczymy z ceny urzędowej.`
+                : ' — cenę na stacji bierzemy ze średniej dziennej zapaliwo.pl.'}
+            </li>
+          ) : null}
           <li className="isNote">Cena na stacji w dniu tankowania: 1) średnia tygodniowa dla Śląska z AutoCentrum, 2) gdy jej brak — średnia dzienna dla Śląska z zapaliwo.pl, 3) na końcu urzędowa cena maksymalna (Monitor Polski). Źródło jest podane przy każdym tankowaniu.</li>
         </ul>
       </div>

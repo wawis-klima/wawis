@@ -1,0 +1,45 @@
+/* WAWIS 15.38 (audyt 19.12.2026): trzy ekrany komputera na laptopie (1280–1440 px).
+   Tylko układ — bez kolorów i bez zmiany wielkości liter. Selektory z rodzicem: styles.css ładuje się później
+   (dynamiczny import w main.jsx), więc reguła o tej samej wadze przegrywała. */
+
+/* 1. Diagnostyka. Kolumna przycisków („auto”) brała szerokość wszystkich 4 przycisków w jednym rzędzie (ok. 920 px),
+   więc przy 1366 px kolumna z tytułem „Raport diagnostyczny” spadała do 0 px — tytuł po jednej literze w wierszu.
+   Teraz tytuł ma co najmniej 240 px, a przyciski zawijają się do drugiego rzędu. */
+.diagnosticsPage .diagnosticsActionsCard{
+  grid-template-columns:minmax(240px,1fr) minmax(0,max-content);
+}
+.diagnosticsPage .diagnosticsActionsCard > div:first-child{min-width:0}
+.diagnosticsPage .diagnosticsActionsCard h2{overflow-wrap:normal;word-break:normal}
+@media (max-width:1100px){
+  .diagnosticsPage .diagnosticsActionsCard{grid-template-columns:1fr}
+}
+/* Nagłówek: tytuł nad opisem (obok siebie tytuł ściskał się do „DIAGNOSTY-KA”, a przy 1920 px stykał z opisem). */
+.diagnosticsPage .diagnosticsHeaderCard .smsDesktopHeaderCopy{
+  flex-direction:column;
+  align-items:flex-start;
+  gap:6px;
+}
+.diagnosticsPage .diagnosticsHeaderCard .smsDesktopHeaderCopy h1{
+  flex:0 0 auto;
+  max-width:100%;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+.diagnosticsPage .diagnosticsHeaderCard .smsDesktopHeaderCopy p{margin:0}
+
+/* 2. Urządzenia. Kolumna statusu 9% (ok. 92 px przy 1366 px) była węższa niż znaczek „Aktywne” (100 px + odstępy),
+   który wchodził pod przyciski „Edytuj / Usuń”. Kolumna ma teraz co najmniej szerokość znaczka. */
+/* Tylko lista na całą szerokość (bez otwartego urządzenia). Stała szerokość: max()/calc() z procentami Chrome
+   w tabeli o stałym układzie traktuje jak „auto”. Widok z otwartym urządzeniem (wąska lista) bez zmian. */
+.devicesSplitWorkspace.isListOnly .devicesTable col.devicesColStatus{width:136px}
+
+/* 3. Centrum 360 → Status zleceń. Koło 150 px + legenda nie mieściły się w karcie ok. 360–371 px:
+   liczby dotykały krawędzi (1366 px) albo były ucięte (1280 px), także 3-cyfrowe (197 zakończonych).
+   W wąskiej karcie mniejsze koło i odstępy; tekst bez zmian. */
+.centrum360Panel.centrum360StatusPanel{container-type:inline-size}
+@container (max-width:399px){
+  .centrum360StatusPanel .centrum360StatusBody{grid-template-columns:112px minmax(0,1fr);gap:14px}
+  .centrum360StatusPanel .centrum360Donut{width:112px;height:112px}
+  .centrum360StatusPanel .centrum360Donut::after{inset:20px}
+  .centrum360StatusPanel .centrum360Legend div{gap:8px}
+}

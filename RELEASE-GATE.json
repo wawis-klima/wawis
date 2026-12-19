@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.37",
+  "version": "15.38",
   "scope": "full",
-  "release_branch": "release/v15.37",
+  "release_branch": "release/v15.38",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Porządki z audytu 17.12.2026 (decyzja właściciela 19.12.2026): strażnik kopii w bazie (PUSH), jednorazowy kod dla cen paliw, atrapa urządzeń v2 domyślnie. Zmiany bazy i funkcji serwera za zgodą właściciela 19.12.2026; aplikacja bez zmian widocznych."
+    "notes": "Poprawki z audytu 19.12.2026 (decyzja właściciela 19.12.2026): Diagnostyka/Urządzenia/Centrum 360 na laptopie, ceny paliw bez AutoCentrum, podwójne PUSH. Zmiana w bazie (funkcja private + zadanie co 10 min) za zgodą właściciela 19.12.2026; rozmiary liter bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.37",
+    "source_branch": "release/v15.38",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.37; brak błędów runtime; private.backup_watchdog_runs_v1537 z wynikiem.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.38; brak błędów runtime; zadanie wawis-push-replaced-v1538 bez błędów.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.37: strażnik kopii w bazie (backup-watchdog), kod jednorazowy cen paliw, atrapa urządzeń v2",
-    "release_ci": "WAWIS PR checks + smoke-backup-watchdog-db-v1537 + desktop-sms-ended-v1512 + service-requests-v1421",
-    "postdeploy": "Vercel READY/15.37; strażnik kopii: stale=false; ceny paliw: zadanie 15:23 z kodem."
+    "code": "15.38: układ na laptopie (Diagnostyka, Urządzenia, Centrum 360), źródła cen paliw, zastąpione subskrypcje PUSH",
+    "release_ci": "WAWIS PR checks + E2E desktop-laptop-fit-v1538 + smoke-audit-fixes-v1538 + smoke-push-replaced-v1538",
+    "postdeploy": "Vercel READY/15.38; cron.job_run_details wawis-push-replaced-v1538 succeeded."
   }
 }
