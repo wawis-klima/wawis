@@ -62,6 +62,9 @@ test('14.39: dopisanie podpisu instalatora do starego protokołu montażu', asyn
 
   // Ponownie: nic do zrobienia — karta znika po odświeżeniu listy.
   await page.getByRole('button', { name: /^Diagnostyka$/ }).click();
+  // 15.38: zaczekaj, aż Diagnostyka się otworzy (moduł ładowany osobno). Bez tego drugie kliknięcie trafiało czasem,
+  // zanim Protokoły zniknęły — karta nie była montowana od nowa i pokazywała wynik poprzedniej operacji (CI 15.38).
+  await expect(page.locator('.diagnosticsPage')).toBeVisible();
   await page.getByRole('button', { name: /^Protokoły$/ }).click();
   await expect(page.getByTestId('protocols-export-card')).toBeVisible();
   await expect(page.getByTestId('installer-signature-backfill-card')).toHaveCount(0);
