@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.42 — Kosz zleceń: podgląd i zaznaczanie wielu kart (prośba właściciela 21.12.2026)
+
+- 15.41 w użyciu (produkcja 21.12, `SELECT`): właściciel usunął na zawsze 4 karty (2 + 10 + 4 + 4 plików), w Storage 0 plików tych kart, 0 wpisów kosza, 4 wpisy w `private.job_purge_audit_v1541`; w koszu 17 kart, przerwanych usunięć 0. 15.41 ZAMKNIĘTE.
+- Podgląd: `admin_get_job_recycle_bin_entry_v1542` (administrator, tylko odczyt kopii — wybrane pola karty, monterzy z `installer_ids` + `main_technician_id`, urządzenia, komentarze z autorem, zdjęcia, protokoły, liczba SMS; uszkodzona kopia → puste listy). Pliki: przeglądarka nie widzi Storage usuniętej karty (polityki SELECT wymagają karty) — funkcja Edge `preview` robi `createSignedUrls` na 600 s wyłącznie dla `job-photos`/`job-protocols` z listy `job_recycle_bin_preview_files_v1542` (service_role; bez `purge_started_at`, bez kasowania; karta istniejąca → odmowa). Akcja „preview” przed sprawdzeniem `PERMANENT_DELETE`, ale po sesji, kodzie z telefonu i roli Administrator.
+- Zaznaczanie: usuwanie wielu kart = pętla po `purgeDeletedJob` (ta sama funkcja serwera i kroki prepare → Storage → finalize dla każdej karty), bez nowej ścieżki kasowania; częściowy błąd → komunikat „Usunięto X z N” z listą.
+- Strażnicy: `smoke-job-recycle-bin-preview-v1542.mjs` (PGlite z SQL 15.41 + 15.42), E2E `job-recycle-bin-preview-v1542.spec.js` (2) + 15.41 (3) zielone; produkcja przed scaleniem (za zgodą właściciela): migracja `20261221180000`, funkcja v2, uprawnienia (`authenticated` 105 → 106).
+
 ## 15.41 — Kosz zleceń w Diagnostyce (decyzja właściciela 21.12.2026)
 
 - Stan wyjściowy (produkcja 21.12, `SELECT`): 21 wpisów w `private.job_recycle_bin` (nieprzywrócone), brak ekranu i trwałego usuwania — pliki kart z kosza leżą bez końca. Pojedyncze kasowanie zdjęcia działa: od 20.09.2026 100/100 plików usuniętych; 31.07–19.09 zostało 8 plików w 4 kartach. Pliki bez karty: 5 (karta `1bf4c5fe…` usunięta 20.08, przed koszem) + 8 = 13 (ok. 3,3 MB). Okno usuwania mówiło „Usuń na stałe”, choć karta trafia do kosza — właściciel sądził, że zdjęcia znikają.

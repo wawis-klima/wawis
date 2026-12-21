@@ -5,7 +5,7 @@
 // w kodzie aplikacji. Plik trafia tylko do atrap i testów — aplikacja go nie importuje.
 // Odświeżenie: po każdej zmianie uprawnień, tabel, funkcji bazy albo funkcji serwera na produkcji.
 
-export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-21'; // 15.41: kosz zleceń — 2 funkcje dla administratora, funkcja serwera job-recycle-bin-purge
+export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-21'; // 15.41: kosz zleceń — 2 funkcje dla administratora, funkcja serwera job-recycle-bin-purge; 15.42: + podgląd karty z kosza
 
 // Tabele public: S = SELECT, I = INSERT, U = UPDATE, D = DELETE dla roli `authenticated`;
 // małe litery = uprawnienie tylko do wybranych kolumn, „-” = brak.
@@ -61,7 +61,7 @@ admin_confirm_job_vat_invoice_fakturownia admin_delete_comment admin_delete_cont
 admin_delete_job_device admin_delete_job_idempotent admin_delete_job_indoor_unit admin_delete_jobs_recoverable
 admin_dismiss_ended_reminder_v1514 admin_extend_service_reminders_v1512 admin_extend_service_reminders_v1513
 admin_get_contractor_devices admin_get_contractors_catalog admin_get_dashboard_metrics admin_get_device_sms_history
-admin_get_device_sms_history_page admin_get_job_photo_audit admin_get_sms_history_page admin_get_sms_module_snapshot
+admin_get_device_sms_history_page admin_get_job_recycle_bin_entry_v1542 admin_get_job_photo_audit admin_get_sms_history_page admin_get_sms_module_snapshot
 admin_get_sms_settings admin_import_nameplate_products admin_job_orphan_files_summary_v1541 admin_list_contractors admin_list_deleted_jobs
 admin_list_devices_basic admin_list_devices_for_service admin_list_devices_with_contractor
 admin_list_devices_with_contractor_v2 admin_list_ended_reminder_dismissals_v1514 admin_list_job_recycle_bin_v1541 admin_list_user_logins_v1476

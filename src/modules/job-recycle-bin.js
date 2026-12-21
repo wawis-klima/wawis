@@ -30,12 +30,28 @@ export async function restoreDeletedJob({ supabase, archiveId }) {
   return data;
 }
 
+// 15.42: podgląd karty z kosza — dane z kopii karty (baza) i linki do zdjęć/protokołów ważne 10 minut (funkcja serwera).
+export async function loadRecycleBinEntry({ supabase, archiveId }) {
+  if (!archiveId) throw new Error('Brak wpisu kosza.');
+  const { data, error } = await supabase.rpc('admin_get_job_recycle_bin_entry_v1542', { p_archive_id: archiveId });
+  if (error) throw new Error(error.message || 'Nie udało się wczytać karty z kosza.');
+  return data || {};
+}
+
+export async function loadRecycleBinPreviewUrls({ supabase, archiveId }) {
+  if (!archiveId) throw new Error('Brak wpisu kosza.');
+  const data = await invokeRecycleBin(supabase, { action: 'preview', archiveId }, 'Nie udało się wczytać zdjęć.');
+  return data.urls && typeof data.urls === 'object' ? data.urls : {};
+}
+
 async function invokePurge(supabase, body, fallback) {
+  return invokeRecycleBin(supabase, { ...body, confirmation: 'PERMANENT_DELETE' }, fallback);
+}
+
+async function invokeRecycleBin(supabase, body, fallback) {
   const { data: session, error: authError } = await supabase.auth.getSession();
-  if (authError || !session?.session?.access_token) throw new Error('Zaloguj się ponownie przed trwałym usunięciem.');
-  const { data, error } = await supabase.functions.invoke(JOB_RECYCLE_BIN_FUNCTION, {
-    body: { ...body, confirmation: 'PERMANENT_DELETE' },
-  });
+  if (authError || !session?.session?.access_token) throw new Error('Zaloguj się ponownie.');
+  const { data, error } = await supabase.functions.invoke(JOB_RECYCLE_BIN_FUNCTION, { body });
   if (error) {
     let message = error.message || fallback;
     try {
@@ -76,4 +92,14 @@ export function countLabel(count, one, few, many) {
 
 export function recycleBinJobName(entry) {
   return String(entry?.title || entry?.client || 'Karta bez nazwy').trim();
+}
+
+// W bazie są tylko zdjęcia montażu (photo_kind pusty) i tabliczki znamionowe ('nameplate').
+export function photoKindLabel(kind) {
+  return kind === 'nameplate' ? 'tabliczka znamionowa' : 'zdjęcie';
+}
+
+export function recycleBinAddress(job = {}) {
+  return [job.street, job.city].map((part) => String(part || '').trim()).filter(Boolean).join(', ')
+    || String(job.location || '').trim();
 }
