@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.42",
+  "version": "15.43",
   "scope": "full",
-  "release_branch": "release/v15.42",
+  "release_branch": "release/v15.43",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Kosz zleceń: podgląd karty (funkcja bazy tylko do odczytu + linki 10 min z funkcji serwera) i zaznaczanie wielu kart (usuwanie po kolei istniejącą ścieżką 15.41). Migracja 20261221180000 i funkcja job-recycle-bin-purge v2 wdrożone za zgodą właściciela 21.12.2026; obszar chroniony: Storage, funkcje bazy i serwera. Polityki Storage, przywracanie i rozmiary liter bez zmian."
+    "notes": "Publiczne repozytorium bez danych osobowych (decyzja właściciela 21.12.2026, wariant B): dane klientów i pracowników z produkcji w testach i dokumentacji zastąpione fikcyjnymi, stałe kolory plakietek po skrócie nazwiska (kolory bez zmian), strażnik smoke-public-repo-personal-data-v1543. Zapis uprawnień bez usuniętej funkcji serwera sms-stage4-bundle-probe. Bez zmian w bazie, funkcjach serwera i działaniu aplikacji; historia Git bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.42",
+    "source_branch": "release/v15.43",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.42; brak błędów runtime; uprawnienia nowych funkcji sprawdzone SELECT.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.43; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.42: podgląd i zaznaczanie w koszu zleceń",
-    "release_ci": "WAWIS PR checks + smoke-job-recycle-bin-preview-v1542 + E2E job-recycle-bin-preview-v1542",
-    "postdeploy": "Vercel READY/15.42; SELECT uprawnień; podgląd sprawdzi właściciel w Diagnostyce."
+    "code": "15.43: dane fikcyjne w repozytorium, kolory plakietek po skrócie nazwiska",
+    "release_ci": "WAWIS PR checks + smoke-public-repo-personal-data-v1543 + smoke-badge-colors-v1459 + E2E zmienionych testów",
+    "postdeploy": "Vercel READY/15.43; kolory plakietek sprawdzi właściciel w Montażach i Paliwie."
   }
 }

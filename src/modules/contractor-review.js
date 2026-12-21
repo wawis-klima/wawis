@@ -3,11 +3,11 @@
 // z przejściem do edycji, połączeniem duplikatów albo oznaczeniem „To nie duplikat”.
 //
 // Kontrole (wyłącznie odczyt; zmiany robi istniejąca edycja albo „Połącz”):
-//  - duplicate: ten sam numer telefonu, NIP, e-mail albo te same słowa w nazwie (np. „KITA ANDRZEJ” / „ANDRZEJ KITA”);
+//  - duplicate: ten sam numer telefonu, NIP, e-mail albo te same słowa w nazwie (np. „WZOREK ADAM” / „ADAM WZOREK”);
 //  - bad_email: e-mail w złym formacie — protokół wysłany mailem nie dojdzie;
 //  - bad_phone: wpisany numer, na który nie pójdzie SMS (dwa numery w polu, zła liczba cyfr, „00” przed polskim
 //    numerem). Numer zagraniczny (+31…, 0031…) jest świadomym wyjątkiem — nie zgłaszamy go;
-//  - name_is_address: nazwa kontrahenta to jego ulica (np. „Świerkowa 3”);
+//  - name_is_address: nazwa kontrahenta to jego ulica (np. „Przykładowa 3”);
 //  - missing_phone: brak numeru w karcie, choć montaż tego kontrahenta ma numer.
 
 import { fetchAllOrderedTableRows } from './paginated-read.js';
@@ -47,7 +47,7 @@ export function isForeignPhone(value) {
   if (!/^[0-9+()\s.-]+$/.test(raw)) return false;
   const d = digits(raw);
   if (raw.startsWith('+')) return !d.startsWith('48') && d.length >= 8;
-  // „00” + 9 cyfr to polski numer z błędnym przedrostkiem (np. 00606816084), a nie numer zagraniczny.
+  // „00” + 9 cyfr to polski numer z błędnym przedrostkiem (np. 00606100708), a nie numer zagraniczny.
   if (d.startsWith('00')) return !d.startsWith('0048') && d.length >= 12;
   return false;
 }
@@ -82,7 +82,7 @@ function normalizeWords(value) {
     .filter(Boolean);
 }
 
-/** Klucz nazwy niezależny od kolejności słów i interpunkcji („Beza, paulina szota” = „Beza Paulina Szota”). */
+/** Klucz nazwy niezależny od kolejności słów i interpunkcji („Lipa, paulina próbka” = „Lipa Paulina Próbka”). */
 export function nameKey(value) {
   return normalizeWords(value).sort((a, b) => a.localeCompare(b, 'pl')).join(' ');
 }

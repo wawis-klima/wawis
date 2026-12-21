@@ -19,16 +19,16 @@
 
 ## Test regresyjny z realnego zgłoszenia
 Fraza:
-`Piotr Wasik ulica Widna 19 przez 19 Zawiercie wasik małpa e kropka pe el telefon 606 606 909`
+`Jan Nowak ulica Polna 19 przez 19 Zawiercie nowak małpa e kropka pe el telefon 600 700 909`
 
 Oczekiwany wynik:
-- klient: `Piotr Wasik`,
-- ulica: `Widna`,
+- klient: `Jan Nowak`,
+- ulica: `Polna`,
 - numer domu: `19`,
 - numer lokalu: `19`,
 - miejscowość: `Zawiercie`,
-- e-mail: `wasik@e.pl`,
-- telefon: `606 606 909`.
+- e-mail: `nowak@e.pl`,
+- telefon: `600 700 909`.
 
 ## Kontrola
 - test parsera głosowego: PASS,

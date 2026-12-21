@@ -10,14 +10,14 @@ import { buildProtocolsZip, inRange, protocolEntryName, warsawDate } from '../sr
 
 assert.equal(crc32(new TextEncoder().encode('123456789')), 0xcbf43926, 'CRC-32 (wektor kontrolny)');
 const zip = await createZipBlob([
-  { name: 'Protokoły montażu/2026-11-05 Piotr Kulis, Zawiercie.pdf', data: '%PDF-1.4 A' },
-  { name: 'Protokoły montażu/2026-11-05 Piotr Kulis, Zawiercie.pdf', data: '%PDF-1.4 B' },
+  { name: 'Protokoły montażu/2026-11-05 Jan Przykładowy, Zawiercie.pdf', data: '%PDF-1.4 A' },
+  { name: 'Protokoły montażu/2026-11-05 Jan Przykładowy, Zawiercie.pdf', data: '%PDF-1.4 B' },
   { name: 'Protokoły szczelności/2026-11-05 Łódź.pdf', data: new Uint8Array([1, 2, 3, 255]) },
 ]);
 const bytes = new Uint8Array(await zip.arrayBuffer());
 assert.deepEqual(listZipEntryNames(bytes), [
-  'Protokoły montażu/2026-11-05 Piotr Kulis, Zawiercie.pdf',
-  'Protokoły montażu/2026-11-05 Piotr Kulis, Zawiercie (2).pdf',
+  'Protokoły montażu/2026-11-05 Jan Przykładowy, Zawiercie.pdf',
+  'Protokoły montażu/2026-11-05 Jan Przykładowy, Zawiercie (2).pdf',
   'Protokoły szczelności/2026-11-05 Łódź.pdf',
 ]);
 const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wawis-zip-')), 'a.zip');
@@ -26,7 +26,7 @@ const py = execFileSync('python3', ['-I', '-c', [
   'import sys, zipfile', 'z = zipfile.ZipFile(sys.argv[1])', 'assert z.testzip() is None',
   'print("|".join(i.filename for i in z.infolist()))', 'print(z.read(z.infolist()[2]).hex())',
 ].join('\n'), tmp], { encoding: 'utf8' }).trim().split('\n');
-assert.equal(py[0], 'Protokoły montażu/2026-11-05 Piotr Kulis, Zawiercie.pdf|Protokoły montażu/2026-11-05 Piotr Kulis, Zawiercie (2).pdf|Protokoły szczelności/2026-11-05 Łódź.pdf', 'Python czyta polskie nazwy');
+assert.equal(py[0], 'Protokoły montażu/2026-11-05 Jan Przykładowy, Zawiercie.pdf|Protokoły montażu/2026-11-05 Jan Przykładowy, Zawiercie (2).pdf|Protokoły szczelności/2026-11-05 Łódź.pdf', 'Python czyta polskie nazwy');
 assert.equal(py[1], '010203ff', 'zawartość bez zmian');
 
 assert.equal(warsawDate('2026-11-07T23:30:00Z'), '2026-11-08', 'dzień w czasie polskim');

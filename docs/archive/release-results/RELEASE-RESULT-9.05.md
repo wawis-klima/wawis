@@ -19,21 +19,21 @@
 
 ## Test regresyjny z realnego zgłoszenia
 Tekst zwrócony przez Safari w 9.04:
-`Piotr Wasik ulica Widna 19 przez 19 Zawiercie Wasik P @. Pl 606 606 909`
+`Jan Nowak ulica Polna 19 przez 19 Zawiercie Nowak P @. Pl 600 700 909`
 
 W 9.05 oczekiwany wynik:
-- klient: `Piotr Wasik`,
-- ulica: `Widna`,
+- klient: `Jan Nowak`,
+- ulica: `Polna`,
 - numer domu: `19`,
 - numer lokalu: `19`,
 - miejscowość: `Zawiercie`,
-- telefon: `606 606 909`,
+- telefon: `600 700 909`,
 - e-mail: pusty, jeżeli Safari faktycznie zgubi literę domeny; aplikacja nie zgaduje danych klienta.
 
 Naturalna wypowiedź bez nazw pól:
-`Piotr Wasik Widna 19 przez 19 Zawiercie wasik p małpa e kropka pe el 606 606 909`
+`Jan Nowak Polna 19 przez 19 Zawiercie nowak p małpa e kropka pe el 600 700 909`
 
-Oczekiwany e-mail: `wasikp@e.pl`, telefon: `606 606 909`.
+Oczekiwany e-mail: `nowakp@e.pl`, telefon: `600 700 909`.
 
 ## Kontrola
 - test parsera głosowego, w tym dokładny tekst ze screena 9.04: PASS ×2,

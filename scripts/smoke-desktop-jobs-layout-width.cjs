@@ -33,8 +33,8 @@ assert.match(columnsSource, /formatDesktopJobsTableAddress\(address, getJobTypeL
       `Kod pocztowy nie może być wyświetlany na desktopowej liście: ${status}.`,
     );
     assert.equal(
-      formatDesktopJobsTableAddress('42-436 Pilica, Zarzecze 37 N', status),
-      'Pilica, Zarzecze 37 N',
+      formatDesktopJobsTableAddress('42-436 Pilica, Zarzecze 99 N', status),
+      'Pilica, Zarzecze 99 N',
       `Zniknąć może wyłącznie kod, nie miejscowość i numer domu: ${status}.`,
     );
     assert.equal(

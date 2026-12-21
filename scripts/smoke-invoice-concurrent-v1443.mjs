@@ -10,7 +10,7 @@ const end = src.indexOf('\n}\n', start) + 3;
 const js = (await transform(src.slice(start, end), { loader: 'ts', target: 'es2022' })).code;
 const f = new Function(`${js}; return unresolvedConcurrentJobIds;`)();
 
-// Przypadek z 17.11.2026: sklep (06:38, potwierdzony) i Iwona Hąc (06:41).
+// Przypadek z 17.11.2026: sklep (06:38, potwierdzony) i Klientka Indywidualna (06:41).
 assert.deepEqual(f(['sklep'], [{ id: 'sklep', vat_invoice_fakturownia_confirmed: true, vat_invoice_fakturownia_invoice_id: '123' }]), []);
 // Naprawdę równoległe wystawienie nadal blokuje.
 assert.deepEqual(f(['inny'], [{ id: 'inny', vat_invoice_fakturownia_confirmed: false, vat_invoice_fakturownia_invoice_id: null }]), ['inny']);

@@ -167,21 +167,21 @@ test('15.15 komputer: „Przedłuż zaznaczone” w „Po okresie przypomnień�
   await expect(bar).toHaveCount(0);
 });
 
-// 15.23 (zgłoszenie właściciela 17.12.2026, ROBERT RUTCZYK): dwa urządzenia jednego klienta — jeden wiersz,
+// 15.23 (zgłoszenie właściciela 17.12.2026, ROBERT TESTOWIAK): dwa urządzenia jednego klienta — jeden wiersz,
 // jedno „Przedłuż i wyślij SMS teraz” przedłuża oba i wysyła jeden SMS (wcześniej dwa wiersze i błąd przy drugim).
 test('15.23 komputer: klient z dwoma urządzeniami — jeden wiersz i jeden SMS', async ({ page }) => {
   await loginToSmsWith(page, () => {
     window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
       const job = store.jobs.find((item) => item.id === 'mock-job-001');
       Object.assign(job, { installation_date: '2021-03-10', service_reminder_years: 5, sms_consent: true, sms_reminder_enabled: true, model: 'Rotenso', serial_number: 'Nieznany105' });
-      if (!store.jobs.some((item) => item.id === 'mock-job-rutczyk-2')) {
-        store.jobs.push({ ...JSON.parse(JSON.stringify(job)), id: 'mock-job-rutczyk-2', model: 'Rotenso', serial_number: 'Nieznany106', devices: [] });
+      if (!store.jobs.some((item) => item.id === 'mock-job-testowiak-2')) {
+        store.jobs.push({ ...JSON.parse(JSON.stringify(job)), id: 'mock-job-testowiak-2', model: 'Rotenso', serial_number: 'Nieznany106', devices: [] });
       }
       // 15.37: katalog urządzeń (lista v2) — dwa urządzenia tego klienta, każde z własnego montażu, jak po synchronizacji.
       const first = store.devices.find((item) => item.source_job_id === job.id);
       Object.assign(first, { installation_date: job.installation_date, service_reminder_years: 5, model: 'Rotenso', serial_number: 'Nieznany105' });
-      if (!store.devices.some((item) => item.source_job_id === 'mock-job-rutczyk-2')) {
-        store.devices.push({ ...JSON.parse(JSON.stringify(first)), id: 'mock-device-rutczyk-2', source_job_id: 'mock-job-rutczyk-2', serial_number: 'Nieznany106' });
+      if (!store.devices.some((item) => item.source_job_id === 'mock-job-testowiak-2')) {
+        store.devices.push({ ...JSON.parse(JSON.stringify(first)), id: 'mock-device-testowiak-2', source_job_id: 'mock-job-testowiak-2', serial_number: 'Nieznany106' });
       }
     });
   });
@@ -205,7 +205,7 @@ test('15.23 komputer: klient z dwoma urządzeniami — jeden wiersz i jeden SMS'
   let state = null;
   await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
     window.__wawisSmsState = {
-      years: ['mock-job-001', 'mock-job-rutczyk-2'].map((id) => store.jobs.find((item) => item.id === id)?.service_reminder_years),
+      years: ['mock-job-001', 'mock-job-testowiak-2'].map((id) => store.jobs.find((item) => item.id === id)?.service_reminder_years),
       // Zamówione SMS-y „teraz” (atrapa dopisuje po wysyłce wpis z końcówką „-sent”).
       extendLogs: store.sms_log.filter((log) => /^mock-sms-extend-\d+$/.test(String(log.id))).length,
       sentLogs: store.sms_log.filter((log) => /^mock-sms-extend-\d+-sent$/.test(String(log.id))).length,

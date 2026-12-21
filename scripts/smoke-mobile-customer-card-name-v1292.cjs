@@ -8,16 +8,16 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
 async function main() {
   const { getCustomerCardDisplayName: label } = await import(pathToFileURL(path.join(root, 'src/utils/customerCardDisplayName.js')).href);
-  const powermat = 'PRZEDSIĘBIORSTWO HANDLOWE "POWERMAT" TADEUSZ BIJAK, MONIKA BIJAK, KRYSTIAN BIJAK SPÓŁKA JAWNA';
-  assert.equal(label(powermat), 'POWERMAT');
+  const elektromat = 'PRZEDSIĘBIORSTWO HANDLOWE "ELEKTROMAT" TADEUSZ ZAJĄC, MONIKA ZAJĄC, KRYSTIAN ZAJĄC SPÓŁKA JAWNA';
+  assert.equal(label(elektromat), 'ELEKTROMAT');
   assert.equal(label('Firma "NOVA" Jan Kowalski i wspólnicy spółka z ograniczoną odpowiedzialnością'), 'NOVA');
-  assert.equal(label('PRZEDSIĘBIORSTWO HANDLOWE (POWERMAT) TADEUSZ BIJAK I WSPÓLNICY SPÓŁKA JAWNA'), 'POWERMAT');
+  assert.equal(label('PRZEDSIĘBIORSTWO HANDLOWE (ELEKTROMAT) TADEUSZ ZAJĄC I WSPÓLNICY SPÓŁKA JAWNA'), 'ELEKTROMAT');
   assert.equal(label('Armii Krajowej'), 'Armii Krajowej');
   assert.equal(label('Firma "ABC" sp. z o.o.'), 'Firma "ABC" sp. z o.o.');
-  assert.equal(label('PRZEDSIĘBIORSTWO HANDLOWE (oddział) TADEUSZ BIJAK I WSPÓLNICY SPÓŁKA JAWNA'),
-    'PRZEDSIĘBIORSTWO HANDLOWE (oddział) TADEUSZ BIJAK I WSPÓLNICY sp.j.');
-  assert.equal(label('PRZEDSIĘBIORSTWO HANDLOWE "ALFA" "BETA" TADEUSZ BIJAK SPÓŁKA JAWNA'),
-    'PRZEDSIĘBIORSTWO HANDLOWE "ALFA" "BETA" TADEUSZ BIJAK sp.j.');
+  assert.equal(label('PRZEDSIĘBIORSTWO HANDLOWE (oddział) TADEUSZ ZAJĄC I WSPÓLNICY SPÓŁKA JAWNA'),
+    'PRZEDSIĘBIORSTWO HANDLOWE (oddział) TADEUSZ ZAJĄC I WSPÓLNICY sp.j.');
+  assert.equal(label('PRZEDSIĘBIORSTWO HANDLOWE "ALFA" "BETA" TADEUSZ ZAJĄC SPÓŁKA JAWNA'),
+    'PRZEDSIĘBIORSTWO HANDLOWE "ALFA" "BETA" TADEUSZ ZAJĄC sp.j.');
   assert.equal(label('DŁUGA NAZWA SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ I DODATKOWE INFORMACJE'),
     'DŁUGA NAZWA sp. z o.o. I DODATKOWE INFORMACJE');
   assert.equal(label(''), '');

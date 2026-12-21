@@ -14,7 +14,7 @@ const now=Date.now();
 const invoice=(id,delta=5000,extra={})=>({
   id,number:id+'/10/2026',client_id:55,oid:'',kind:'vat',status:'issued',
   created_at:new Date(now+delta).toISOString(),issue_date:new Date(now).toISOString().slice(0,10),
-  buyer_name:'Tadeusz Rudy',buyer_street:'Częstochowska 12/99',buyer_city:'Łazy',
+  buyer_name:'Tadeusz Mały',buyer_street:'Kolejowa 12/99',buyer_city:'Łazy',
   buyer_post_code:'42-450',buyer_tax_no:'',
   positions:[{name:'Dostawa i montaż klimatyzatora marki Rotenso',quantity:1}], ...extra,
 });
@@ -33,20 +33,20 @@ async function run(label,{after=[newInvoice],competing=false,otherJob=false,wron
   let manualCandidateDbReads=0;
   let tableAttempt=null;
   let activeInvoices=[baseline];
-  const job={id:jobId,contractor_id:contractorId,client:'Tadeusz Rudy',title:'Tadeusz Rudy',
-    status:'Zakończone',city:'42-450 Łazy',street:'Częstochowska 12/99 Lazy',
+  const job={id:jobId,contractor_id:contractorId,client:'Tadeusz Mały',title:'Tadeusz Mały',
+    status:'Zakończone',city:'42-450 Łazy',street:'Kolejowa 12/99 Lazy',
     device_model:'Rotenso',payment_method:'cash',vat_invoice_fakturownia_confirmed:false};
-  const contractor={id:contractorId,company_name:'Tadeusz Rudy',city:'42-450 Łazy',
-    street:'Częstochowska 12/99 Lazy',nip:null,addresses:[]};
+  const contractor={id:contractorId,company_name:'Tadeusz Mały',city:'42-450 Łazy',
+    street:'Kolejowa 12/99 Lazy',nip:null,addresses:[]};
   if (companyGus) {
-    job.client='Diamond Sp Z.O.O';
-    job.title='Diamond Sp Z.O.O';
+    job.client='Brylant Sp Z.O.O';
+    job.title='Brylant Sp Z.O.O';
     job.city='Krakow';
-    job.street='Półanki 62B';
-    contractor.company_name='Diamond Sp Z.O.O';
+    job.street='Brylantowa 62B';
+    contractor.company_name='Brylant Sp Z.O.O';
     contractor.city='Krakow';
-    contractor.street='Półanki 62B';
-    contractor.nip='6762129480';
+    contractor.street='Brylantowa 62B';
+    contractor.nip='1234561018';
   }
   function from(table) {
     const q={eqs:{},negs:{}};
@@ -132,11 +132,11 @@ async function run(label,{after=[newInvoice],competing=false,otherJob=false,wron
   if(changedBuyer) contractor.street='Inna 5';
   activeInvoices=[baseline,...after.map(x=>{
     if(companyGus){
-      return {...x,buyer_name:'PRZEDSIĘBIORSTWO PRODUKCYJNO HANDLOWO USŁUGOWE DIAMOND SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
-        buyer_street:'Półanki 62B',buyer_city:'Kraków',buyer_post_code:'30-858',
-        buyer_tax_no:companyMissingNip?'':companyWrongNip?'6762129472':'6762129480'};
+      return {...x,buyer_name:'PRZEDSIĘBIORSTWO PRODUKCYJNO HANDLOWO USŁUGOWE BRYLANT SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
+        buyer_street:'Brylantowa 62B',buyer_city:'Kraków',buyer_post_code:'30-858',
+        buyer_tax_no:companyMissingNip?'':companyWrongNip?'1234561019':'1234561018'};
     }
-    return wrongBuyer?{...x,buyer_street:'Częstochowska 12/98'}:x;
+    return wrongBuyer?{...x,buyer_street:'Kolejowa 12/98'}:x;
   })];
   const apiCallsBeforeVerify=recorded.length;
   const result=await call('verify');
@@ -172,8 +172,8 @@ await run('other job same client prepared => no auto',{competing:true},{found:fa
 await run('other incomplete invoice job => no auto',{otherJob:true},{found:false,code:'OID_MISSING_CANDIDATES'});
 await run('changed buyer address => no auto',{changedBuyer:true},{found:false,code:'NO_MATCHING_BUYER'});
 await run('wrong invoice address => prepared invoice auto-links',{wrongBuyer:true},{found:true,code:'VERIFIED',invoiceId:'991'});
-await run('different Fakturownia customer => prepared invoice auto-links',{after:[invoice(991,5000,{client_id:888,buyer_name:'Anna Ryńska',buyer_street:'Nowa 7',buyer_city:'Sosnowiec'})]}, {found:true,code:'VERIFIED',invoiceId:'991'});
-await run('changed buyer with exact OID => automatic confirmation',{after:[invoice(991,5000,{client_id:888,buyer_name:'Anna Ryńska',buyer_street:'Nowa 7',buyer_city:'Sosnowiec',oid:buildJobInvoiceOid(jobId)})]}, {found:true,code:'VERIFIED',invoiceId:'991'});
+await run('different Fakturownia customer => prepared invoice auto-links',{after:[invoice(991,5000,{client_id:888,buyer_name:'Anna Lipińska',buyer_street:'Nowa 7',buyer_city:'Sosnowiec'})]}, {found:true,code:'VERIFIED',invoiceId:'991'});
+await run('changed buyer with exact OID => automatic confirmation',{after:[invoice(991,5000,{client_id:888,buyer_name:'Anna Lipińska',buyer_street:'Nowa 7',buyer_city:'Sosnowiec',oid:buildJobInvoiceOid(jobId)})]}, {found:true,code:'VERIFIED',invoiceId:'991'});
 await run('other position => do not guess',{after:[invoice(991,5000,{positions:[{name:'Serwis i inne towary'}]})]}, {found:false,code:'OID_MISSING_CANDIDATES'});
 await run('expired server attempt => no auto',{expired:true},{found:false,code:'OID_MISSING_CANDIDATES'});
 await run('no persisted baseline => no auto',{noSavedBaseline:true},{found:false,code:'OID_MISSING_CANDIDATES'});

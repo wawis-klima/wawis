@@ -110,7 +110,7 @@ function loadContractorsModule() {
       createdContractorPayload = payload;
       return {
         data: {
-          id: 'con-robert-kolanko',
+          id: 'con-robert-probkowski',
           company_name: payload.p_company_name,
           phone: payload.p_phone || '',
           email: payload.p_email || '',
@@ -144,7 +144,7 @@ function loadContractorsModule() {
     profile: { id: 'admin-1' },
     form: {
       ...EMPTY_JOB_FORM,
-      client: 'Robert Kolanko',
+      client: 'Robert Próbkowski',
       phone: '600 111 222',
       email: 'robert@example.com',
       city: 'Siamoszyce',
@@ -161,17 +161,17 @@ function loadContractorsModule() {
   });
 
   assert.ok(createdContractorPayload, 'Nowe zlecenie bez contractor_id powinno utworzyć kontrahenta przez RPC');
-  assert.equal(createdContractorPayload.p_company_name, 'Robert Kolanko');
+  assert.equal(createdContractorPayload.p_company_name, 'Robert Próbkowski');
   assert.equal(createdContractorPayload.p_phone, '600 111 222');
   assert.equal(createdContractorPayload.p_city, 'Siamoszyce');
   assert.equal(createdContractorPayload.p_addresses.length, 1);
   assert.equal(createdContractorPayload.p_addresses[0].street, 'Główna 1');
-  assert.equal(insertPayload.contractor_id, 'con-robert-kolanko');
+  assert.equal(insertPayload.contractor_id, 'con-robert-probkowski');
   assert.ok(insertPayload.contractor_address_id, 'Nowe zlecenie powinno zapisać identyfikator adresu kontrahenta.');
 
   const fallbackList = buildContractorsWithJobFallback([], [{
     id: 'job-legacy-robert',
-    client: 'Robert Kolanko',
+    client: 'Robert Próbkowski',
     phone: '600 111 222',
     city: 'Siamoszyce',
     street: 'Główna 1',
@@ -180,14 +180,14 @@ function loadContractorsModule() {
     device_serial_number: 'SN-ROBERT-1',
   }]);
   assert.equal(fallbackList.length, 1);
-  assert.equal(fallbackList[0].company_name, 'Robert Kolanko');
+  assert.equal(fallbackList[0].company_name, 'Robert Próbkowski');
   assert.equal(fallbackList[0].source_job_ids[0], 'job-legacy-robert');
   assert.equal(isJobDerivedContractor(fallbackList[0]), true);
 
   const hiddenFallback = buildContractorsWithJobFallback([
-    { id: 'con-existing', company_name: 'Robert Kolanko', city: 'Siamoszyce', is_active: true },
+    { id: 'con-existing', company_name: 'Robert Próbkowski', city: 'Siamoszyce', is_active: true },
   ], [
-    { id: 'job-legacy-robert', client: 'Robert Kolanko', contractor_id: '', city: 'Siamoszyce' },
+    { id: 'job-legacy-robert', client: 'Robert Próbkowski', contractor_id: '', city: 'Siamoszyce' },
   ]);
   assert.equal(hiddenFallback.length, 1);
   assert.equal(isJobDerivedContractor(hiddenFallback[0]), false);

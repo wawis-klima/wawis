@@ -2,13 +2,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const NIP = '5730208483';
+const NIP = '1234561030';
 const gus = { name: 'PEŁNA NAZWA Z GUS', street: 'Siedzibowa 1', city: 'Warszawa', postalCode: '00-001' };
 
 for (const tree of ['src', 'src/mobile791']) {
   const { applyGusResultToEditedJob: apply } = await import(new URL(`../${tree}/modules/gus-bir.js`, import.meta.url));
 
-  const linked = { nip: NIP, contractor_id: 'c1', client: 'Auto Art', street: 'Równoległa 63c', city: 'Częstochowa' };
+  const linked = { nip: NIP, contractor_id: 'c1', client: 'Auto Art', street: 'Boczna 63c', city: 'Częstochowa' };
   const linkedResult = apply(linked, gus, NIP);
   assert.equal(linkedResult.form, linked, `${tree}: montaż powiązany z kartą musi zostać bez zmian`);
   assert.match(linkedResult.message, /PEŁNA NAZWA Z GUS.*dane nie zostały zmienione/);

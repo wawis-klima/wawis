@@ -5,7 +5,7 @@
 // w kodzie aplikacji. Plik trafia tylko do atrap i testów — aplikacja go nie importuje.
 // Odświeżenie: po każdej zmianie uprawnień, tabel, funkcji bazy albo funkcji serwera na produkcji.
 
-export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-21'; // 15.41: kosz zleceń — 2 funkcje dla administratora, funkcja serwera job-recycle-bin-purge; 15.42: + podgląd karty z kosza
+export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-21'; // 15.41: kosz zleceń — 2 funkcje dla administratora, funkcja serwera job-recycle-bin-purge; 15.42: + podgląd karty z kosza; 15.43: właściciel usunął testową funkcję serwera sms-stage4-bundle-probe (23 funkcje)
 
 // Tabele public: S = SELECT, I = INSERT, U = UPDATE, D = DELETE dla roli `authenticated`;
 // małe litery = uprawnienie tylko do wybranych kolumn, „-” = brak.
@@ -96,7 +96,7 @@ backup-watchdog fakturownia-client fuel-reference-prices generate-service-sms-qu
 purge-service-visit push-delivery-receipt push-stall-alert qr-service-request quote-public quote-send
 send-assignment-push send-fuel-entry-push send-job-protocol-email send-protocol-signed-push send-service-sms
 send-service-visit-assignment-push send-service-visit-completed-push send-service-visit-protocol-email
-smsapi-delivery-webhook sms-stage4-bundle-probe
+smsapi-delivery-webhook
 `.trim().split(/\s+/));
 
 // Tabele z prawem zmiany tylko wybranych kolumn (mała litera „u” powyżej) — dozwolone kolumny.

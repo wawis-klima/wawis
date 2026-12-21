@@ -1,7 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 import { ADMIN, loginWithoutReset, resetMockSupabase } from './mock-helpers.js';
 
-// WAWIS 13.88 (zgłoszenie właściciela 27.10.2026, Biała 4a): u administratora przy brakującej tabliczce
+// WAWIS 13.88 (zgłoszenie właściciela 27.10.2026, Zielona 4a): u administratora przy brakującej tabliczce
 // pokazywał się zielony „Urządzenia są dodane. Uzupełnij protokół…” obok czerwonego „Krok 1/3…”.
 // Teraz zielony komunikat tylko przy komplecie tabliczek, a „Krok 1/3” mówi, której brakuje.
 const { defaultBrowserType: _browserType, ...iphone14 } = devices['iPhone 14'];

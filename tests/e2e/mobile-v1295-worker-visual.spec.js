@@ -299,7 +299,7 @@ test.describe('@mobile 12.95 — zmiany pracownika bez naruszania administratora
     const clientName = modal.locator('textarea.adminClientNameV1302');
     const originalName = await clientName.inputValue();
     await expect(clientName).toBeVisible();
-    await clientName.fill('PRZEDSIĘBIORSTWO HANDLOWE POWMAT SPÓŁKA JAWNA ZAKŁAD PRODUKCYJNY W ZAWIERCIU');
+    await clientName.fill('PRZEDSIĘBIORSTWO HANDLOWE ELEKTMAT SPÓŁKA JAWNA ZAKŁAD PRODUKCYJNY W ZAWIERCIU');
     await expect.poll(async () => clientName.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(compactRow.clientHeight + 8);
     const longNameMetrics = await clientName.evaluate(el => ({
       height:el.getBoundingClientRect().height,

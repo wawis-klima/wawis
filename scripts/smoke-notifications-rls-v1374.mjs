@@ -43,7 +43,7 @@ const commentSupabase = {
 const saved = await addJobComment({
   supabase: commentSupabase,
   profile: { id: 'worker-1', role: 'Pracownik', full_name: 'Pracownik' },
-  jobs: [{ id: 'job-1', title: 'Paseco', viewers: [] }],
+  jobs: [{ id: 'job-1', title: 'Testex', viewers: [] }],
   profiles: [{ id: 'admin-1', role: 'Administrator' }],
   jobId: 'job-1',
   type: 'comment',

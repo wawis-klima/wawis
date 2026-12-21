@@ -72,8 +72,8 @@ test('@mobile 13.85: bez imienia i nazwiska klienta nie da się podpisać; dane 
   await expect(page.getByTestId('protocol-signature-open')).toHaveCSS('background-color', 'rgb(229, 231, 235)');
   await expect(page.locator('#protocol-test-signature')).toHaveCount(0);
 
-  // E-mail wpisany na szybko (iPhone 27.10: „w@qw.pl”) też blokuje.
-  await page.getByTestId('protocol-client-email').fill('w@qw.pl');
+  // E-mail wpisany na szybko (iPhone 27.10: „x@xq.pl”) też blokuje.
+  await page.getByTestId('protocol-client-email').fill('x@xq.pl');
   await expect(page.getByTestId('protocol-client-email-error')).toContainText('niepełny');
 
   // Samo nazwisko i „Pan” nie wystarczą.

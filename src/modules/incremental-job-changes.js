@@ -1,6 +1,6 @@
 // WAWIS 13.87 — odświeżanie przyrostowe nie może cofać otwartego montażu do starej kopii.
 //
-// Zgłoszenie właściciela 27.10.2026 (montaż Biała 4a): miniatury zdjęć pokazały się na chwilę i zniknęły.
+// Zgłoszenie właściciela 27.10.2026 (montaż Zielona 4a): miniatury zdjęć pokazały się na chwilę i zniknęły.
 // Przyczyna: odświeżanie przyrostowe brało listę montaży na początku pracy, potem czekało na serwer
 // (kilka zapytań), a na końcu zapisywało TĘ STARĄ listę. Jeżeli w tym czasie otwarto montaż i aplikacja
 // zdążyła pobrać jego zdjęcia i miniatury, końcowy zapis przywracał kopię sprzed otwarcia — bez miniatur.

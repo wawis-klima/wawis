@@ -37,8 +37,8 @@ assert.equal(assessTeamActivity({ last_activity_at: '2026-12-09T10:00:00Z' }, no
 assert.equal(assessTeamActivity({ last_activity_at: '2026-12-18T09:00:00Z' }, now).tone, 'ok');
 
 const rows = buildTeamStatusRows([
-  { user_id: 'a', full_name: 'Krystian Swat', role: 'Pracownik', phone_version: '15.08', push_active_subscriptions: 1, push_sent_30d: 12, push_displayed_30d: 0, last_activity_at: '2026-12-09T10:00:00Z' },
-  { user_id: 'b', full_name: 'Paweł Makieła', role: 'Pracownik', phone_version: '15.35', push_active_subscriptions: 1, push_sent_30d: 14, push_displayed_30d: 14, queue_pending: 0, queue_errors: 0, last_activity_at: '2026-12-18T11:00:00Z' },
+  { user_id: 'a', full_name: 'Krystian Serwisant', role: 'Pracownik', phone_version: '15.08', push_active_subscriptions: 1, push_sent_30d: 12, push_displayed_30d: 0, last_activity_at: '2026-12-09T10:00:00Z' },
+  { user_id: 'b', full_name: 'Paweł Technik', role: 'Pracownik', phone_version: '15.35', push_active_subscriptions: 1, push_sent_30d: 14, push_displayed_30d: 14, queue_pending: 0, queue_errors: 0, last_activity_at: '2026-12-18T11:00:00Z' },
 ], { currentVersion: '15.35', now });
 assert.equal(rows[0].critical, true);
 assert.equal(rows[0].attention, true);
