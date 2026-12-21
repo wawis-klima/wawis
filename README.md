@@ -1,5 +1,5 @@
 ## Aktualna wersja
-- 15.43
+- 15.44
 
 WAWIS 13.62: pilna naprawa zapisu zdjęć i tabliczek na iPhonach z lokalną bazą zdjęć v4 (pozostałość po wycofanych 13.42–13.48). Aplikacja otwiera bazę v3, v4 i przyszłe bez obniżania wersji, pokazuje „Zapisano na telefonie” tylko po rzeczywistym zapisie, nie zawiesza się przy zablokowanej bazie wstrzymuje stare zdjęcia z 22.10 do decyzji użytkownika („Wyślij stare zdjęcia” / „Usuń stare zdjęcia”) i oferuje akcję „Napraw kolejkę zdjęć” (wyłącznie po potwierdzeniu; usuwa tylko niewysłane zdjęcia z telefonu). Bez zmian backendu i transportu uploadu.
 
@@ -1068,6 +1068,7 @@ Aplikacja do katalogowania montaży klimatyzatorów dla firmy Wawis Klimatyzacja
 8. Globalne wyszukiwanie desktopowe znajduje klienta również po dodatkowym adresie, nazwie lokalizacji i notatce.
 
 ## Ostatnia poprawka
+- wersja `15.44` — Paliwo: kolor plakietki „Dodał” po skrócie nazwiska zamiast nazwiska w arkuszu (kolory bez zmian); repozytorium bez nazwisk pracowników.
 - wersja `15.43` — publiczne repozytorium bez danych osobowych klientów i pracowników: dane fikcyjne w testach i dokumentacji, kolory plakietek po skrócie nazwiska, strażnik `smoke-public-repo-personal-data-v1543`.
 - wersja `15.42` — Kosz zleceń: podgląd karty (dane, zdjęcia, protokoły) przed przywróceniem lub usunięciem oraz zaznaczanie i usuwanie wielu kart naraz.
 - wersja `15.41` — Diagnostyka → Kosz zleceń: przywracanie i trwałe usuwanie usuniętych kart razem z plikami, usuwanie plików bez karty; okno usuwania karty mówi „Usuń do kosza”.

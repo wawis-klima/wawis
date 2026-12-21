@@ -20,6 +20,21 @@ import { sendFuelEntryPush } from '../../modules/fuel-push.js';
 import { normalizeFuelPricePerLiter } from '../../modules/fuel-savings.js';
 import { readOdometerPhoto } from '../../modules/fuel-odometer-reader.js';
 import { blockUnsavedWork } from '../../modules/update-reload-guard.js';
+import { personNameHash } from '../../utils/jobHelpers.jsx';
+
+// 15.44: kolor plakietki „Dodał” (FuelPanelV1034.css, [data-creator-tone]) po skrócie imienia i nazwiska —
+// repozytorium jest publiczne, więc arkusz nie trzyma jawnych nazwisk pracowników. Kolory jak przed 15.44.
+const FUEL_CREATOR_TONE_BY_HASH = {
+  '5567e933': 'green',
+  'ce3de7f4': 'pink',
+  'afea786a': 'amber',
+  '86c6f4d5': 'purple',
+  '7dbe493f': 'admin-green',
+};
+
+function fuelCreatorTone(fullName) {
+  return fullName ? FUEL_CREATOR_TONE_BY_HASH[personNameHash(fullName)] : undefined;
+}
 
 // WAWIS 13.97: oszczędności na zbiorniku — ładowane tylko na komputerze u administratora.
 const FuelSavingsPanel = lazy(() => import('./FuelSavingsPanel.jsx'));
@@ -1094,7 +1109,7 @@ export default function FuelPanel({ supabase, userId, isAdmin, showVehicleOvervi
                       <span className="fuelHistoryMeta">
                         <span className="fuelHistoryDate">{compactFuelHistoryDate(entry.fueled_at)}</span>
                         {isAdmin && entry?.creator?.full_name ? (
-                          <span className="fuelCreatorBadge" title={`Dodał: ${entry.creator.full_name}`} aria-label={`Dodał: ${entry.creator.full_name}`}>{creatorInitials(entry.creator.full_name)}</span>
+                          <span className="fuelCreatorBadge" data-creator-tone={fuelCreatorTone(entry.creator.full_name)} title={`Dodał: ${entry.creator.full_name}`} aria-label={`Dodał: ${entry.creator.full_name}`}>{creatorInitials(entry.creator.full_name)}</span>
                         ) : null}
                       </span>
                     ) : (

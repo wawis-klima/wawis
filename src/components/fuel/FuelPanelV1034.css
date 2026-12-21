@@ -136,31 +136,31 @@
   letter-spacing: .03em;
 }
 
-.fuelModuleCompactMobile .fuelCreatorBadge[title="Dodał: Kacper Wydmański"] {
+.fuelModuleCompactMobile .fuelCreatorBadge[data-creator-tone="green"] {
   background: var(--wr-bg-green-100) !important;
   border-color: var(--wr-line-green-300) !important;
   color: var(--wr-text-green-900) !important;
 }
 
-.fuelModuleCompactMobile .fuelCreatorBadge[title="Dodał: Krystian Swat"] {
+.fuelModuleCompactMobile .fuelCreatorBadge[data-creator-tone="pink"] {
   background: var(--wr-bg-c-fce7f3) !important;
   border-color: var(--wr-line-c-f9a8d4) !important;
   color: var(--wr-text-c-9d174d) !important;
 }
 
-.fuelModuleCompactMobile .fuelCreatorBadge[title="Dodał: Michał Fiutak"] {
+.fuelModuleCompactMobile .fuelCreatorBadge[data-creator-tone="amber"] {
   background: var(--wr-bg-amber-100) !important;
   border-color: var(--wr-line-amber-300) !important;
   color: var(--wr-text-amber-800) !important;
 }
 
-.fuelModuleCompactMobile .fuelCreatorBadge[title="Dodał: Paweł Makieła"] {
+.fuelModuleCompactMobile .fuelCreatorBadge[data-creator-tone="purple"] {
   background: var(--wr-bg-c-ede9fe) !important;
   border-color: var(--wr-line-c-c4b5fd) !important;
   color: var(--wr-text-c-5b21b6) !important;
 }
 
-.fuelModuleCompactMobile .fuelCreatorBadge[title="Dodał: Piotr Wasik"] {
+.fuelModuleCompactMobile .fuelCreatorBadge[data-creator-tone="admin-green"] {
   background: var(--wr-bg-green-100) !important;
   border-color: var(--wr-line-green-300) !important;
   color: var(--wr-text-green-900) !important;

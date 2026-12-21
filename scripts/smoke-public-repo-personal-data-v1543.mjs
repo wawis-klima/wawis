@@ -40,14 +40,8 @@ const DENY_EMAILS = new Set([
 const DENY_NIPS = new Set([
   '0f0b1be8abc90580', '8807236b4de0f380', '4d34bd6ffa44b99b', '09a6800fc396faaa'
 ]);
-// Wyjątek do decyzji właściciela: zamrożony bramką wyglądu (smoke-css-tokens) arkusz paliwa ma w selektorach
-// imiona i nazwiska czterech pracowników. Zmiana tego pliku wymaga zgody właściciela (bez zmiany wyglądu).
-const ALLOWED = new Map([
-  ['src/components/fuel/FuelPanelV1034.css', new Set([
-    '2039b594279f8e03', '15010c3113cf6071', 'd3b94521e958984f', '0a53efe5a56e34c5', 'b60219d93d1da180', '5f5e880eb7b8d2af', 
-  '14cfb64247cc1b93'
-  ])],
-]);
+// Wyjątki (plik → skróty dozwolone w tym pliku). 15.44: pusty — arkusz paliwa nie ma już nazwisk w selektorach.
+const ALLOWED = new Map();
 
 const BINARY = /\.(png|jpe?g|webp|gif|ico|pdf|xlsx|wasm|woff2?|ttf|gz|traineddata)$/i;
 const SKIP = /^(public\/ocr\/|public\/vendor\/)|(^|\/)package-lock\.json$/;
@@ -103,8 +97,10 @@ DENY_PHONES.add(H('p', '600100200'));
 const caught = findings('probe.txt', probe).map((f) => f.kind).sort();
 if (caught.join() !== 'nazwa/adres,telefon') { problems += 1; console.error(`NIE: wykrywacz nie działa na próbie: ${caught.join()}`); }
 
+if (ALLOWED.size) { problems += 1; console.error('NIE: lista wyjątków ma być pusta (15.44)'); }
+
 if (problems) {
   console.error(`smoke-public-repo-personal-data-v1543: ${problems} problemów`);
   process.exit(1);
 }
-console.log(`PASS: WAWIS 15.43 publiczne repozytorium bez znanych danych osobowych (${scanned} plików, ${DENY_PHRASES.size - 1} fraz, ${DENY_PHONES.size - 1} telefonów, ${DENY_EMAILS.size} e-maili, ${DENY_NIPS.size} NIP-ów; 1 wyjątek do decyzji właściciela)`);
+console.log(`PASS: WAWIS 15.43 publiczne repozytorium bez znanych danych osobowych (${scanned} plików, ${DENY_PHRASES.size - 1} fraz, ${DENY_PHONES.size - 1} telefonów, ${DENY_EMAILS.size} e-maili, ${DENY_NIPS.size} NIP-ów; bez wyjątków)`);
