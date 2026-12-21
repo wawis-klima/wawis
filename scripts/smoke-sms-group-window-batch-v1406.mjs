@@ -12,7 +12,7 @@ import { formatSmsBatchResult, runSmsBatch } from '../src/modules/sms-batch-send
 
 // ---------- 1. Wysyłka zaznaczonych: odmowa jednego klienta nie zatrzymuje pozostałych ----------
 const calls = [];
-const steps = ['DROB - STEEL', 'BOGUSŁAWA MERTA', 'SKLEP HAMERLIK'].map((label, index) => ({
+const steps = ['STAL - TEST', 'BARBARA TESTOWA', 'SKLEP TESTOWY'].map((label, index) => ({
   label,
   run: async () => {
     calls.push(label);
@@ -21,12 +21,12 @@ const steps = ['DROB - STEEL', 'BOGUSŁAWA MERTA', 'SKLEP HAMERLIK'].map((label,
   },
 }));
 let batch = await runSmsBatch(steps);
-assert.deepEqual(calls, ['DROB - STEEL', 'BOGUSŁAWA MERTA', 'SKLEP HAMERLIK'], 'Wszyscy zaznaczeni klienci są próbowani, kolejno.');
+assert.deepEqual(calls, ['STAL - TEST', 'BARBARA TESTOWA', 'SKLEP TESTOWY'], 'Wszyscy zaznaczeni klienci są próbowani, kolejno.');
 assert.equal(batch.sentCount, 2);
-assert.deepEqual(batch.failures, [{ label: 'DROB - STEEL', message: 'SMS dla tej grupy klienta został już wysłany.' }]);
+assert.deepEqual(batch.failures, [{ label: 'STAL - TEST', message: 'SMS dla tej grupy klienta został już wysłany.' }]);
 let text = formatSmsBatchResult(batch);
 assert.equal(text.info, 'Wysłano 2 wiadomości SMS.');
-assert.equal(text.error, 'Nie wysłano (1): DROB - STEEL — SMS dla tej grupy klienta został już wysłany.');
+assert.equal(text.error, 'Nie wysłano (1): STAL - TEST — SMS dla tej grupy klienta został już wysłany.');
 batch = await runSmsBatch([{ label: 'A', run: async () => { throw new Error('x'); } }]);
 assert.equal(batch.sentCount, 0);
 assert.equal(formatSmsBatchResult(batch).info, '', 'Bez fałszywego „Wysłano 0”, gdy wszystko odrzucone.');
@@ -108,12 +108,12 @@ assert.equal(newLogs.some((l) => l.id === oldLog), false, 'Dawne wpisy nadal pom
 
 // ---------- 3. Lista „do wysłania”: klient objęty wysłanym SMS-em grupy nie jest pokazywany ----------
 const devices = [
-  { id: device1, contractor_id: contractor, contractor_name: 'DROB - STEEL', contractor_phone: '512000111', installation_date: install1, sms_consent: true, sms_reminder_enabled: true },
-  { id: device2, contractor_id: contractor, contractor_name: 'DROB - STEEL', contractor_phone: '512000111', installation_date: install2, sms_consent: true, sms_reminder_enabled: true },
-  { id: '82000000-0000-4000-8000-000000000003', contractor_id: '81000000-0000-4000-8000-000000000002', contractor_name: 'BOGUSŁAWA MERTA', contractor_phone: '600000111', installation_date: install2, sms_consent: true, sms_reminder_enabled: true },
+  { id: device1, contractor_id: contractor, contractor_name: 'STAL - TEST', contractor_phone: '512000111', installation_date: install1, sms_consent: true, sms_reminder_enabled: true },
+  { id: device2, contractor_id: contractor, contractor_name: 'STAL - TEST', contractor_phone: '512000111', installation_date: install2, sms_consent: true, sms_reminder_enabled: true },
+  { id: '82000000-0000-4000-8000-000000000003', contractor_id: '81000000-0000-4000-8000-000000000002', contractor_name: 'BARBARA TESTOWA', contractor_phone: '600000111', installation_date: install2, sms_consent: true, sms_reminder_enabled: true },
 ];
 const names = (logs) => deriveSmsQueue(buildSmsTargets({ jobs: [], devices }), logs).map((row) => row.client).sort();
-assert.deepEqual(names(oldLogs), ['BOGUSŁAWA MERTA', 'DROB - STEEL'], 'Odtworzenie: klient z wysłanym SMS-em widoczny jako „do wysłania”.');
-assert.deepEqual(names(newLogs), ['BOGUSŁAWA MERTA'], '14.06: klient objęty SMS-em grupy ukryty, inni bez zmian.');
+assert.deepEqual(names(oldLogs), ['BARBARA TESTOWA', 'STAL - TEST'], 'Odtworzenie: klient z wysłanym SMS-em widoczny jako „do wysłania”.');
+assert.deepEqual(names(newLogs), ['BARBARA TESTOWA'], '14.06: klient objęty SMS-em grupy ukryty, inni bez zmian.');
 
 console.log('WAWIS 14.06 SMS group window + batch send: PASS');

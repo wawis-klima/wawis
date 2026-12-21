@@ -670,7 +670,7 @@ async function runContractorsModuleSmoke() {
         return { data: [{ id: 'job-robert' }], error: null };
       },
     },
-    contractor: { id: 'job-derived:robertkolanko', is_job_fallback: true, source_job_ids: ['job-robert'] },
+    contractor: { id: 'job-derived:robertprobkowski', is_job_fallback: true, source_job_ids: ['job-robert'] },
     isAdmin: true,
   });
   assert.equal(fallbackStorageTouched, false);

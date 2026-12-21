@@ -90,21 +90,21 @@ test.describe('@mobile 12.90 skrócony adres na karcie montażu', () => {
       const store = window.__KLIMA_MOCK_SUPABASE__.getStore();
       const job = store.jobs.find((item) => item.id === 'mock-job-003');
       job.city = '42-400 Zawiercie';
-      job.street = 'Armii Krajowej 47/5';
-      job.location = '42-400 Zawiercie, Armii Krajowej 47/5';
+      job.street = 'Testowa 47/5';
+      job.location = '42-400 Zawiercie, Testowa 47/5';
       window.localStorage.setItem(storeKey, JSON.stringify(store));
     }, STORE_KEY);
 
     await loginWithoutReset(page, ADMIN);
     await page.locator('.statusActionButton[title="Zakończone"]').click();
     const card = page.locator('.mobileJobCard').filter({ hasText: 'Klient Testowy C Zakończony' });
-    await expect(card.locator('.mobileJobAddressValue')).toHaveText('Zawiercie, Armii Krajowej 47/5');
+    await expect(card.locator('.mobileJobAddressValue')).toHaveText('Zawiercie, Testowa 47/5');
     await card.locator('.mobileJobCardButton').click();
 
     const address = page.locator('.mobileInlineJobDetails .contactAddressInfoItem .addressLink');
-    await expect(address).toHaveText('Zawiercie, Armii Krajowej 47/5');
+    await expect(address).toHaveText('Zawiercie, Testowa 47/5');
     await expect(address).toHaveCSS('text-align', 'right');
-    await expect(address).toHaveAttribute('href', /42-400%20Zawiercie%2C%20Armii%20Krajowej%2047%2F5/);
+    await expect(address).toHaveAttribute('href', /42-400%20Zawiercie%2C%20Testowa%2047%2F5/);
     const sizes = await address.evaluate((node) => ({ scroll: node.scrollWidth, client: node.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client + 2);
     await expect(page.locator('.mobileInlineJobDetails .contactEmailInfoItem')).toBeVisible();

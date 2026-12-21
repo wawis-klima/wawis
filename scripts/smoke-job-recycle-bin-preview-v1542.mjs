@@ -42,7 +42,7 @@ await db.exec(`
   create table private.job_recycle_bin(archive_id uuid primary key default gen_random_uuid(), job_id uuid,
     deleted_at timestamptz default now(), deleted_by uuid, snapshot jsonb, restored_at timestamptz);
 `);
-await db.query(`insert into public.profiles values ($1, 'Administrator', 'Piotr Wasik'), ($2, 'Pracownik', 'Michał Fiutak')`, [ADMIN, WORKER]);
+await db.query(`insert into public.profiles values ($1, 'Administrator', 'Piotr Wasik'), ($2, 'Pracownik', 'Michał Instalator')`, [ADMIN, WORKER]);
 for (const [bucket, name] of [['job-photos', `${J2}/a.jpg`], ['job-photos', `${J2}/nameplates/t.jpg`], ['job-protocols', `${J2}/p.pdf`],
   ['job-protocol-signatures', `${J2}/s.png`], ['job-photos', `${J1}/x.jpg`]]) {
   await db.query(`insert into storage.objects(bucket_id, name, metadata) values ($1, $2, '{"size":100}')`, [bucket, name]);
@@ -92,9 +92,9 @@ assert.equal(entry.job.phone, '500 600 700');
 assert.equal(entry.job.city, 'Zawiercie');
 assert.equal(entry.deleted_by_name, 'Piotr Wasik');
 assert.equal(entry.created_by_name, 'Piotr Wasik');
-assert.deepEqual(entry.technicians, ['Michał Fiutak'], 'monterzy bez powtórzeń');
+assert.deepEqual(entry.technicians, ['Michał Instalator'], 'monterzy bez powtórzeń');
 assert.deepEqual(entry.devices, [{ model: 'Imoto 3,5 kW', serial_number: 'SN-1', status: 'aktywne', installation_date: null }]);
-assert.deepEqual(entry.comments.map((comment) => [comment.text, comment.author]), [['Klient prosi o telefon', 'Michał Fiutak']]);
+assert.deepEqual(entry.comments.map((comment) => [comment.text, comment.author]), [['Klient prosi o telefon', 'Michał Instalator']]);
 assert.deepEqual(entry.photos.map((photo) => photo.id), ['p1', 'p2'], 'zdjęcia w kolejności wykonania');
 assert.equal(entry.protocols[0].signed_at, '2026-12-10T12:00:00Z');
 assert.equal(entry.sms_count, 2);

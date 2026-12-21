@@ -64,7 +64,7 @@ assert.match(ui,/oczekuje na podpis klienta/);
 assert.match(migration,/service_visit_admin_wait_for_signature/);
 assert.match(ui,/!signatureDataUrl\|\|doneCount===0\|\|unsaved/);
 assert.equal(serviceTechnicianInitials(['Piotr Wasik']), 'PW');
-assert.equal(serviceTechnicianInitials(['Paweł Makieła','Piotr Wasik']), 'PM, PW');
+assert.equal(serviceTechnicianInitials(['Paweł Technik','Piotr Wasik']), 'PT, PW');
 assert.equal(serviceTechnicianInitials([]), '—');
 assert.match(panel,/ServiceExecutionPanel/);
 assert.match(panel,/activeModule|Wykonaj przegląd/);

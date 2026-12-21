@@ -49,8 +49,8 @@ assert.equal(n.describeDevice('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWe
 assert.equal(n.describeDevice('curl/8.4.0'), 'komputer, program (nie przeglądarka)');
 assert.equal(n.describeDevice(''), 'nieznane urządzenie');
 checks += 4;
-const push = n.buildLoginNoticePush({ sessionId: 's1', userId: 'u1', fullName: 'Kacper Wydmański', userAgent: 'iPhone Safari/604.1', createdAt: '2026-11-22T06:45:00Z' });
-ok(push.title === 'Nowe logowanie' && /^Kacper Wydmański — iPhone, Safari, 22\.11, 07:45\. /.test(push.body) && push.tag === 'login-notice-s1', `treść PUSH: ${push.body}`);
+const push = n.buildLoginNoticePush({ sessionId: 's1', userId: 'u1', fullName: 'Kacper Monterski', userAgent: 'iPhone Safari/604.1', createdAt: '2026-11-22T06:45:00Z' });
+ok(push.title === 'Nowe logowanie' && /^Kacper Monterski — iPhone, Safari, 22\.11, 07:45\. /.test(push.body) && push.tag === 'login-notice-s1', `treść PUSH: ${push.body}`);
 ok(n.parseLoginNoticeRun({ eventType: 'login_notice_v1476', runId: '00000000-0000-4000-8000-000000000001', token: 'a'.repeat(64) }) !== null, 'zadanie poprawne');
 ok(n.parseLoginNoticeRun({ eventType: 'login_notice_v1476', runId: 'x', token: 'a'.repeat(64) }) === null, 'zadanie bez UUID odrzucone');
 ok(n.parseLoginNoticeRun({ eventType: 'other', runId: '00000000-0000-4000-8000-000000000001', token: 'a'.repeat(64) }) === null, 'inne zdarzenie odrzucone');

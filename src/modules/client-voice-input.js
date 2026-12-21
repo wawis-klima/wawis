@@ -72,7 +72,7 @@ function findPhoneCandidate(value = '') {
   if (!text) return null;
   const candidates = [];
 
-  // Cyfry zapisane przez Safari jako 606 606 909, 606-606-909, +48 606 606 909 lub 606606909.
+  // Cyfry zapisane przez Safari jako 600 700 909, 600-700-909, +48 600 700 909 lub 600700909.
   const groupedRe = /(?:^|[^\d])((?:\+\s*)?(?:48[\s.-]*)?(?:\d{1,3}[\s.-]+){2,8}\d{1,3})(?=$|[^\d])/g;
   let match;
   while ((match = groupedRe.exec(text)) !== null) {
@@ -417,7 +417,7 @@ export function parseClientVoiceTranscript(transcript = '') {
     working = cleanText(working.replace(postalRe, ' , '));
   }
 
-  // Najpierw naturalny, nieopisany układ „Piotr Wasik Widna 19 przez 19 Zawiercie”.
+  // Najpierw naturalny, nieopisany układ „Jan Nowak Polna 19 przez 19 Zawiercie”.
   if (!STREET_LABEL_RE.test(working)) {
     const fallback = parseUnlabelledAddress(result, working);
     if (fallback.consumed) working = fallback.working;

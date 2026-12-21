@@ -11,7 +11,7 @@ const serverJob = {
   email: '',
   phone: '',
   city: 'Zawiercie',
-  street: 'Puchacza 13',
+  street: 'Sowia 13',
   location: '',
   status: 'Nowe',
   installation_date: '2026-09-24',

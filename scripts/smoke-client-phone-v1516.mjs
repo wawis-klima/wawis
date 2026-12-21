@@ -11,7 +11,7 @@ const ok = (cond, message) => { assert.ok(cond, message); checks += 1; };
 const read = (path) => readFileSync(path, 'utf8');
 
 // ---------- Numer telefonu ----------
-ok(hasClientPhone('600 100 200') && hasClientPhone('+48 600-100-200') && hasClientPhone('+31644827113'), 'polski i zagraniczny numer');
+ok(hasClientPhone('600 100 200') && hasClientPhone('+48 600-100-200') && hasClientPhone('+31612345670'), 'polski i zagraniczny numer');
 ok(!hasClientPhone('') && !hasClientPhone('   ') && !hasClientPhone('12345') && !hasClientPhone('brak') && !hasClientPhone(null), 'pusty, za krótki, tekst');
 assert.throws(() => requireClientPhone(''), /Podaj numer telefonu klienta/); checks += 1;
 ok(mobileContractors.hasClientPhone('600100200') && !mobileContractors.hasClientPhone('123'), 'to samo sprawdzenie na telefonie');

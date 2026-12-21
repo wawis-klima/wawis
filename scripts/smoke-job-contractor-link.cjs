@@ -72,16 +72,16 @@ function loadJobsFormModule() {
   const { EMPTY_JOB_FORM, addJobRecord, saveEditedJobRecord } = loadJobsFormModule();
 
   const contractors = [
-    { id: 'con-1', company_name: 'Michał Szota', city: 'Poręba', street: 'Jasna 5', phone: '600700800', email: 'michal@example.com' },
-    { id: 'con-2', company_name: 'Michał Szota', city: 'Katowice', street: 'Długa 1', phone: '111222333', email: 'katowice@example.com' },
+    { id: 'con-1', company_name: 'Michał Próbka', city: 'Poręba', street: 'Jasna 5', phone: '600700800', email: 'michal@example.com' },
+    { id: 'con-2', company_name: 'Michał Próbka', city: 'Katowice', street: 'Długa 1', phone: '111222333', email: 'katowice@example.com' },
   ];
 
-  const match = findAutoLinkedContractor({ contractors, client: 'Michał Szota', city: 'Poręba', phone: '600-700-800' });
+  const match = findAutoLinkedContractor({ contractors, client: 'Michał Próbka', city: 'Poręba', phone: '600-700-800' });
   assert.equal(match?.id, 'con-1');
-  assert.equal(findAutoLinkedContractor({ contractors, client: 'Michał Szota' }), null);
+  assert.equal(findAutoLinkedContractor({ contractors, client: 'Michał Próbka' }), null);
 
   const resolved = applyAutoLinkedContractorToJobForm({
-    client: 'Michał Szota', email: '', phone: '', city: 'Poręba', street: '', contractor_id: '',
+    client: 'Michał Próbka', email: '', phone: '', city: 'Poręba', street: '', contractor_id: '',
   }, contractors);
   assert.equal(resolved.form.contractor_id, 'con-1');
   assert.equal(resolved.form.phone, '600700800');
@@ -114,7 +114,7 @@ function loadJobsFormModule() {
 
   const form = {
     ...EMPTY_JOB_FORM,
-    client: 'Michał Szota',
+    client: 'Michał Próbka',
     city: 'Poręba',
     street: 'Jasna 5',
     phone: '',
@@ -139,8 +139,8 @@ function loadJobsFormModule() {
 
   const baseJob = {
     id: 'job-1',
-    title: 'Michał Szota',
-    client: 'Michał Szota',
+    title: 'Michał Próbka',
+    client: 'Michał Próbka',
     email: '',
     phone: '',
     sms_recipient_phone: '',

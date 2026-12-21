@@ -1,5 +1,5 @@
 ## Aktualna wersja
-- 15.42
+- 15.43
 
 WAWIS 13.62: pilna naprawa zapisu zdjęć i tabliczek na iPhonach z lokalną bazą zdjęć v4 (pozostałość po wycofanych 13.42–13.48). Aplikacja otwiera bazę v3, v4 i przyszłe bez obniżania wersji, pokazuje „Zapisano na telefonie” tylko po rzeczywistym zapisie, nie zawiesza się przy zablokowanej bazie wstrzymuje stare zdjęcia z 22.10 do decyzji użytkownika („Wyślij stare zdjęcia” / „Usuń stare zdjęcia”) i oferuje akcję „Napraw kolejkę zdjęć” (wyłącznie po potwierdzeniu; usuwa tylko niewysłane zdjęcia z telefonu). Bez zmian backendu i transportu uploadu.
 
@@ -118,7 +118,7 @@ Wersja 12.94: poprawiony start WAWIS na iPhonie przy wolnej odpowiedzi Supabase.
 
 Wersja 12.93: w mobilnych szczegółach montażu pole ADRES ma etykietę z lewej strony i wartość wyrównaną do prawej w tym samym wierszu. Długi adres zawija się po prawej i nie ucina numeru, zachowując przejście do Google Maps. Testy regresji sprawdzają geometrię i brak zmian w sąsiednich polach.
 
-Wersja 12.92: testy dwóch sesji PostgreSQL 16 korzystają z publicznego mirrora obrazu, aby unikać limitów Docker Hub, bez obniżania wymagań CI. Na mobilnych kartach montaży długie nazwy klientów z jednoznaczną nazwą handlową w cudzysłowie lub nawiasie są skracane (np. POWERMAT); pozostałe ograniczamy do dwóch linii i skracamy wyłącznie formy prawne. Pełna nazwa nadal pozostaje w danych, szczegółach, protokołach i fakturach. Dodano testy jednostkowe, smoke i Playwright na iPhonie.
+Wersja 12.92: testy dwóch sesji PostgreSQL 16 korzystają z publicznego mirrora obrazu, aby unikać limitów Docker Hub, bez obniżania wymagań CI. Na mobilnych kartach montaży długie nazwy klientów z jednoznaczną nazwą handlową w cudzysłowie lub nawiasie są skracane (np. ELEKTROMAT); pozostałe ograniczamy do dwóch linii i skracamy wyłącznie formy prawne. Pełna nazwa nadal pozostaje w danych, szczegółach, protokołach i fakturach. Dodano testy jednostkowe, smoke i Playwright na iPhonie.
 
 Wersja 12.91: w mobilnych szczegółach montażu pełny adres jest wyświetlany pod etykietą ADRES i zawija się na kilka linii bez wielokropka ani zmniejszania czcionki. E-mail, telefon, data i otwieranie Google Maps pozostają bez zmian. Dodano regresje smoke i Playwright dla długich adresów.
 
@@ -887,7 +887,7 @@ Wersja 9.06 wprowadzała fallback `MediaRecorder` + serwerową transkrypcję Ope
 
 ## Naturalne głosowe dane klienta bez komend — 9.05
 
-Wersja 9.05 usuwa konieczność wypowiadania nazw pól. Pracownik może podać dane naturalnym ciągiem, np. `Piotr Wasik Widna 19 przez 19 Zawiercie wasik p małpa e kropka pe el 606 606 909`. Aplikacja oddziela klienta, ulicę, numer domu i lokalu, miejscowość, e-mail i telefon.
+Wersja 9.05 usuwa konieczność wypowiadania nazw pól. Pracownik może podać dane naturalnym ciągiem, np. `Jan Nowak Polna 19 przez 19 Zawiercie nowak p małpa e kropka pe el 600 700 909`. Aplikacja oddziela klienta, ulicę, numer domu i lokalu, miejscowość, e-mail i telefon.
 
 Telefon jest wykrywany wyłącznie jako spójny 9-cyfrowy numer (lub numer z prefiksem +48), więc cyfry `19/19` z adresu nie mogą zostać do niego doklejone. Safari może zwrócić kilka wariantów rozpoznania; aplikacja prosi teraz o maksymalnie 5 alternatyw i wybiera wariant, który najlepiej pasuje do struktury danych klienta. Jeżeli e-mail jest niekompletny, np. Safari zwróci `@.pl`, aplikacja pozostawia pole e-mail puste i pokazuje ostrzeżenie zamiast zgadywać.
 
@@ -1050,8 +1050,8 @@ Aplikacja do katalogowania montaży klimatyzatorów dla firmy Wawis Klimatyzacja
 ## Głosowe wprowadzanie danych klienta 9.04
 - pełne dyktowanie nie kończy się po pierwszej frazie rozpoznanej przez Safari; aplikacja utrzymuje sesję i automatycznie łączy kolejne fragmenty aż do kliknięcia `Zakończ i sprawdź`,
 - podczas mówienia widać na żywo tekst `Usłyszano do tej pory`, dzięki czemu pracownik od razu widzi, czy Safari nadal słucha,
-- parser rozumie adresy wypowiadane naturalnie, np. `ulica Widna 19 przez 19 Zawiercie` → `Widna 19/19`, miejscowość `Zawiercie`,
-- dodano głosowy e-mail, w tym formę `wasik małpa e kropka pe el` → `wasik@e.pl`,
+- parser rozumie adresy wypowiadane naturalnie, np. `ulica Polna 19 przez 19 Zawiercie` → `Polna 19/19`, miejscowość `Zawiercie`,
+- dodano głosowy e-mail, w tym formę `nowak małpa e kropka pe el` → `nowak@e.pl`,
 - mikrofon przy pojedynczym polu nie jest ponownie uruchamiany przed zakończeniem poprzedniej sesji, co ogranicza błędy `audio-capture` na iPhonie,
 - nadal można poprawić każde rozpoznane pole ręcznie lub osobnym mikrofonem,
 - kod pocztowy jest zapisywany razem z miejscowością, a numer domu/lokalu razem z ulicą, zgodnie z dotychczasowym modelem bazy,
@@ -1068,6 +1068,7 @@ Aplikacja do katalogowania montaży klimatyzatorów dla firmy Wawis Klimatyzacja
 8. Globalne wyszukiwanie desktopowe znajduje klienta również po dodatkowym adresie, nazwie lokalizacji i notatce.
 
 ## Ostatnia poprawka
+- wersja `15.43` — publiczne repozytorium bez danych osobowych klientów i pracowników: dane fikcyjne w testach i dokumentacji, kolory plakietek po skrócie nazwiska, strażnik `smoke-public-repo-personal-data-v1543`.
 - wersja `15.42` — Kosz zleceń: podgląd karty (dane, zdjęcia, protokoły) przed przywróceniem lub usunięciem oraz zaznaczanie i usuwanie wielu kart naraz.
 - wersja `15.41` — Diagnostyka → Kosz zleceń: przywracanie i trwałe usuwanie usuniętych kart razem z plikami, usuwanie plików bez karty; okno usuwania karty mówi „Usuń do kosza”.
 - wersja `15.40` — aktualizacja narzędzi programistycznych (8 z 10 ostrzeżeń `npm audit`), aplikacja bez zmian działania.
@@ -1151,7 +1152,7 @@ Aplikacja do katalogowania montaży klimatyzatorów dla firmy Wawis Klimatyzacja
 - wersja `14.62` — łączenie odcieni, próg 2 (ledwo widoczne): paleta 482 → 316 kolorów.
 - wersja `14.61` — łączenie odcieni, próg 1 (niewidoczne): paleta 760 → 482 kolory.
 - wersja `14.60` — paleta kolorów, etap 9: główny arkusz komputera (1546 kolorów); wygląd bez zmian.
-- wersja `14.59` — plakietki z inicjałami: Piotr Wasik niebieski (wcześniej zielony jak Kacper Wydmański); reszta kolorów bez zmian.
+- wersja `14.59` — plakietki z inicjałami: Piotr Wasik niebieski (wcześniej zielony jak Kacper Monterski); reszta kolorów bez zmian.
 - wersja `14.58` — paleta kolorów, etap 8: główny arkusz telefonu (1104 kolory), test w Safari/WebKit; wygląd bez zmian.
 - wersja `14.57` — paleta kolorów, etap 7: ogólne style telefonu, menu, karty, Diagnostyka, tabela montaży; wygląd bez zmian.
 - wersja `14.56` — paleta kolorów, etap 6: naklejki QR, protokoły szczelności, zgłoszenia; wygląd bez zmian.

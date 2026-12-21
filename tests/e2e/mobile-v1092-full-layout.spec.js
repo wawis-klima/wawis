@@ -12,8 +12,8 @@ async function seedOverflowJob(page) {
     store.jobs.unshift({
       ...base,
       id: 'mock-job-v1092-overflow',
-      title: 'NOWAŚ PAWEŁ',
-      client: 'NOWAŚ PAWEŁ',
+      title: 'NOWIK PAWEŁ',
+      client: 'NOWIK PAWEŁ',
       email: 'klient360@example.com',
       phone: '500000929',
       city: 'Przykładowka',
@@ -28,7 +28,7 @@ async function seedOverflowJob(page) {
     });
     store.contractors.unshift({
       id: 'mock-contractor-v1092-overflow',
-      company_name: 'NOWAŚ PAWEŁ',
+      company_name: 'NOWIK PAWEŁ',
       email: 'klient360@example.com',
       phone: '500000929',
       city: 'Przykładowka',
@@ -41,13 +41,13 @@ async function seedOverflowJob(page) {
 }
 
 test.describe('@mobile 10.92 full WebKit layout', () => {
-  test('pełny widok Nowaś nie może poszerzyć ekranu iPhone', async ({ page, browserName }) => {
+  test('pełny widok Nowik nie może poszerzyć ekranu iPhone', async ({ page, browserName }) => {
     test.skip(browserName !== 'webkit', 'Pełny layout 10.92 jest testem WebKit/iPhone; Chromium ma osobne regresje mobilne.');
     await seedOverflowJob(page);
     await loginWithoutReset(page, ADMIN);
 
-    await expect(page.getByText('NOWAŚ PAWEŁ', { exact: true }).first()).toBeVisible();
-    const card = page.locator('.mobileJobCard').filter({ hasText: 'NOWAŚ PAWEŁ' }).first();
+    await expect(page.getByText('NOWIK PAWEŁ', { exact: true }).first()).toBeVisible();
+    const card = page.locator('.mobileJobCard').filter({ hasText: 'NOWIK PAWEŁ' }).first();
     await card.locator('.mobileJobCardButton').click();
     await expect(page.locator('.mobileInlineJobDetails')).toBeVisible();
 

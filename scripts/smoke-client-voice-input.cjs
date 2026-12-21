@@ -32,34 +32,34 @@ function read(rel) {
   assert(voice.formatVoiceStreet(parsedPostal) === '3 Maja 18/6', 'Adres 18/6 nie został poprawnie złożony');
 
   // Realny scenariusz użytkownika: bez słów „telefon”, „email”, „miasto”.
-  const naturalCase = voice.parseClientVoiceTranscript('Piotr Wasik Widna 19 przez 19 Zawiercie wasik p małpa e kropka pe el 606 606 909');
-  assert(naturalCase.clientName === 'Piotr Wasik', `Naturalny test: błędna nazwa klienta: ${naturalCase.clientName}`);
-  assert(naturalCase.streetName === 'Widna', `Naturalny test: błędna ulica: ${naturalCase.streetName}`);
+  const naturalCase = voice.parseClientVoiceTranscript('Jan Nowak Polna 19 przez 19 Zawiercie nowak p małpa e kropka pe el 600 700 909');
+  assert(naturalCase.clientname === 'Jan Nowak', `Naturalny test: błędna nazwa klienta: ${naturalCase.clientName}`);
+  assert(naturalCase.streetname === 'Polna', `Naturalny test: błędna ulica: ${naturalCase.streetName}`);
   assert(naturalCase.houseNumber === '19', `Naturalny test: błędny numer domu: ${naturalCase.houseNumber}`);
   assert(naturalCase.apartmentNumber === '19', `Naturalny test: błędny numer lokalu: ${naturalCase.apartmentNumber}`);
   assert(naturalCase.city === 'Zawiercie', `Naturalny test: błędne miasto: ${naturalCase.city}`);
-  assert(naturalCase.email === 'wasikp@e.pl', `Naturalny test: błędny email: ${naturalCase.email}`);
-  assert(naturalCase.phone === '606 606 909', `Naturalny test: błędny telefon: ${naturalCase.phone}`);
-  assert(voice.formatVoiceStreet(naturalCase) === 'Widna 19/19', 'Naturalny test: niepoprawne składanie 19 przez 19');
+  assert(naturalCase.email === 'nowakp@e.pl', `Naturalny test: błędny email: ${naturalCase.email}`);
+  assert(naturalCase.phone === '600 700 909', `Naturalny test: błędny telefon: ${naturalCase.phone}`);
+  assert(voice.formatVoiceStreet(naturalCase) === 'Polna 19/19', 'Naturalny test: niepoprawne składanie 19 przez 19');
 
   // Dokładny tekst ze screena 9.04. Najważniejsze: 19/19 nie może zostać doklejone do telefonu.
-  const screenshotCase = voice.parseClientVoiceTranscript('Piotr Wasik ulica Widna 19 przez 19 Zawiercie Wasik P @. Pl 606 606 909');
-  assert(screenshotCase.clientName === 'Piotr Wasik', `Screen 9.04: błędna nazwa klienta: ${screenshotCase.clientName}`);
-  assert(screenshotCase.streetName === 'Widna', `Screen 9.04: błędna ulica: ${screenshotCase.streetName}`);
+  const screenshotCase = voice.parseClientVoiceTranscript('Jan Nowak ulica Polna 19 przez 19 Zawiercie Nowak P @. Pl 600 700 909');
+  assert(screenshotCase.clientname === 'Jan Nowak', `Screen 9.04: błędna nazwa klienta: ${screenshotCase.clientName}`);
+  assert(screenshotCase.streetname === 'Polna', `Screen 9.04: błędna ulica: ${screenshotCase.streetName}`);
   assert(screenshotCase.houseNumber === '19', `Screen 9.04: błędny numer domu: ${screenshotCase.houseNumber}`);
   assert(screenshotCase.apartmentNumber === '19', `Screen 9.04: błędny numer lokalu: ${screenshotCase.apartmentNumber}`);
   assert(screenshotCase.city === 'Zawiercie', `Screen 9.04: błędne miasto: ${screenshotCase.city}`);
-  assert(screenshotCase.phone === '606 606 909', `Screen 9.04: telefon zawiera cyfry adresu: ${screenshotCase.phone}`);
+  assert(screenshotCase.phone === '600 700 909', `Screen 9.04: telefon zawiera cyfry adresu: ${screenshotCase.phone}`);
   assert(screenshotCase.email === '', `Screen 9.04: nie wolno zgadywać niepełnego e-maila: ${screenshotCase.email}`);
   assert(screenshotCase.warnings.length === 1, 'Screen 9.04: brak ostrzeżenia o niepewnym e-mailu');
 
-  const labelledCase = voice.parseClientVoiceTranscript('Piotr Wasik ulica Widna 19 przez 19 Zawiercie wasik p małpa e kropka pe el telefon 606 606 909');
-  assert(labelledCase.email === 'wasikp@e.pl', `Test zgodności z etykietą: błędny email: ${labelledCase.email}`);
-  assert(labelledCase.phone === '606 606 909', `Test zgodności z etykietą: błędny telefon: ${labelledCase.phone}`);
-  assert(voice.normalizeVoiceEmail('wasik p małpa e kropka pe el') === 'wasikp@e.pl', 'Niepoprawna normalizacja mówionego emaila');
+  const labelledCase = voice.parseClientVoiceTranscript('Jan Nowak ulica Polna 19 przez 19 Zawiercie nowak p małpa e kropka pe el telefon 600 700 909');
+  assert(labelledCase.email === 'nowakp@e.pl', `Test zgodności z etykietą: błędny email: ${labelledCase.email}`);
+  assert(labelledCase.phone === '600 700 909', `Test zgodności z etykietą: błędny telefon: ${labelledCase.phone}`);
+  assert(voice.normalizeVoiceEmail('nowak p małpa e kropka pe el') === 'nowakp@e.pl', 'Niepoprawna normalizacja mówionego emaila');
 
   // Sam numer domu/lokalu nie może wyglądać jak telefon.
-  const addressOnly = voice.parseClientVoiceTranscript('Piotr Wasik ulica Widna 19 przez 19 Zawiercie');
+  const addressOnly = voice.parseClientVoiceTranscript('Jan Nowak ulica Polna 19 przez 19 Zawiercie');
   assert(addressOnly.phone === '', `Adres 19/19 został błędnie uznany za telefon: ${addressOnly.phone}`);
 
   const moduleSource = read('src/modules/client-voice-input.js');

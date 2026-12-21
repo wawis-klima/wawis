@@ -158,7 +158,7 @@ export function formatExtensionResult(row, result, sent = null) {
 }
 
 // ---------- 15.23: jeden wiersz na klienta ----------
-// Zgłoszenie właściciela 17.12.2026: klient z dwoma urządzeniami (ROBERT RUTCZYK) miał dwa wiersze, a drugie
+// Zgłoszenie właściciela 17.12.2026: klient z dwoma urządzeniami (ROBERT TESTOWIAK) miał dwa wiersze, a drugie
 // „Przedłuż i wyślij SMS teraz” kończyło się błędem (SMS na ten numer już poszedł — grupa po numerze i dacie)
 // i zbędną pozycją w „Niewysłanych”. Teraz wiersze łączymy tak jak wysyłkę: po numerze telefonu (bez numeru —
 // po kontrahencie), jedno kliknięcie przedłuża wszystkie urządzenia klienta i wysyła najwyżej jeden SMS.

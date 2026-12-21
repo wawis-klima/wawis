@@ -31,7 +31,7 @@ test.describe('desktop E2E na mock Supabase', () => {
 
     const street = page.getByPlaceholder('Ulica i numer', { exact: true });
     const streetBefore = await street.inputValue();
-    await page.getByPlaceholder('NIP (opcjonalnie)').fill('5730208483');
+    await page.getByPlaceholder('NIP (opcjonalnie)').fill('1234561030');
     await page.getByRole('button', { name: 'Szukaj w GUS' }).click();
 
     await expect(page.locator('.jobNipLookupStatus')).toContainText('FIRMA Z GUS SP. Z O.O.');

@@ -24,7 +24,7 @@ bad(email(''));
 bad(email('jan@onet'));
 bad(email('brak@wp.pl'));
 bad(email('test@test.pl'));
-bad(email('w@qw.pl')); // 13.86: test właściciela na iPhonie
+bad(email('x@xq.pl')); // 13.86: test właściciela na iPhonie
 for (const [typo, fixed] of [['jan@gmial.com', 'jan@gmail.com'], ['jan@wp.pl.pl', 'jan@wp.pl'], ['jan@firma.con', 'jan@firma.com'], ['jan@gmail.pl', 'jan@gmail.com']]) {
   const r = email(typo); bad(r); assert.equal(r.suggestion, fixed);
 }

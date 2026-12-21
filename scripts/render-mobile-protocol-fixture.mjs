@@ -64,8 +64,8 @@ const fixtureJob = {
   ],
 };
 const profiles = [
-  { id: 'worker-1', full_name: 'Kacper Wydmański' },
-  { id: 'worker-2', full_name: 'Krystian Swat' },
+  { id: 'worker-1', full_name: 'Kacper Monterski' },
+  { id: 'worker-2', full_name: 'Krystian Serwisant' },
 ];
 const signedAt = new Date('2026-08-28T12:37:00.000Z');
 const payment = {

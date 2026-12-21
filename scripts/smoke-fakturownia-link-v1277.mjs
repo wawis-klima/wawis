@@ -7,26 +7,26 @@ const jobId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const otherJobId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const contractorId='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const clientId=55, number='FV/10/2026/17';
-const sample={id:991,number,client_id:clientId,kind:'vat',status:'issued',oid:'',buyer_name:'Tadeusz Rudy',buyer_street:'Częstochowska 12/99',buyer_city:'Łazy',buyer_post_code:'42-450',buyer_tax_no:''};
-const buyer={name:'Tadeusz Rudy',street:'Częstochowska 12/99 Lazy',city:'Łazy',postCode:'42-450',taxNo:''};
+const sample={id:991,number,client_id:clientId,kind:'vat',status:'issued',oid:'',buyer_name:'Tadeusz Mały',buyer_street:'Kolejowa 12/99',buyer_city:'Łazy',buyer_post_code:'42-450',buyer_tax_no:''};
+const buyer={name:'Tadeusz Mały',street:'Kolejowa 12/99 Lazy',city:'Łazy',postCode:'42-450',taxNo:''};
 assert.equal(inspectInvoiceBuyer(sample,buyer).ok,true,'PL accent, city suffix and house number match');
-assert.equal(inspectInvoiceBuyer({...sample,buyer_street:'Częstochowska 12/98'},buyer).code,'BUYER_ADDRESS_MISMATCH');
-assert.equal(inspectInvoiceBuyer({...sample,buyer_name:'Tadeusz Ruda'},buyer).code,'BUYER_NAME_MISMATCH');
+assert.equal(inspectInvoiceBuyer({...sample,buyer_street:'Kolejowa 12/98'},buyer).code,'BUYER_ADDRESS_MISMATCH');
+assert.equal(inspectInvoiceBuyer({...sample,buyer_name:'Tadeusz Mała'},buyer).code,'BUYER_NAME_MISMATCH');
 assert.equal(inspectInvoiceBuyer({...sample,buyer_city:'Zawiercie'},buyer).code,'BUYER_CITY_MISMATCH');
 assert.equal(inspectInvoiceBuyer({...sample,buyer_post_code:'00-001'},buyer).code,'BUYER_POSTAL_MISMATCH');
 
-const gusBuyer={name:'DIAMOND SP. Z O.O.',street:'Półanki 62B',city:'Krakow',postCode:'',taxNo:'6762129480'};
-const gusInvoice={...sample,number:'7/10/2026',buyer_name:'PRZEDSIĘBIORSTWO PRODUKCYJNO HANDLOWO USŁUGOWE DIAMOND SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
-  buyer_street:'Półanki 62B',buyer_city:'Kraków',buyer_post_code:'30-858',buyer_tax_no:'6762129480'};
+const gusBuyer={name:'BRYLANT SP. Z O.O.',street:'Brylantowa 62B',city:'Krakow',postCode:'',taxNo:'1234561018'};
+const gusInvoice={...sample,number:'7/10/2026',buyer_name:'PRZEDSIĘBIORSTWO PRODUKCYJNO HANDLOWO USŁUGOWE BRYLANT SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
+  buyer_street:'Brylantowa 62B',buyer_city:'Kraków',buyer_post_code:'30-858',buyer_tax_no:'1234561018'};
 assert.equal(inspectInvoiceBuyer(gusInvoice,gusBuyer).ok,true,'Full GUS company name and postal correction accepted by valid exact NIP');
 assert.equal(inspectInvoiceBuyer(gusInvoice,gusBuyer).code,'VERIFIED_BY_NIP','Company match uses NIP');
 assert.equal(inspectInvoiceBuyer({...gusInvoice,buyer_name:'Inna nazwa',buyer_street:'Nowa 7'},gusBuyer).ok,true,'Legal name/address change alone not identity for valid identical NIP');
-assert.equal(inspectInvoiceBuyer({...gusInvoice,buyer_tax_no:'6762129472'},gusBuyer).code,'BUYER_TAX_MISMATCH','Other NIP is rejected');
+assert.equal(inspectInvoiceBuyer({...gusInvoice,buyer_tax_no:'1234561019'},gusBuyer).code,'BUYER_TAX_MISMATCH','Other NIP is rejected');
 assert.equal(inspectInvoiceBuyer({...gusInvoice,buyer_tax_no:''},gusBuyer).code,'BUYER_TAX_MISMATCH','Missing invoice NIP rejected for business');
 assert.equal(inspectInvoiceBuyer(gusInvoice,{...gusBuyer,taxNo:'6762129490'}).code,'BUYER_TAX_MISMATCH','Incorrect WAWIS NIP blocked');
 assert.equal(inspectInvoiceBuyer(gusInvoice,{...gusBuyer,taxNo:''}).code,'BUYER_TAX_MISMATCH','Private job cannot claim corporate invoice');
 assert.equal(inspectInvoiceBuyer(sample,buyer).code,'VERIFIED','Private buyer original strict match preserved');
-assert.equal(inspectInvoiceBuyer({...sample,buyer_name:'Tadeusz Rudek'},buyer).ok,false,'Different private name still blocked');
+assert.equal(inspectInvoiceBuyer({...sample,buyer_name:'Tadeusz Małek'},buyer).ok,false,'Different private name still blocked');
 
 
 const inspect=(invoice)=>inspectManualInvoiceMatch(invoice,{jobId,clientId:String(clientId),invoiceNumber:number});
@@ -47,7 +47,7 @@ async function run(label, opts={}, expected={}) {
  const {action='link_by_number',invoices=[sample],clients=[{id:clientId,external_id:contractorId}],status='Zakończone',role='Administrator',alreadyLinked=[],suppliedClientId=String(clientId)}=opts;
  let handler;const calls=[];
  const adminDb={from(table){return {select(){return this;},eq(){return this;},async in(){return {data:alreadyLinked.map(id=>({vat_invoice_fakturownia_invoice_id:id})),error:null};},async maybeSingle(){
-    return {data:table==='profiles'?{role}:table==='jobs'?{id:jobId,contractor_id:contractorId,client:'Tadeusz Rudy',city:'42-450 Łazy',street:'Częstochowska 12/99 Lazy',status,vat_invoice_fakturownia_confirmed:false}:table==='contractors'?{id:contractorId,company_name:'Tadeusz Rudy',city:'42-450 Łazy',street:'Częstochowska 12/99 Lazy',nip:null,addresses:[]}:null,error:null};
+    return {data:table==='profiles'?{role}:table==='jobs'?{id:jobId,contractor_id:contractorId,client:'Tadeusz Mały',city:'42-450 Łazy',street:'Kolejowa 12/99 Lazy',status,vat_invoice_fakturownia_confirmed:false}:table==='contractors'?{id:contractorId,company_name:'Tadeusz Mały',city:'42-450 Łazy',street:'Kolejowa 12/99 Lazy',nip:null,addresses:[]}:null,error:null};
  }};}};
  const env={SUPABASE_URL:'https://fake.supabase.test',SUPABASE_ANON_KEY:'anon',SUPABASE_SERVICE_ROLE_KEY:'service',FAKTUROWNIA_API_TOKEN:'placeholder'};
  const sandbox={
@@ -89,7 +89,7 @@ await run('linked by number',{}, {found:true});
 await run('correct OID',{invoices:[{...sample,oid:buildJobInvoiceOid(jobId)}]}, {found:true});
 await run('other job blocked',{invoices:[{...sample,oid:buildJobInvoiceOid(otherJobId)}]}, {found:false,code:'OTHER_JOB'});
 await run('different Fakturownia client allowed by explicit number',{invoices:[{...sample,client_id:89}]}, {found:true});
-await run('private buyer changed by explicit number',{invoices:[{...sample,client_id:89,buyer_name:'Anna Ryńska',buyer_street:'Nowa 7',buyer_city:'Sosnowiec'}]}, {found:true});
+await run('private buyer changed by explicit number',{invoices:[{...sample,client_id:89,buyer_name:'Anna Lipińska',buyer_street:'Nowa 7',buyer_city:'Sosnowiec'}]}, {found:true});
 await run('draft blocked',{invoices:[{...sample,status:'draft'}]}, {found:false,code:'NOT_ISSUED_VAT'});
 await run('proforma blocked',{invoices:[{...sample,kind:'proforma'}]}, {found:false,code:'NOT_ISSUED_VAT'});
 await run('no invoice',{invoices:[]}, {found:false,code:'NOT_FOUND'});
@@ -110,7 +110,7 @@ await run('auto excludes unrelated OID',{action:'verify',invoices:[{...sample,oi
 await run('auto excludes draft and proforma',{action:'verify',invoices:[{...sample,kind:'proforma'}, {...sample,id:992,kind:'vat',status:'draft'}]}, {found:false,code:'NO_MATCHING_BUYER',candidates:0});
 await run('ambiguous external id still shows buyer-verified candidates',{action:'verify',invoices:[sample],clients:[{id:55,external_id:contractorId},{id:56,external_id:contractorId}]}, {found:false,code:'OID_MISSING_CANDIDATES',candidates:1});
 await run('no external id and real invoice buyer matches',{action:'verify',invoices:[sample],clients:[]}, {found:false,code:'OID_MISSING_CANDIDATES',candidates:1});
-await run('no external id and wrong buyer address refused',{action:'verify',invoices:[{...sample,buyer_street:'Częstochowska 12/98'}],clients:[]}, {found:false,code:'NO_MATCHING_BUYER',candidates:0});
+await run('no external id and wrong buyer address refused',{action:'verify',invoices:[{...sample,buyer_street:'Kolejowa 12/98'}],clients:[]}, {found:false,code:'NO_MATCHING_BUYER',candidates:0});
 await run('no external id and exact OID accepted',{action:'verify',invoices:[{...sample,oid:buildJobInvoiceOid(jobId)}],clients:[]}, {found:true,code:'VERIFIED',candidates:0});
 await run('manual linking without external id accepts changed buyer address',{invoices:[{...sample,buyer_street:'Inna 10'}],clients:[]}, {found:true});
 const ui=fs.readFileSync(new URL('../src/components/JobDetailsPanel.jsx',import.meta.url),'utf8');

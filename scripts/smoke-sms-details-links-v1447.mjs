@@ -14,11 +14,11 @@ assert.ok(start > 0);
 const body = panel.slice(start, panel.indexOf('\n}\n', start) + 3).replace('export function', 'function');
 const build = new Function(`${body}; return buildSmsDetailsRow;`)();
 const log = { id: 'log-1', client: 'MINIMARKET', device_id: 'dev-1', job_id: null, status: 'provider_sent' };
-const merged = build({ ...log, linkedTarget: { id: 'dev-1', target_type: 'device', contractor_id: 'c-1', source_job_id: null, client: 'MINIMARKET JURAJSKI', model: 'Rotenso' } });
+const merged = build({ ...log, linkedTarget: { id: 'dev-1', target_type: 'device', contractor_id: 'c-1', source_job_id: null, client: 'MINIMARKET TESTOWY', model: 'Rotenso' } });
 assert.equal(merged.contractor_id, 'c-1', 'kontrahent z urządzenia');
 assert.equal(merged.target_type, 'device');
 assert.equal(merged.sms_log_id, 'log-1');
-assert.equal(merged.client, 'MINIMARKET JURAJSKI');
+assert.equal(merged.client, 'MINIMARKET TESTOWY');
 assert.equal(build(log), log, 'bez powiązania — sam wpis');
 // Montaż z urządzeniami nie ma celu „job:” — kontrahent z montażu wpisu (przypadek wykryty przez E2E 14.47).
 const jobLog = { id: 'log-2', client: 'Jan', job_id: 'job-1', device_id: null };

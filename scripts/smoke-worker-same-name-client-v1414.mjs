@@ -10,7 +10,7 @@ import {
   normalizeClientName,
 } from '../src/mobile791/modules/worker-same-name-client.js';
 
-const KOWALSKI = { id: 'c-1', company_name: 'Jan Kowalski', phone: '+48 600 111 222', email: 'Jan.K@example.test', city: 'Zawiercie', street: 'Widna 19', addresses: [] };
+const KOWALSKI = { id: 'c-1', company_name: 'Jan Kowalski', phone: '+48 600 111 222', email: 'Jan.K@example.test', city: 'Zawiercie', street: 'Polna 19', addresses: [] };
 const KOWALSKIEWICZ = { id: 'c-2', company_name: 'Jan Kowalskiewicz', phone: '600333444', email: '', city: 'Myszków', street: 'Polna 1', addresses: [] };
 
 function fakeSupabase(rows, { fail = false } = {}) {
@@ -60,7 +60,7 @@ asked.length = 0;
 result = await checkWorkerSameNameClient({ supabase: fakeSupabase([KOWALSKI]), form: { client: 'Jan Kowalski', phone: '501999888' }, confirmFn: answer(true) });
 assert.equal(result.status, 'confirmed');
 assert.equal(asked.length, 1);
-assert.match(asked[0], /W bazie jest już klient „Jan Kowalski” \(adres: Zawiercie, Widna 19, tel\. kończący się na 222\)/);
+assert.match(asked[0], /W bazie jest już klient „Jan Kowalski” \(adres: Zawiercie, Polna 19, tel\. kończący się na 222\)/);
 assert.doesNotMatch(asked[0], /600 ?111/, 'pełny telefon istniejącego klienta nie jest pokazywany');
 
 // 4. „Inna osoba”: błąd przed zapisem, z prośbą o dopisanie miejscowości.

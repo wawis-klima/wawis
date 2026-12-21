@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.43 — Publiczne repozytorium bez danych osobowych (decyzja właściciela 21.12.2026, wariant B)
+
+- Stan wyjściowy: repozytorium publiczne; w testach, CHANGELOG, README, REGRESSION-LEDGER i komentarzach były prawdziwe dane z produkcji — imiona i nazwiska klientów i pracowników, telefony, e-maile, NIP-y, adresy (zgłoszenia właściciela odtwarzane w testach 1:1). Spis porównany z produkcją zapytaniami `SELECT` (nazwy jako skróty MD5 w zapytaniu, bez kopiowania danych do repozytorium).
+- Zmiana: 60 plików — wartości z produkcji zastąpione fikcyjnymi z zachowaniem tego, co test sprawdza (kolejność słów w nazwie, literówka o jedną literę, „00” przed polskim numerem, numer zagraniczny, NIP z poprawną sumą kontrolną). Kod aplikacji: tylko komentarze oraz klucze stałych kolorów plakietek (`personNameHash`, kolory bez zmian).
+- Wyjątek (do decyzji właściciela): `src/components/fuel/FuelPanelV1034.css` — selektory `[title="Dodał: …"]` z czterema pracownikami; plik zamrożony bramką `smoke-css-tokens` (oryginał po skrócie), zmiany nie wykonano.
+- Strażnik: `smoke-public-repo-personal-data-v1543.mjs` (frazy 1–5 słów, telefony, e-maile, NIP-y; skróty SHA-256 z solą; próba kontrolna wykrywacza) — zielony; pełny przebieg smoke i E2E zmienionych testów zielone.
+- Poza zakresem: historia Git (bez przepisywania), kopie forków/klonów zrobione wcześniej.
+
 ## 15.42 — Kosz zleceń: podgląd i zaznaczanie wielu kart (prośba właściciela 21.12.2026)
 
 - 15.41 w użyciu (produkcja 21.12, `SELECT`): właściciel usunął na zawsze 4 karty (2 + 10 + 4 + 4 plików), w Storage 0 plików tych kart, 0 wpisów kosza, 4 wpisy w `private.job_purge_audit_v1541`; w koszu 17 kart, przerwanych usunięć 0. 15.41 ZAMKNIĘTE.
@@ -126,7 +134,7 @@
 
 ## 15.23 — „Po okresie przypomnień”: jeden wiersz i jeden SMS na klienta
 
-- Objaw (produkcja, 17.12.2026, zdjęcie właściciela): ROBERT RUTCZYK z dwoma urządzeniami (Rotenso Nieznany105/106, montaż 15.11.2021) — dwa wiersze, każdy z „Przedłuż i wyślij SMS teraz”.
+- Objaw (produkcja, 17.12.2026, zdjęcie właściciela): ROBERT TESTOWIAK z dwoma urządzeniami (Rotenso Nieznany105/106, montaż 15.11.2021) — dwa wiersze, każdy z „Przedłuż i wyślij SMS teraz”.
 - Odczyt produkcji (SELECT): zwykłe przypomnienia są grupowane po numerze i dacie (`ensure_sms_reminder_group_for_member`) — SMS z 16.10.2026 objął oba urządzenia. Lista 15.12 liczyła jednak urządzenia. Drugie „teraz” tworzyło wpis w tej samej grupie, a `claim_service_sms_not_sent_retry` blokował go (`group_already_sent`) → czerwony komunikat i zbędna pozycja w „Niewysłanych”. Podwójnego SMS-a nie było.
 - Naprawa: `groupEndedReminderRows` (po numerze telefonu, bez numeru po kontrahencie), `extendEndedGroup` (wszystkie urządzenia do przedłużenia; `p_send_now` tylko dla pierwszego udanego — przy odrzuceniu przechodzi na następne), `dismissEndedGroup`. Urządzenia nie do przedłużenia wypisane w wierszu, nie przemilczane.
 - Strażnicy: `scripts/smoke-sms-ended-group-v1523.mjs` (grupowanie przy różnym zapisie numeru, częściowa zgoda, bez numeru, jedno `p_send_now`, przejście na drugie urządzenie, „Usuń” klienta), E2E `desktop-sms-ended-v1512.spec.js` (dwa urządzenia → jeden wiersz, oba przedłużone, jeden SMS, bez błędu). Zaktualizowany `smoke-sms-ended-v1512.mjs` (przedłużenie przez klienta). Status: CLOSED po zielonym Closure Gate.
@@ -154,7 +162,7 @@
 
 ## 15.19 — Kontrahenci „Do poprawienia”
 
-- Audyt kontrahentów 16.12.2026 (produkcja, SELECT): duplikaty tej samej osoby (telefon/nazwa w innej kolejności), 3 błędne e-maile, numery nie do SMS (dwa numery w polu, „00” przed polskim numerem), kontrahent o nazwie „Świerkowa 3”, 5 kart bez numeru przy montażu z numerem. Braki widoczne tylko zapytaniem do bazy. Poprawione za zgodą właściciela: 5 numerów, „Kotlety”, e-mail R. Makieły, pusty duplikat „Beza, paulina szota”.
+- Audyt kontrahentów 16.12.2026 (produkcja, SELECT): duplikaty tej samej osoby (telefon/nazwa w innej kolejności), 3 błędne e-maile, numery nie do SMS (dwa numery w polu, „00” przed polskim numerem), kontrahent o nazwie „Przykładowa 3”, 5 kart bez numeru przy montażu z numerem. Braki widoczne tylko zapytaniem do bazy. Poprawione za zgodą właściciela: 5 numerów, „Pierogi”, e-mail jednego klienta, pusty duplikat „Lipa, paulina próbka”.
 - Ryzyko znalezione przy projektowaniu: `admin_delete_contractor` usuwa kartę, a `devices.contractor_id` ma `ON DELETE SET NULL` — usunięcie duplikatu z urządzeniami ze starej bazy wyłączało im przypomnienia SMS (kolejka pomija urządzenia bez kontrahenta). „Połącz” najpierw przenosi powiązania (devices, jobs, quotes, service_visits), sprawdza, że nic nie zostało, i dopiero wtedy usuwa; przy `service_requests` blokuje.
 - Strażnicy: `scripts/smoke-contractor-review-v1519.mjs` (reguły pól, grupy przechodnie, „To nie duplikat” z uszkodzoną pamięcią przeglądarki, łączenie: kolejność, kontrprzykłady bez usunięcia, powtórzenie po przerwie, >1000 urządzeń), `tests/e2e/desktop-contractor-review-v1519.spec.js` (brak importu, licznik, edycja z powrotem, „To nie duplikat”, łączenie w atrapie). Zaktualizowane: `smoke-auth-refresh.cjs`, `smoke-contractors-stage4-v1177.mjs` (asercje usuniętego importu). Status: CLOSED po zielonym Closure Gate.
 
@@ -213,7 +221,7 @@
 
 ## 15.09 — PUSH z wysoką pilnością
 
-- Objaw: 09.12.2026 PUSH „Protokół podpisany” (10:29 UTC) i „zakończył zlecenie” (10:30 UTC) od Krystiana Swata przyjęte przez Apple (`response_code` 201), a `received_at` dopiero 16:56 UTC — w chwili testu PUSH administratora.
+- Objaw: 09.12.2026 PUSH „Protokół podpisany” (10:29 UTC) i „zakończył zlecenie” (10:30 UTC) od Krystiana Serwisanta przyjęte przez Apple (`response_code` 201), a `received_at` dopiero 16:56 UTC — w chwili testu PUSH administratora.
 - Przyczyna: `webpush.sendNotification` bez opcji → brak nagłówka `Urgency` (domyślnie normal) i TTL domyślne; APNs może odkładać takie powiadomienia na uśpionym iPhonie.
 - Poprawka: `{ urgency: "high", TTL: 86400 }` w 9 miejscach wysyłki. Strażnik: `scripts/smoke-push-urgency-v1509.mjs` (wykrywa każde nowe `sendNotification` bez tych opcji).
 - Obszar chroniony: PUSH (Edge Functions). Zgoda właściciela na wdrożenie funkcji: 09.12.2026.
@@ -321,7 +329,7 @@ Obszar chroniony: kolejka offline i synchronizacja (IndexedDB `wawis-mobile-offl
 
 | ID | Stan przed CI | Dowód i zabezpieczenia |
 |---|---|---|
-| UI-1493 | FIXED-UNVERIFIED | `BADGE_COLOR_OVERRIDES` (obie kopie jobHelpers): Piotr Wasik `badgeRed`, Krystian Swat `badgeBlue`; zespół (5 osób, SELECT profiles 23.11.2026) bez powtórzeń. Kółko w pasku: klasa `getBadgeColorClass(profile.full_name)`. Smoke `smoke-badge-colors-v1459`, E2E `person-badge-colors-v1493`. |
+| UI-1493 | FIXED-UNVERIFIED | `BADGE_COLOR_OVERRIDES` (obie kopie jobHelpers): Piotr Wasik `badgeRed`, Krystian Serwisant `badgeBlue`; zespół (5 osób, SELECT profiles 23.11.2026) bez powtórzeń. Kółko w pasku: klasa `getBadgeColorClass(profile.full_name)`. Smoke `smoke-badge-colors-v1459`, E2E `person-badge-colors-v1493`. |
 | UI-1493-IPHONE | OPEN | iPhone: kółko w pasku i plakietki w kartach w kolorze osoby (jasny i ciemny). |
 
 ## UI-1492 — menu boczne komputera (decyzja właściciela 23.11.2026)
@@ -656,7 +664,7 @@ Obszar chroniony: kolejka offline i synchronizacja (IndexedDB `wawis-mobile-offl
 |---|---|---|
 | SMS-LINKS-1447-SENT | FIXED-UNVERIFIED | E2E: SMS montażu w „Wysłane w tym miesiącu” → podgląd → „Przejdź do kontrahenta” (atrapa nie ma katalogu urządzeń v2). Smoke wykonuje łączenie wpisu z urządzeniem. |
 | SMS-LINKS-1447-MOBILE | FIXED-UNVERIFIED | Smoke: widok mobilny „Wysłane” ma akcje wyboru klienta i urządzenia. |
-| SMS-LINKS-1447-PROD | PENDING-OWNER | Minimarket Jurajski: „Przejdź do kontrahenta” aktywne; „Przejdź do montażu” nieaktywne (import bez montażu). |
+| SMS-LINKS-1447-PROD | PENDING-OWNER | Minimarket Testowy: „Przejdź do kontrahenta” aktywne; „Przejdź do montażu” nieaktywne (import bez montażu). |
 
 ## INVOICE-PDF-MOBILE-1446 — PDF faktury na telefonie (18.11.2026)
 
@@ -696,7 +704,7 @@ Obszar chroniony: kolejka offline i synchronizacja (IndexedDB `wawis-mobile-offl
 | ID | Stan przed CI | Dowód i zabezpieczenia |
 |---|---|---|
 | BADGE-1441-RPC | FIXED-UNVERIFIED | Produkcja: `authenticated` bez SELECT na `sms_log` (SELECT has_table_privilege). Smoke odrzuca bezpośredni odczyt tabeli; E2E: cyfra przy „SMS”. |
-| BADGE-1441-PROD | PENDING-OWNER | Po odświeżeniu komputera cyfra 1 przy „SMS” (Aneta Dudek), o ile SMS jeszcze niewysłany. |
+| BADGE-1441-PROD | PENDING-OWNER | Po odświeżeniu komputera cyfra 1 przy „SMS” (klientka z kolejki SMS), o ile SMS jeszcze niewysłany. |
 
 ## JOB-EDIT-GUS-1440 — „Szukaj w GUS” przy edycji montażu (09.11.2026)
 
@@ -971,16 +979,16 @@ Obszar chroniony: kolejka offline i synchronizacja (IndexedDB `wawis-mobile-offl
 
 | ID | Stan przed CI | Dowód i zabezpieczenia |
 |---|---|---|
-| UKH-1407-FAMILY | FIXED-UNVERIFIED | Ostrzeżenie przy zakończeniu montażu (Puchacza 13): JZ Ukura + JW Ukura H. Para dodana do wspólnych rodzin; test RED/GREEN, kontrprzykład Imoto + Ukura H. |
+| UKH-1407-FAMILY | FIXED-UNVERIFIED | Ostrzeżenie przy zakończeniu montażu (Sowia 13): JZ Ukura + JW Ukura H. Para dodana do wspólnych rodzin; test RED/GREEN, kontrprzykład Imoto + Ukura H. |
 | UKH-1407-LIVE | EXTERNAL | iPhone: zakończenie montażu Ukura + Ukura H bez ostrzeżenia. |
 
 ## SMS-GROUP-WINDOW-1406 — „SMS dla tej grupy klienta został już wysłany” u klientów bez SMS-a (02.11.2026)
 
 | ID | Stan przed CI | Dowód i zabezpieczenia |
 |---|---|---|
-| SGW-1406-SNAPSHOT | FIXED-UNVERIFIED | Produkcja (SELECT): DROB-STEEL — SMS 31.08 dla terminu 30.08, grupa 30.08–31.10 obejmuje 2. urządzenie (termin 02.10); snapshot (filtr termin ≥ dziś−62) od 01.11 gubił wpis. Migracja 20261102090000; test PGlite stary/nowy snapshot + `deriveSmsQueue`. |
-| SGW-1406-BATCH | FIXED-UNVERIFIED | Pętla wysyłki zaznaczonych przerywana pierwszą odmową (B. Merta, Sklep Hamerlik — brak grup i wpisów w bazie, czyli nigdy nie wysłano żądania). `runSmsBatch`: każdy klient osobno; test kolejności i komunikatów. |
-| SGW-1406-LIVE | EXTERNAL | Po migracji i wdrożeniu: właściciel wysyła SMS do B. Merty i Sklepu Hamerlik; DROB-STEEL nie jest już na liście. |
+| SGW-1406-SNAPSHOT | FIXED-UNVERIFIED | Produkcja (SELECT): STAL-TEST — SMS 31.08 dla terminu 30.08, grupa 30.08–31.10 obejmuje 2. urządzenie (termin 02.10); snapshot (filtr termin ≥ dziś−62) od 01.11 gubił wpis. Migracja 20261102090000; test PGlite stary/nowy snapshot + `deriveSmsQueue`. |
+| SGW-1406-BATCH | FIXED-UNVERIFIED | Pętla wysyłki zaznaczonych przerywana pierwszą odmową (B. Testowa, Sklep Testowy — brak grup i wpisów w bazie, czyli nigdy nie wysłano żądania). `runSmsBatch`: każdy klient osobno; test kolejności i komunikatów. |
+| SGW-1406-LIVE | EXTERNAL | Po migracji i wdrożeniu: właściciel wysyła SMS do B. Testowej i Sklepu Testowego; STAL-TEST nie jest już na liście. |
 
 ## UPDATE-RELOAD-POSITION-1405 — powrót do pierwszego ekranu po aktualizacji (01.11.2026)
 
@@ -1084,7 +1092,7 @@ Obszar chroniony: kolejka offline i synchronizacja (IndexedDB `wawis-mobile-offl
 
 | ID | Stan przed CI | Dowód i zabezpieczenia |
 |---|---|---|
-| NM-1388-CAUSE | FIXED-UNVERIFIED | Zrzut właściciela 14:01 (Biała 4a, 2 urządzenia, brak JZ urządzenia 1 — potwierdzone SELECT): zielony „Urządzenia są dodane…” mimo braku tabliczki. Przyczyna: dla admina `isComplete` = są urządzenia (ścieżka ręcznych potwierdzeń 10.90). |
+| NM-1388-CAUSE | FIXED-UNVERIFIED | Zrzut właściciela 14:01 (Zielona 4a, 2 urządzenia, brak JZ urządzenia 1 — potwierdzone SELECT): zielony „Urządzenia są dodane…” mimo braku tabliczki. Przyczyna: dla admina `isComplete` = są urządzenia (ścieżka ręcznych potwierdzeń 10.90). |
 | NM-1388-FIX | FIXED-UNVERIFIED | Zielony komunikat u admina tylko przy `photosComplete`; „Krok 1/3” z listą brakujących tabliczek (serwer, po załadowaniu szczegółów). E2E mobile-admin-nameplate-messages-v1388 (brak JZ / komplet). |
 | NM-1388-REGRESSION | REGRESSION | Blokady Protokołu/Zakończenia bez zmian: E2E v1323 admin, v1356, nameplate built E2E. |
 | NM-1388-LIVE | EXTERNAL | iPhone (admin): montaż z brakującą tabliczką — tylko czerwony komunikat z nazwą brakującej tabliczki. |
@@ -1093,7 +1101,7 @@ Obszar chroniony: kolejka offline i synchronizacja (IndexedDB `wawis-mobile-offl
 
 | ID | Stan przed CI | Dowód i zabezpieczenia |
 |---|---|---|
-| TR-1387-CAUSE | FIXED-UNVERIFIED | Zgłoszenie właściciela 13:09 (iPhone, Biała 4a): miniatury pokazały się i zniknęły. Baza: 10 zdjęć, wszystkie pliki w Storage > 0 B (SELECT). Przyczyna: refreshIncremental (telefon i komputer) zapisywał listę `workingJobs` z początku odświeżania → otwarty w międzyczasie montaż tracił zdjęcia/miniatury załadowane przez reloadJobDetails/hydrateJobThumbnails. |
+| TR-1387-CAUSE | FIXED-UNVERIFIED | Zgłoszenie właściciela 13:09 (iPhone, Zielona 4a): miniatury pokazały się i zniknęły. Baza: 10 zdjęć, wszystkie pliki w Storage > 0 B (SELECT). Przyczyna: refreshIncremental (telefon i komputer) zapisywał listę `workingJobs` z początku odświeżania → otwarty w międzyczasie montaż tracił zdjęcia/miniatury załadowane przez reloadJobDetails/hydrateJobThumbnails. |
 | TR-1387-FIX | FIXED-UNVERIFIED | `src/modules/incremental-job-changes.js`: zmiany z serwera nakładane na `jobsRef.current` w chwili zapisu. smoke-incremental-rebase-v1387 (odtworzenie wyścigu + kontrola obu useAppSession). |
 | TR-1387-REGRESSION | REGRESSION | smoke-audit-races-v1084 (kolejność żądań, kursor), E2E mobile/desktop. |
 | TR-1387-LIVE | EXTERNAL | iPhone: otwarcie montażu, w którym pracownik właśnie dodał zdjęcie — miniatury zostają. |
@@ -1104,7 +1112,7 @@ Obszar chroniony: kolejka offline i synchronizacja (IndexedDB `wawis-mobile-offl
 |---|---|---|
 | CD-1385-LIVE | PASS (właściciel, iPhone, 27.10 11:49) | Blokada działa („Borowa 14” → komunikat „wygląda na adres”). |
 | CD-1386-GREY | FIXED-UNVERIFIED | Prośba właściciela: „Zapisz protokół” był jasnoniebieski mimo blokady. Teraz disabled przy clientGateBlocked + wyraźnie szary styl (także „Podpis klienta”). E2E v1385: toBeDisabled + kolor tła. |
-| CD-1386-EMAIL | FIXED-UNVERIFIED | „w@qw.pl” przechodziło — część lokalna < 2 znaki = niepełny adres. smoke v1385 + E2E. |
+| CD-1386-EMAIL | FIXED-UNVERIFIED | „x@xq.pl” przechodziło — część lokalna < 2 znaki = niepełny adres. smoke v1385 + E2E. |
 | CD-1386-LIVE | EXTERNAL | iPhone: szare przyciski przy niepełnych danych, aktywne po uzupełnieniu. |
 
 ## CLIENT-DATA-1385 — dane klienta w protokole (27.10.2026)
@@ -1378,7 +1386,7 @@ Obszar chroniony: kolejka offline i synchronizacja (IndexedDB `wawis-mobile-offl
 | FAK-1353-ID | FIXED-UNVERIFIED | Dokładny GET /invoices/:id.json z ID podanym przez administratora, a nie zawodny filtr numeru. |
 | FAK-1353-SECURITY | FIXED-UNVERIFIED | Serwerowa kontrola aktywnego administratora, NIP, client_id z prepare, OID, VAT/status, oraz chronione RPC przypisania i globalna unikatowość. |
 | FAK-1353-NOWRITES | FIXED-UNVERIFIED | Test funkcji: wyszukiwanie wyłącznie przez GET bez POST/PUT do Fakturowni. |
-| FAK-1353-LIVE | EXTERNAL | Na WAWIS 13.53 wpisz ID:584755572 w montażu MADEX i zweryfikuj status oraz numer. |
+| FAK-1353-LIVE | EXTERNAL | Na WAWIS 13.53 wpisz ID:584755572 w montażu TESTEX i zweryfikuj status oraz numer. |
 
 
 ## PROTOCOL-1352 — przesunięta pierwsza kreska po obrocie iPhone'a (23 października 2026)
@@ -1472,10 +1480,10 @@ Ten plik jest trwałym rejestrem potwierdzonych błędów i testów, które maj�
 
 | ID | Stan przed CI | Reproduktor / zabezpieczenia |
 |---|---|---|
-| FAKT-1282-GUS-NAME | FIXED-UNVERIFIED | `scripts/smoke-fakturownia-link-v1277.mjs`: firma DIAMOND, skrócona nazwa WAWIS i pełna GUS, inny kod, zgodny poprawny NIP → poprawne rozpoznanie. |
+| FAKT-1282-GUS-NAME | FIXED-UNVERIFIED | `scripts/smoke-fakturownia-link-v1277.mjs`: firma BRYLANT, skrócona nazwa WAWIS i pełna GUS, inny kod, zgodny poprawny NIP → poprawne rozpoznanie. |
 | FAKT-1282-GUS-AUTO | FIXED-UNVERIFIED | `scripts/smoke-fakturownia-auto-v1280.mjs`: serwerowy snapshot i nowa faktura VAT z pełną nazwą GUS → automatyczne potwierdzenie. |
 | FAKT-1282-NIP-REFUSE | FIXED-UNVERIFIED | Inny lub brakujący NIP firmy blokowane; osoby prywatne nadal wymagają zgodnych danych i adresu. |
-| FAKT-1282-LIVE | EXTERNAL | Odbiór istniejącej faktury DIAMOND przez administratora; bez zmian płatności. |
+| FAKT-1282-LIVE | EXTERNAL | Odbiór istniejącej faktury BRYLANT przez administratora; bez zmian płatności. |
 
 ## Faktury — FAKT-1281 (9 października 2026)
 

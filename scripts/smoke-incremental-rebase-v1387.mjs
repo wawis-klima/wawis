@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { applyIncrementalJobChange, rebaseIncrementalJobChanges } from '../src/modules/incremental-job-changes.js';
 
-// Odtworzenie zgłoszenia (Biała 4a, 27.10.2026):
+// Odtworzenie zgłoszenia (Zielona 4a, 27.10.2026):
 // 1. odświeżanie przyrostowe startuje z listą, w której montaż nie ma jeszcze zdjęć,
 const startSnapshot = [
-  { id: 'job-a', client: 'Biała 4a', status: 'W trakcie', photos: [], comments: [], detailsLoaded: false },
+  { id: 'job-a', client: 'Zielona 4a', status: 'W trakcie', photos: [], comments: [], detailsLoaded: false },
   { id: 'job-b', client: 'Inny', status: 'Nowe', photos: [], comments: [], detailsLoaded: false },
 ];
 // 2. w tym czasie właściciel otwiera montaż — aplikacja pobiera zdjęcia i podpisuje miniatury,
@@ -24,7 +24,7 @@ const latest = [
 ];
 // 3. serwer zgłasza zmianę tego montażu (pracownik dodał tabliczkę) i zmianę innego montażu.
 const changes = [
-  { jobId: 'job-a', summary: { job: { id: 'job-a', client: 'Biała 4a', status: 'W trakcie', updated_marker: 2 }, viewers: [{ user_id: 'u1' }] } },
+  { jobId: 'job-a', summary: { job: { id: 'job-a', client: 'Zielona 4a', status: 'W trakcie', updated_marker: 2 }, viewers: [{ user_id: 'u1' }] } },
   { jobId: 'job-b', summary: { job: { id: 'job-b', client: 'Inny', status: 'W trakcie' }, viewers: [] } },
 ];
 

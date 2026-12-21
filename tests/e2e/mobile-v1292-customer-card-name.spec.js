@@ -3,12 +3,12 @@ import { ADMIN, loginWithoutReset, resetMockSupabase } from './mock-helpers.js';
 
 const { defaultBrowserType: _defaultBrowserType, ...iphone14 } = devices['iPhone 14'];
 const STORE_KEY = 'klima-mock-supabase-store-v3';
-const FULL_NAME = 'PRZEDSIĘBIORSTWO HANDLOWE "POWERMAT" TADEUSZ BIJAK, MONIKA BIJAK, KRYSTIAN BIJAK SPÓŁKA JAWNA';
+const FULL_NAME = 'PRZEDSIĘBIORSTWO HANDLOWE "ELEKTROMAT" TADEUSZ ZAJĄC, MONIKA ZAJĄC, KRYSTIAN ZAJĄC SPÓŁKA JAWNA';
 
 test.use(iphone14);
 
 test.describe('@mobile 12.92 długie nazwy klientów na kartach montaży', () => {
-  test('wyświetla POWERMAT jako POWERMAT bez zmiany pełnej nazwy oraz zachowuje klikalność', async ({ page }) => {
+  test('wyświetla ELEKTROMAT jako ELEKTROMAT bez zmiany pełnej nazwy oraz zachowuje klikalność', async ({ page }) => {
     await resetMockSupabase(page);
     await page.evaluate(({ storeKey, fullName }) => {
       const store = window.__KLIMA_MOCK_SUPABASE__.getStore();
@@ -20,9 +20,9 @@ test.describe('@mobile 12.92 długie nazwy klientów na kartach montaży', () =>
     }, { storeKey: STORE_KEY, fullName: FULL_NAME });
     await loginWithoutReset(page, ADMIN);
 
-    const card = page.locator('.mobileJobCard').filter({ has: page.locator('.mobileJobClient', { hasText: 'POWERMAT' }) }).first();
+    const card = page.locator('.mobileJobCard').filter({ has: page.locator('.mobileJobClient', { hasText: 'ELEKTROMAT' }) }).first();
     const label = card.locator('.mobileJobClient');
-    await expect(label).toHaveText('POWERMAT');
+    await expect(label).toHaveText('ELEKTROMAT');
     await expect(label).toHaveAttribute('title', FULL_NAME);
     await expect(label).toHaveAttribute('aria-label', FULL_NAME);
     await expect(label).toHaveCSS('-webkit-line-clamp', '2');
@@ -56,7 +56,7 @@ test.describe('@mobile 12.92 długie nazwy klientów na kartach montaży', () =>
     await page.evaluate((key) => {
       const store = window.__KLIMA_MOCK_SUPABASE__.getStore();
       const job = store.jobs.find((item) => item.id === 'mock-job-002');
-      job.client = 'PRZEDSIĘBIORSTWO HANDLOWE TADEUSZ BIJAK, MONIKA BIJAK, KRYSTIAN BIJAK SPÓŁKA JAWNA';
+      job.client = 'PRZEDSIĘBIORSTWO HANDLOWE TADEUSZ ZAJĄC, MONIKA ZAJĄC, KRYSTIAN ZAJĄC SPÓŁKA JAWNA';
       job.title = job.client;
       job.status = 'W trakcie';
       window.localStorage.setItem(key, JSON.stringify(store));

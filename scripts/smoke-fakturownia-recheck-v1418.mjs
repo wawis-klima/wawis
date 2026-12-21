@@ -1,5 +1,5 @@
 // WAWIS 14.18 — samoczynne ponowne sprawdzanie faktury po powrocie z Fakturowni.
-// Incydent 03.11.2026 (8/11/2026, Ireneusz Kotela): administrator zajrzał do WAWIS przed zapisaniem
+// Incydent 03.11.2026 (8/11/2026, Klient Indywidualny): administrator zajrzał do WAWIS przed zapisaniem
 // faktury; jedyne sprawdzenie odbyło się za wcześnie, ekran pokazał „Nie wykryto jeszcze nowej
 // wystawionej faktury…” i nic się nie działo do kolejnego przełączenia zakładki.
 // RED na 14.17: brak modułu ponawiania, panel sprawdza wyłącznie przy focus/visibilitychange.

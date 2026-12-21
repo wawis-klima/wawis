@@ -30,7 +30,7 @@ const fake = {
   async rpc(name) {
     rpcCalls.push(name);
     return { data: { settings: {}, queue_logs: [
-      { sms_type: 'service_reminder', status: 'pending_approval', reminder_group_id: 'dudek', reminder_group_primary: true },
+      { sms_type: 'service_reminder', status: 'pending_approval', reminder_group_id: 'grupa-b', reminder_group_primary: true },
       { sms_type: 'service_reminder', status: 'pending_approval', reminder_group_id: 'old', reminder_group_primary: false },
       { sms_type: 'service_reminder', status: 'pending_approval', reminder_group_id: 'done', reminder_group_primary: true },
       { sms_type: 'service_reminder', status: 'delivered', reminder_group_id: 'done', reminder_group_primary: false },

@@ -1,6 +1,6 @@
 // WAWIS 15.19 — Kontrahenci „Do poprawienia”: wykonuje prawdziwy kod modułu (bez regexów po źródle jako dowodu).
-// Regresja: audyt kontrahentów 16.12.2026 — duplikaty (np. „KITA ANDRZEJ” / „ANDRZEJ KITA”, „Beza Paulina Szota” /
-// „Beza, paulina szota”), błędne e-maile, numery nie do SMS, kontrahent o nazwie „Świerkowa 3”, karta bez numeru
+// Regresja: audyt kontrahentów 16.12.2026 — duplikaty (np. „WZOREK ADAM” / „ADAM WZOREK”, „Lipa Paulina Próbka” /
+// „Lipa, paulina próbka”), błędne e-maile, numery nie do SMS, kontrahent o nazwie „Przykładowa 3”, karta bez numeru
 // przy montażu z numerem. Usunięcie duplikatu z urządzeniami zostawiało urządzenia bez kontrahenta (ON DELETE SET NULL)
 // → „Połącz” najpierw przenosi powiązania, sprawdza, i dopiero potem usuwa.
 import assert from 'node:assert/strict';
@@ -16,56 +16,56 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // 1. Reguły pojedynczych pól.
-assert.equal(normalizeReviewPhone('500 280 688'), '48500280688');
-assert.equal(normalizeReviewPhone('+48 535 027 028'), '48535027028');
-assert.equal(normalizeReviewPhone('0048535027028'), '48535027028');
-assert.equal(isBadPhone('503703111       /   515766929'), true, 'dwa numery w jednym polu');
-assert.equal(isBadPhone('00606816084'), true, '„00” przed polskim numerem');
+assert.equal(normalizeReviewPhone('500 100 701'), '48500100701');
+assert.equal(normalizeReviewPhone('+48 535 100 702'), '48535100702');
+assert.equal(normalizeReviewPhone('0048535100702'), '48535100702');
+assert.equal(isBadPhone('503100703       /   515100704'), true, 'dwa numery w jednym polu');
+assert.equal(isBadPhone('00606100708'), true, '„00” przed polskim numerem');
 assert.equal(isBadPhone('12345'), true);
 assert.equal(isBadPhone(''), false, 'brak numeru to nie błędny numer');
-assert.equal(isForeignPhone('+31644827113'), true);
-assert.equal(isForeignPhone('0031644827113'), true);
-assert.equal(isBadPhone('0031644827113'), false, 'numer zagraniczny jest świadomym wyjątkiem (decyzja właściciela)');
-assert.equal(isBadEmail('artur siennicki@interia.pl'), true);
-assert.equal(isBadEmail('rafal.makiela1994@gmail@com'), true);
-assert.equal(isBadEmail('dakar@biuro@cimal.com'), true);
+assert.equal(isForeignPhone('+31612345670'), true);
+assert.equal(isForeignPhone('0031612345670'), true);
+assert.equal(isBadPhone('0031612345670'), false, 'numer zagraniczny jest świadomym wyjątkiem (decyzja właściciela)');
+assert.equal(isBadEmail('artur probny@example.pl'), true);
+assert.equal(isBadEmail('rafal.przyklad1994@gmail@com'), true);
+assert.equal(isBadEmail('sklep@biuro@example.com'), true);
 assert.equal(isBadEmail('klient@example.pl'), false);
 assert.equal(isBadEmail(''), false);
-assert.equal(nameKey('Beza, paulina szota'), nameKey('Beza Paulina Szota'));
-assert.equal(nameKey('KITA ANDRZEJ'), nameKey('ANDRZEJ KITA'));
-assert.equal(isNameAnAddress({ company_name: 'Świerkowa 3', street: 'Świerkowa 3' }), true);
-assert.equal(isNameAnAddress({ company_name: 'Jan Kowalski', street: 'Świerkowa 3' }), false);
+assert.equal(nameKey('Lipa, paulina próbka'), nameKey('Lipa Paulina Próbka'));
+assert.equal(nameKey('WZOREK ADAM'), nameKey('ADAM WZOREK'));
+assert.equal(isNameAnAddress({ company_name: 'Przykładowa 3', street: 'Przykładowa 3' }), true);
+assert.equal(isNameAnAddress({ company_name: 'Jan Kowalski', street: 'Przykładowa 3' }), false);
 
 // 2. Lista poprawek — wszystkie rodzaje, kontrprzykłady i wpisy „z montażu” bez kontrahenta.
 const contractors = [
-  { id: 'kita-1', company_name: 'KITA ANDRZEJ', phone: '500280688', city: '42-400 Zawiercie', street: 'Wisniowa 41' },
-  { id: 'kita-2', company_name: 'ANDRZEJ KITA', phone: '500 280 688', city: '42-400 Zawiercie', street: 'Ul.wiśniowa 41' },
+  { id: 'wzorek-1', company_name: 'WZOREK ADAM', phone: '500100701', city: '42-400 Zawiercie', street: 'Debowa 41' },
+  { id: 'wzorek-2', company_name: 'ADAM WZOREK', phone: '500 100 701', city: '42-400 Zawiercie', street: 'Ul.dębowa 41' },
   { id: 'nip-1', company_name: 'Firma A', nip: '649-100-21-00', phone: '' },
   { id: 'nip-2', company_name: 'Firma A Oddział', nip: '6491002100' },
-  { id: 'mail-1', company_name: 'Szota Marek', email: 'Szoszek@interia.pl' },
-  { id: 'mail-2', company_name: 'JEMES Józef', email: 'szoszek@interia.pl ' },
-  { id: 'street', company_name: 'Świerkowa 3', street: 'Świerkowa 3', phone: '609555121' },
-  { id: 'bad-mail', company_name: 'Artur Siennicki', email: 'artur siennicki@interia.pl', phone: '501000001' },
-  { id: 'bad-phone', company_name: 'Monika Bratek', phone: '503703111       /   515766929' },
-  { id: 'foreign', company_name: 'Grzesiek Adamczyk', phone: '0031644827113' },
-  { id: 'no-phone', company_name: 'Przedszkole 15' },
+  { id: 'mail-1', company_name: 'Próbka Marek', email: 'Probka@example.pl' },
+  { id: 'mail-2', company_name: 'OMEGA Józef', email: 'probka@example.pl ' },
+  { id: 'street', company_name: 'Przykładowa 3', street: 'Przykładowa 3', phone: '609100705' },
+  { id: 'bad-mail', company_name: 'Artur Próbny', email: 'artur probny@example.pl', phone: '501000001' },
+  { id: 'bad-phone', company_name: 'Monika Wzorcowa', phone: '503100703       /   515100704' },
+  { id: 'foreign', company_name: 'Grzesiek Zagraniczny', phone: '0031612345670' },
+  { id: 'no-phone', company_name: 'Przedszkole 99' },
   { id: 'single-word', company_name: 'Piotr', phone: '501000002' },
   { id: 'single-word-2', company_name: 'piotr.', phone: '501000003' },
-  { id: 'job-derived', company_name: 'Z montażu', phone: '500280688', is_job_derived: true },
+  { id: 'job-derived', company_name: 'Z montażu', phone: '500100701', is_job_derived: true },
 ];
 const jobs = [
-  { contractor_id: 'no-phone', phone: '517501564' },
-  { contractor_id: 'street', phone: '661670408' },
+  { contractor_id: 'no-phone', phone: '517100706' },
+  { contractor_id: 'street', phone: '661100707' },
 ];
 const review = buildContractorReview({ contractors, jobs });
 const groups = review.duplicates.map((group) => group.members.map((member) => member.id).sort().join(','));
-assert.deepEqual(groups.sort(), ['kita-1,kita-2', 'mail-1,mail-2', 'nip-1,nip-2']);
-assert.deepEqual(review.duplicates.find((g) => g.members.some((m) => m.id === 'kita-1')).reasons.sort(), ['nazwa', 'telefon']);
+assert.deepEqual(groups.sort(), ['mail-1,mail-2', 'nip-1,nip-2', 'wzorek-1,wzorek-2']);
+assert.deepEqual(review.duplicates.find((g) => g.members.some((m) => m.id === 'wzorek-1')).reasons.sort(), ['nazwa', 'telefon']);
 assert.deepEqual(review.bad_email.map((row) => row.contractor.id), ['bad-mail']);
 assert.deepEqual(review.bad_phone.map((row) => row.contractor.id), ['bad-phone']);
 assert.deepEqual(review.name_is_address.map((row) => row.contractor.id), ['street']);
 assert.deepEqual(review.missing_phone.map((row) => row.contractor.id), ['no-phone']);
-assert.equal(review.missing_phone[0].detail, '517501564');
+assert.equal(review.missing_phone[0].detail, '517100706');
 assert.deepEqual(review.counts, { duplicate: 3, bad_email: 1, bad_phone: 1, name_is_address: 1, missing_phone: 1 });
 assert.equal(review.total, 7);
 assert.deepEqual(CONTRACTOR_REVIEW_KINDS.map((kind) => kind.key), ['duplicate', 'bad_email', 'bad_phone', 'name_is_address', 'missing_phone']);
@@ -74,8 +74,8 @@ assert.deepEqual(CONTRACTOR_REVIEW_KINDS.map((kind) => kind.key), ['duplicate', 
 {
   const chain = [
     { id: 'a', company_name: 'Alfa', phone: '600000001' },
-    { id: 'b', company_name: 'Beta', phone: '600000001', nip: '6491021700' },
-    { id: 'c', company_name: 'Gamma', nip: '649 102 17 00' },
+    { id: 'b', company_name: 'Beta', phone: '600000001', nip: '1234561047' },
+    { id: 'c', company_name: 'Gamma', nip: '123 456 10 47' },
   ];
   const result = buildContractorReview({ contractors: chain });
   assert.equal(result.duplicates.length, 1);
@@ -143,8 +143,8 @@ function createFakeDb(tables) {
 }
 const seed = () => ({
   contractors: [
-    { id: 'keep', company_name: 'KITA ANDRZEJ', phone: '', email: '', nip: '' },
-    { id: 'dup', company_name: 'ANDRZEJ KITA', phone: '500280688', email: 'kita@example.pl', nip: '' },
+    { id: 'keep', company_name: 'WZOREK ADAM', phone: '', email: '', nip: '' },
+    { id: 'dup', company_name: 'ADAM WZOREK', phone: '500100701', email: 'wzorek@example.pl', nip: '' },
   ],
   devices: [{ id: 'd1', contractor_id: 'dup' }, { id: 'd2', contractor_id: 'keep' }],
   jobs: [{ id: 'j1', contractor_id: 'dup' }],
@@ -169,7 +169,7 @@ const seed = () => ({
   assert.ok(db.calls.some((call) => call[0] === 'rpc' && call[1] === 'service_requests_list_v1420'), 'zgłoszenia sprawdzane funkcją bazy');
   assert.ok(!db.calls.some((call) => call[1] === 'service_requests'), 'bez bezpośredniego odczytu tabeli zgłoszeń');
   assert.deepEqual(result.filled.sort(), ['email', 'phone']);
-  assert.equal(db.tables.contractors[0].phone, '500280688');
+  assert.equal(db.tables.contractors[0].phone, '500100701');
   // Kolejność: przeniesienia → kontrola → usunięcie (usunięcie zawsze ostatnie).
   const lastSelect = db.calls.map((call) => call[0]).lastIndexOf('select');
   const lastUpdate = db.calls.map((call) => call[0]).lastIndexOf('update');
@@ -277,7 +277,7 @@ await assert.rejects(() => mergeContractors({ supabase: createFakeDb(seed()), ke
   assert.equal(jobsById['j-rozana'].contractor_address_id, rozana.id, 'montaż „Różana 6” wskazuje dopisany adres');
   assert.equal(jobsById['j-keep'].contractor_address_id, 'b', 'montaże karty, która zostaje, bez zmian');
   assert.ok(Object.values(jobsById).every((job) => job.contractor_id === 'keep'));
-  assert.match(keepRow.notes, /^Stały klient\nPołączono z kartą „ANDRZEJ KITA” \(\d{2}\.\d{2}\.\d{4}\)\.$/);
+  assert.match(keepRow.notes, /^Stały klient\nPołączono z kartą „ADAM WZOREK” \(\d{2}\.\d{2}\.\d{4}\)\.$/);
   assert.equal(result.addedAddresses, 1);
   assert.equal(result.mergedKeep.addresses.length, 3);
   assert.ok(!result.filled.includes('addresses') && !result.filled.includes('notes'));
@@ -287,7 +287,7 @@ await assert.rejects(() => mergeContractors({ supabase: createFakeDb(seed()), ke
 // nie jest usuwana (urządzenia ze starej bazy bez kontrahenta wypadają z przypomnień SMS).
 {
   const tables = seed();
-  tables.contractors.push({ id: 'empty', company_name: 'JAN STOLINGWA' });
+  tables.contractors.push({ id: 'empty', company_name: 'JAN STOLOWSKI' });
   const db = createFakeDb(tables);
   const removed = [];
   const removeContractor = async ({ contractorId }) => { removed.push(contractorId); };

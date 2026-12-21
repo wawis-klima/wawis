@@ -25,8 +25,8 @@ function assert(condition, message) {
   assert(normalizeGlobalSearchValue('+48 500-600-700') === '48 500 600 700', 'Normalizacja telefonu jest nieprawidłowa.');
 
   const profiles = [
-    { id: 'tech-1', full_name: 'Kacper Wydmański' },
-    { id: 'tech-2', full_name: 'Michał Siutak' },
+    { id: 'tech-1', full_name: 'Kacper Monterski' },
+    { id: 'tech-2', full_name: 'Michał Żurański' },
   ];
   const jobs = [{
     id: 'JOB-ABC-12345678',
@@ -88,7 +88,7 @@ function assert(condition, message) {
   const byJobNumber = buildGlobalSearchResults({ jobs, contractors, devices, profiles, query: '12345678' });
   assert(byJobNumber.some((item) => item.type === 'job'), 'Brak wyszukiwania po numerze zlecenia.');
 
-  const byInstaller = buildGlobalSearchResults({ jobs, contractors, devices, profiles, query: 'michal siutak' });
+  const byInstaller = buildGlobalSearchResults({ jobs, contractors, devices, profiles, query: 'michal zuranski' });
   assert(byInstaller.some((item) => item.type === 'job'), 'Brak wyszukiwania po monterze.');
 
   const componentSource = fs.readFileSync(componentPath, 'utf8');

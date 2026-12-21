@@ -24,7 +24,7 @@ export function inRange(day, from, to) {
   return true;
 }
 
-/** Bezpieczna nazwa pliku: „2026-11-05 Piotr Kulis, Zawiercie.pdf”. */
+/** Bezpieczna nazwa pliku: „2026-11-05 Jan Przykładowy, Zawiercie.pdf”. */
 export function protocolEntryName(day, job = {}) {
   const parts = [job.client, job.city].map((value) => String(value || '').trim()).filter(Boolean);
   const label = (parts.join(', ') || String(job.id || 'montaz').slice(0, 8))

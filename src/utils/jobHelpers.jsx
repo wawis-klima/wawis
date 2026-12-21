@@ -20,29 +20,36 @@ export function getInitials(name) {
     .join("");
 }
 
-// Stałe kolory osób (klucz: imię i nazwisko małymi literami). Pozostałe osoby — kolor wyliczany.
-// 14.59: Piotr Wasik i Kacper Wydmański mieli obaj zielony.
-// 14.93 (decyzja właściciela 23.11.2026): Piotr Wasik czerwony (jak kółko w górnym pasku),
-// Krystian Swat niebieski zamiast różowego — różowy był za bliski czerwonemu.
-const BADGE_COLOR_OVERRIDES = {
-  "piotr wasik": "badgeRed",
-  "krystian swat": "badgeBlue",
+// 15.43: repozytorium jest publiczne, więc stałe kolory osób nie trzymają jawnych imion i nazwisk pracowników.
+// Kluczem jest skrót personNameHash() (imię i nazwisko małymi literami, pojedyncze spacje). Pozostałe osoby — kolor wyliczany.
+export function personNameHash(personKey) {
+  const key = String(personKey || "").trim().toLowerCase().replace(/\s+/g, " ");
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+// 14.59: administrator i pierwszy pracownik mieli obaj zielony.
+// 14.93 (decyzja właściciela 23.11.2026): administrator (Piotr Wasik) czerwony (jak kółko w górnym pasku),
+// drugi pracownik niebieski zamiast różowego — różowy był za bliski czerwonemu.
+const BADGE_COLOR_OVERRIDES_BY_HASH = {
+  "7dbe493f": "badgeRed",
+  "ce3de7f4": "badgeBlue",
 };
 
+const BADGE_COLOR_CLASSES = ["badgeBlue", "badgeGreen", "badgeAmber", "badgePurple", "badgePink", "badgeSlate"];
+
+// Kolor dla skrótu osoby: stały (decyzja właściciela) albo wyliczony z tego samego skrótu co przed 15.43.
+export function getBadgeColorClassForHash(nameHash) {
+  if (!nameHash) return BADGE_COLOR_CLASSES[0];
+  return BADGE_COLOR_OVERRIDES_BY_HASH[nameHash] || BADGE_COLOR_CLASSES[parseInt(nameHash, 16) % BADGE_COLOR_CLASSES.length];
+}
+
 export function getBadgeColorClass(personKey) {
-  const classes = ["badgeBlue", "badgeGreen", "badgeAmber", "badgePurple", "badgePink", "badgeSlate"];
-  const normalizedKey = String(personKey || "").trim().toLowerCase();
-
-  if (!normalizedKey) return classes[0];
-  const override = BADGE_COLOR_OVERRIDES[normalizedKey.replace(/\s+/g, " ")];
-  if (override) return override;
-
-  let hash = 0;
-  for (let i = 0; i < normalizedKey.length; i += 1) {
-    hash = (hash * 31 + normalizedKey.charCodeAt(i)) >>> 0;
-  }
-
-  return classes[hash % classes.length];
+  if (!String(personKey || "").trim()) return BADGE_COLOR_CLASSES[0];
+  return getBadgeColorClassForHash(personNameHash(personKey));
 }
 
 export function renderInitialBadges(names) {

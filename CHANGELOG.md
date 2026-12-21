@@ -1,3 +1,12 @@
+## 15.43
+- Publiczne repozytorium bez danych osobowych (decyzja właściciela 21.12.2026, wariant B: repozytorium zostaje publiczne, bez przepisywania historii). Spis: wszystkie pliki porównane zapytaniami tylko do odczytu z produkcją (kontrahenci, klienci montaży, profile, wyceny, SMS-y: imiona i nazwiska, telefony, e-maile, NIP-y, ulice; nazwy z bazy porównywane jako skróty, bez kopiowania danych). W 60 plikach (testy, CHANGELOG, README, REGRESSION-LEDGER, archiwum wyników 9.04/9.05, komentarze w kodzie) prawdziwe dane klientów i pracowników zastąpione fikcyjnymi — testy sprawdzają to samo co wcześniej (te same układy nazw, literówki, numery zagraniczne, NIP-y z poprawną sumą kontrolną).
+- Kolory plakietek osób (obie kopie `jobHelpers`): stałe kolory zapisane po skrócie imienia i nazwiska (`personNameHash`), a nie jawnym nazwiskiem pracownika. Kolory bez zmian: administrator czerwony, drugi pracownik niebieski, reszta jak wcześniej (`smoke-badge-colors-v1459`).
+- Nowy strażnik `scripts/smoke-public-repo-personal-data-v1543.mjs` (grupa core): blokuje ponowne dodanie znanych danych osobowych; lista tylko w postaci skrótów SHA-256 z solą.
+- Zostają: dane firmy WAWIS na protokołach i w wycenach (nazwa, adres, telefon, NIP — publiczne dane firmy) oraz imiona i nazwiska czterech pracowników w selektorach plakietek „Dodał” w `src/components/fuel/FuelPanelV1034.css` — plik zamrożony bramką wyglądu (`smoke-css-tokens`), zmiana do decyzji właściciela (wyjątek wpisany w strażnika).
+- Historia Git nadal zawiera stare wersje plików — wariant B świadomie jej nie zmienia.
+- Zapis uprawnień produkcji (`src/lib/supabaseProductionAccess.js`): bez funkcji serwera `sms-stage4-bundle-probe` (usunął ją właściciel; produkcja: 23 funkcje).
+- Bez zmian w bazie, funkcjach serwera, RLS i działaniu aplikacji.
+
 ## 15.42
 - Kosz zleceń (prośba właściciela 21.12.2026): „Podgląd” karty przed decyzją — klient, adres, telefon, e-mail, status, daty, monterzy, urządzenia, notatka, komentarze, zdjęcia (miniatury) i protokoły (otwarcie PDF), z przyciskami „Przywróć” i „Usuń na zawsze” w oknie podglądu. Dane z kopii karty w koszu (nowa funkcja bazy, tylko odczyt, tylko administrator); zdjęcia i protokoły przez linki ważne 10 minut z funkcji serwera `job-recycle-bin-purge` (akcja „preview”, administrator z kodem z telefonu, tylko pliki tej karty).
 - Zaznaczanie kart: pole przy każdej karcie, „Zaznacz wszystkie” i „Usuń zaznaczone (N)” — jedno potwierdzenie z listą kart i sumą plików, potem każda karta usuwana po kolei tą samą sprawdzoną ścieżką co pojedyncza (postęp „Usuwam 2 z 5…”, przy błędzie lista kart, których nie usunięto). Kafelki kosza szersze, przyciski w jednym rzędzie.
@@ -116,7 +125,7 @@
 - Bez zmian aplikacji, bazy i zakresu testów.
 
 ## 15.23
-- SMS → „Po okresie przypomnień”: jeden wiersz na klienta zamiast jednego na urządzenie (zgłoszenie właściciela 17.12.2026: ROBERT RUTCZYK, dwa urządzenia, dwa wiersze). W kolumnie „Urządzenie” wszystkie urządzenia klienta (model i numer seryjny w dwóch liniach); licznik kafelka liczy klientów.
+- SMS → „Po okresie przypomnień”: jeden wiersz na klienta zamiast jednego na urządzenie (zgłoszenie właściciela 17.12.2026: ROBERT TESTOWIAK, dwa urządzenia, dwa wiersze). W kolumnie „Urządzenie” wszystkie urządzenia klienta (model i numer seryjny w dwóch liniach); licznik kafelka liczy klientów.
 - „Przedłuż o 5 lat” i „Przedłuż i wyślij SMS teraz” obejmują wszystkie urządzenia klienta; „teraz” wysyła jeden SMS. Wcześniej drugie kliknięcie kończyło się czerwonym komunikatem (SMS na ten numer już dziś poszedł — wysyłka jest grupowana po numerze) i zbędną pozycją w „Niewysłanych”. Podwójnego SMS-a nie było.
 - Urządzenie klienta, którego nie da się przedłużyć (np. bez zgody na SMS), jest wypisane pod przyciskami — reszta przedłuża się normalnie. „Usuń” i akcje dla zaznaczonych też działają na klienta.
 - Klienci łączeni po numerze telefonu (jak wysyłka SMS); bez numeru — po kontrahencie. Bez zmian bazy i aplikacji na telefonie. Testy: `smoke-sms-ended-group-v1523.mjs`, E2E `desktop-sms-ended-v1512.spec.js` (nowy przypadek: dwa urządzenia, jeden wiersz, jeden SMS).
@@ -137,12 +146,12 @@
 ## 15.20
 - Kontrahenci, „Do poprawienia” → „Zostaw tę, połącz resztę”: naprawiony błąd „Nie udało się sprawdzić zgłoszeń: permission denied for table service_requests” (zgłoszenie właściciela 16.12.2026). Zgłoszenia klientów (QR) są teraz sprawdzane tak jak w module Zgłoszenia (funkcją bazy), a wizyty serwisowe tylko odczytem — przy zgłoszeniach albo wizytach duplikatu łączenie jest blokowane przed jakąkolwiek zmianą. Błąd zatrzymywał łączenie na samym początku, więc żadne dane nie zostały zmienione.
 - Po połączeniu pojawia się karta „Po połączeniu” z aktualnymi danymi klienta, który został (telefon, e-mail, NIP, osoba kontaktowa, adresy, liczba montaży i urządzeń, co przeniesiono i co uzupełniono) oraz przyciski „Edytuj” i „Pokaż kartę klienta” (prośba właściciela).
-- W grupie duplikatów przycisk „Usuń” przy każdej karcie (prośba właściciela). Aktywny tylko dla pustej karty — bez montaży, urządzeń, wycen, wizyt i zgłoszeń (np. literówka „JAN STOLINGWA”); przy karcie z powiązaniami zablokowany z podpowiedzią „użyj Zostaw tę, połącz resztę”, bo samo usunięcie odpięłoby urządzenia od klienta i wyłączyło im przypomnienia SMS.
+- W grupie duplikatów przycisk „Usuń” przy każdej karcie (prośba właściciela). Aktywny tylko dla pustej karty — bez montaży, urządzeń, wycen, wizyt i zgłoszeń (np. literówka „JAN STOLOWSKI”); przy karcie z powiązaniami zablokowany z podpowiedzią „użyj Zostaw tę, połącz resztę”, bo samo usunięcie odpięłoby urządzenia od klienta i wyłączyło im przypomnienia SMS.
 - Atrapa testowa odwzorowuje uprawnienia produkcji (brak odczytu `service_requests`, brak zmian `service_visits`). Bez zmian bazy i aplikacji na telefonie.
 
 ## 15.19
 - Kontrahenci (komputer): usunięte „Import XLSX” i „Export XLSX” (decyzja właściciela 16.12.2026 — nie będą już używane). W ich miejscu przycisk „Do poprawienia” z licznikiem.
-- „Do poprawienia” — zakładki: „Możliwe duplikaty” (ten sam telefon, NIP, e-mail albo te same słowa w nazwie, np. „KITA ANDRZEJ” / „ANDRZEJ KITA”), „Błędny e-mail”, „Numer nie do SMS” (np. dwa numery w polu; numer zagraniczny nie jest zgłaszany), „Nazwa to adres” (np. „Świerkowa 3”), „Brak telefonu w karcie” (montaż ma numer, karta nie).
+- „Do poprawienia” — zakładki: „Możliwe duplikaty” (ten sam telefon, NIP, e-mail albo te same słowa w nazwie, np. „WZOREK ADAM” / „ADAM WZOREK”), „Błędny e-mail”, „Numer nie do SMS” (np. dwa numery w polu; numer zagraniczny nie jest zgłaszany), „Nazwa to adres” (np. „Przykładowa 3”), „Brak telefonu w karcie” (montaż ma numer, karta nie).
 - „Edytuj” otwiera zwykłą edycję kontrahenta; po zapisie wraca do „Do poprawienia”. Pozycja znika sama po poprawieniu.
 - Duplikaty: „Zostaw tę, połącz resztę” przenosi urządzenia, montaże, wyceny i wizyty serwisowe na kartę, która zostaje, uzupełnia jej puste pola (telefon, e-mail, NIP) i dopiero po sprawdzeniu, że przy duplikacie nic nie zostało, usuwa duplikat. Zwykłe „Usuń” zostawiało urządzenia bez kontrahenta (przypomnienia SMS dla urządzeń ze starej bazy przestawały działać). Przy zgłoszeniach klienta (QR) łączenie jest blokowane. „To nie duplikat” (np. rodzina z jednym numerem) — zapamiętane na tym komputerze.
 - Bez zmian bazy i aplikacji na telefonie. Testy: `smoke-contractor-review-v1519.mjs` (grupa desktop), E2E `desktop-contractor-review-v1519.spec.js`.
@@ -328,7 +337,7 @@
 
 ## 14.93
 - **Każda osoba ma jeden kolor** (decyzja właściciela 23.11.2026). Kółko z inicjałami w górnym pasku telefonu ma ten sam kolor co plakietka tej osoby w kartach montaży, w trybie jasnym i ciemnym.
-- **Piotr Wasik: czerwony** (nowa klasa `badgeRed`). **Krystian Swat: niebieski** zamiast różowego, bo różowy był za bliski czerwonemu. Kacper (zielony), Michał (żółty) i Paweł (fioletowy) bez zmian.
+- **Piotr Wasik: czerwony** (nowa klasa `badgeRed`). **Krystian Serwisant: niebieski** zamiast różowego, bo różowy był za bliski czerwonemu. Kacper (zielony), Michał (żółty) i Paweł (fioletowy) bez zmian.
 - Kolory idą przez role (`src/styles/person-badge-colors-v1493.css`, import w punkcie wejścia). Wielkość liter bez zmian.
 - Testy: `smoke-badge-colors-v1459` (nowe kolory, brak powtórzeń, kółko w pasku), nowy E2E `person-badge-colors-v1493` (kółko = plakietka w obu motywach, administrator i pracownik; czerwony czytelny).
 
@@ -428,7 +437,7 @@
 
 ## 14.76
 - **Powiadomienie o nowym logowaniu i blokada kont** (decyzja właściciela 22.11.2026: „powiadomienie plus blokada”, w Diagnostyce). Pracownicy nadal widzą wszystkich klientów i nic nie konfigurują.
-- Nowe logowanie (nowa sesja w Supabase, także z pominięciem aplikacji) → w ciągu ok. minuty PUSH do administratora: „Nowe logowanie — Kacper Wydmański — iPhone, Safari, 22.11, 07:45”. Zadanie bazy co minutę (`wawis-login-notify-v1476`) + funkcja `notify-new-login` (jednorazowy kod, wzorzec 14.17); jedno powiadomienie na logowanie. Logowania sprzed wdrożenia nie są zgłaszane.
+- Nowe logowanie (nowa sesja w Supabase, także z pominięciem aplikacji) → w ciągu ok. minuty PUSH do administratora: „Nowe logowanie — Kacper Monterski — iPhone, Safari, 22.11, 07:45”. Zadanie bazy co minutę (`wawis-login-notify-v1476`) + funkcja `notify-new-login` (jednorazowy kod, wzorzec 14.17); jedno powiadomienie na logowanie. Logowania sprzed wdrożenia nie są zgłaszane.
 - Diagnostyka → „Logowania i blokada kont” (administrator, komputer i telefon): konta, ich zalogowane urządzenia, „Wyloguj i zablokuj” / „Odblokuj”. Blokada kończy wszystkie sesje, Supabase odmawia logowania („Konto zostało zablokowane przez administratora”), a dane są odcięte od razu (warunek w `current_user_mfa_ok()` z 14.74). Konto, montaże i historia zostają. Własnego konta nie da się zablokować; blokada wymaga sesji potwierdzonej kodem.
 - Migracja `20261122090000_login_notice_block_v1476.sql`, wycofanie `docs/login-notice-block-rollback-v1476.sql`. Testy: `smoke-login-notice-block-v1476`, `scripts/pg-test-login-block-v1476/run.sh` (PostgreSQL), E2E `user-access-v1476`.
 
@@ -509,7 +518,7 @@
 - Test w przeglądarce: główny arkusz komputera porównywany we wszystkich widokach komputera z testu palety (lista montaży, szczegóły montażu, kreator urządzeń, protokoły szczelności, zgłoszenia, paliwo), po 3 szerokości (1280, 1440, 1920). Test WebKit sprawdza też deklaracje tego arkusza.
 
 ## 14.59
-- Plakietki z inicjałami: **Piotr Wasik** (administrator) ma teraz kolor **niebieski** zamiast zielonego — wcześniej miał ten sam zielony co Kacper Wydmański. Kolory pozostałych osób bez zmian (Kacper — zielony, Krystian — różowy, Michał — bursztynowy, Paweł — fioletowy). Komputer i telefon.
+- Plakietki z inicjałami: **Piotr Wasik** (administrator) ma teraz kolor **niebieski** zamiast zielonego — wcześniej miał ten sam zielony co Kacper Monterski. Kolory pozostałych osób bez zmian (Kacper — zielony, Krystian — różowy, Michał — bursztynowy, Paweł — fioletowy). Komputer i telefon.
 - Test `smoke-badge-colors-v1459` (obie kopie kodu, brak powtórzonych kolorów w obecnym zespole).
 
 ## 14.58
@@ -586,7 +595,7 @@
 - Bez zmian bazy i backendu. Test: smoke `smoke-sms-module-audit-v1448`; `smoke-desktop-refresh` — nowa nazwa eksportu.
 
 ## 14.47
-- Zgłoszenie właściciela 19.11.2026: w module SMS, w „Wysłane w tym miesiącu”, podgląd klienta (np. Minimarket Jurajski) miał nieaktywne „Przejdź do montażu” i „Przejdź do kontrahenta”. Przyczyna: podgląd otwierano z samego wpisu SMS, bez powiązań urządzenia/montażu. Teraz wpis jest łączony z urządzeniem lub montażem, którego dotyczy.
+- Zgłoszenie właściciela 19.11.2026: w module SMS, w „Wysłane w tym miesiącu”, podgląd klienta (np. Minimarket Testowy) miał nieaktywne „Przejdź do montażu” i „Przejdź do kontrahenta”. Przyczyna: podgląd otwierano z samego wpisu SMS, bez powiązań urządzenia/montażu. Teraz wpis jest łączony z urządzeniem lub montażem, którego dotyczy.
 - Gdy montaż ma zapisane urządzenia, lista celów SMS zawiera tylko urządzenia — wpis SMS montażu bierze wtedy kontrahenta z samego montażu (wykryte przez E2E).
 - Przegląd modułu SMS (prośba właściciela): w widoku mobilnym „Wysłane w tym miesiącu” kliknięcie klienta/numeru nic nie robiło (brak akcji) — naprawione; „Źródło” pokazywało „Montaż” dla SMS-ów urządzeń z importu — teraz „Urządzenie”; podgląd „Dane urządzenia” ma przyciski „Przejdź do montażu / kontrahenta”; gdy montażu nie ma na liście, pojawia się komunikat zamiast braku reakcji; nieaktywne przyciski mają podpowiedź (np. import starej bazy bez montażu).
 - Bez zmian bazy i backendu. Testy: smoke `smoke-sms-details-links-v1447`, E2E `desktop-app` (SMS z „Wysłane w tym miesiącu” → kontrahent).
@@ -609,7 +618,7 @@
 - Testy: smoke `smoke-signature-writing-direction-v1444`, E2E `mobile-protocol-test` (podpis pisany z góry na dół → obrót 90° w lewo).
 
 ## 14.43
-- Zgłoszenie właściciela 17.11.2026: **faktura Iwony Hąc nie potwierdziła się sama** („Inne zlecenie tego klienta ma jednocześnie otwarte wystawianie faktury”). Przyczyna: od 13.60 każde wystawienie rozpoczęte w ciągu ostatnich 2 godzin blokowało automatyczne potwierdzenie innych montaży — także wystawienie już zakończone potwierdzoną fakturą (sklep obuwniczy 06:38 → Iwona Hąc 06:41). Nie zależało to od osoby prywatnej czy firmy, tylko od kolejności.
+- Zgłoszenie właściciela 17.11.2026: **faktura klientki indywidualnej nie potwierdziła się sama** („Inne zlecenie tego klienta ma jednocześnie otwarte wystawianie faktury”). Przyczyna: od 13.60 każde wystawienie rozpoczęte w ciągu ostatnich 2 godzin blokowało automatyczne potwierdzenie innych montaży — także wystawienie już zakończone potwierdzoną fakturą (sklep obuwniczy 06:38 → Klientka Indywidualna 06:41). Nie zależało to od osoby prywatnej czy firmy, tylko od kolejności.
 - Poprawka w Edge Function `fakturownia-client`: wystawienie, którego montaż ma potwierdzoną i powiązaną fakturę, nie blokuje kolejnego. Naprawdę równoległe wystawienia nadal blokują. Komunikat bez mylącego „tego klienta”. **Wymaga zgody właściciela na wdrożenie funkcji Supabase.** Bez zmian bazy i aplikacji.
 - Test: `smoke-invoice-concurrent-v1443`.
 
@@ -857,9 +866,9 @@
 
 ## 14.06
 - Moduł SMS (zgłoszenie właściciela 02.11.2026): zaznaczeni klienci (pojedynczo i grupowo) nie dostawali SMS-a, na ekranie „SMS dla tej grupy klienta został już wysłany.”
-- Przyczyna 1 (lista): grupa przypomnień klienta obejmuje terminy od pierwszego terminu do +62 dni. Klient DROB-STEEL ma dwa urządzenia (terminy 30.08 i 02.10); SMS wysłany 31.08 objął oba, więc serwer słusznie odmawia. Snapshot `admin_get_sms_module_snapshot` zwracał jednak tylko wpisy z terminem z ostatnich 62 dni — od 01.11 wpis z 30.08 wypadł i lista pokazała klienta jako „do wysłania”.
+- Przyczyna 1 (lista): grupa przypomnień klienta obejmuje terminy od pierwszego terminu do +62 dni. Klient STAL-TEST ma dwa urządzenia (terminy 30.08 i 02.10); SMS wysłany 31.08 objął oba, więc serwer słusznie odmawia. Snapshot `admin_get_sms_module_snapshot` zwracał jednak tylko wpisy z terminem z ostatnich 62 dni — od 01.11 wpis z 30.08 wypadł i lista pokazała klienta jako „do wysłania”.
 - Migracja `20261102090000_sms_snapshot_group_window_v1406.sql` (tylko odczyt): snapshot zwraca też wpisy grup, których okno nadal obejmuje aktywne terminy. Bez zmian danych, tabel, RLS, uprawnień i funkcji wysyłającej.
-- Przyczyna 2 (wysyłka zaznaczonych): pierwsza odmowa przerywała całą pętlę, więc pozostali zaznaczeni klienci (B. Merta, Sklep Hamerlik) w ogóle nie byli wysyłani. Nowy `src/modules/sms-batch-send.js`: każdy klient osobno, wynik „Wysłano N” + lista „Nie wysłano: klient — powód”.
+- Przyczyna 2 (wysyłka zaznaczonych): pierwsza odmowa przerywała całą pętlę, więc pozostali zaznaczeni klienci (B. Testowa, Sklep Testowy) w ogóle nie byli wysyłani. Nowy `src/modules/sms-batch-send.js`: każdy klient osobno, wynik „Wysłano N” + lista „Nie wysłano: klient — powód”.
 - Testy: `smoke-sms-group-window-batch-v1406.mjs` — odtworzenie (stary snapshot gubi wpis, lista pokazuje klienta), naprawa w PGlite, pełna kolejka `deriveSmsQueue`, wysyłka mimo odmowy pierwszego klienta.
 
 ## 14.05
@@ -968,14 +977,14 @@
 - Nie rusza istniejących montażowych protokołów, zdjęć, faktur ani cyklu przypomnień SMS. Wydanie nadal NO-GO do testów i akceptacji.
 
 ## 13.88
-- Zgłoszenie właściciela (27.10.2026, Biała 4a): u administratora przy brakującej tabliczce znamionowej pokazywał się zielony komunikat „Urządzenia są dodane. Uzupełnij protokół…” obok czerwonego „Krok 1/3”. Zielony komunikat pojawia się teraz dopiero przy komplecie zdjęć tabliczek, a „Krok 1/3” podaje, której tabliczki brakuje (np. „Brakuje: JZ urządzenia 1.”). Zasady blokady Protokołu i Zakończenia bez zmian.
+- Zgłoszenie właściciela (27.10.2026, Zielona 4a): u administratora przy brakującej tabliczce znamionowej pokazywał się zielony komunikat „Urządzenia są dodane. Uzupełnij protokół…” obok czerwonego „Krok 1/3”. Zielony komunikat pojawia się teraz dopiero przy komplecie zdjęć tabliczek, a „Krok 1/3” podaje, której tabliczki brakuje (np. „Brakuje: JZ urządzenia 1.”). Zasady blokady Protokołu i Zakończenia bez zmian.
 
 ## 13.87
-- Zgłoszenie właściciela (27.10.2026, montaż Biała 4a): miniatury zdjęć pokazywały się na chwilę i znikały. Przyczyna: odświeżanie w tle (zmiana zgłoszona przez serwer, np. nowa tabliczka od pracownika) kończyło się zapisem listy montaży z chwili rozpoczęcia odświeżania i cofało otwarty w międzyczasie montaż do kopii bez pobranych zdjęć i miniatur. Teraz zmiany z serwera są nakładane na najnowszy stan — zdjęcia, miniatury i komentarze zostają. Telefon i komputer. Dane w bazie nie były zagrożone.
+- Zgłoszenie właściciela (27.10.2026, montaż Zielona 4a): miniatury zdjęć pokazywały się na chwilę i znikały. Przyczyna: odświeżanie w tle (zmiana zgłoszona przez serwer, np. nowa tabliczka od pracownika) kończyło się zapisem listy montaży z chwili rozpoczęcia odświeżania i cofało otwarty w międzyczasie montaż do kopii bez pobranych zdjęć i miniatur. Teraz zmiany z serwera są nakładane na najnowszy stan — zdjęcia, miniatury i komentarze zostają. Telefon i komputer. Dane w bazie nie były zagrożone.
 
 ## 13.86
 - Po teście właściciela na iPhonie (27.10.2026, 13.85): przy niepełnych danych klienta przyciski „Podpis klienta” i „Zapisz protokół” są wyraźnie szare (nieaktywne), żeby było jasne, że nie da się ich użyć.
-- E-mail z jednoliterową częścią przed „@” (np. „w@qw.pl” z testu) jest traktowany jako niepełny — trzeba wpisać prawdziwy adres albo zaznaczyć „Klient nie podał e-maila”.
+- E-mail z jednoliterową częścią przed „@” (np. „x@xq.pl” z testu) jest traktowany jako niepełny — trzeba wpisać prawdziwy adres albo zaznaczyć „Klient nie podał e-maila”.
 - Bez zmian w bazie.
 
 ## 13.85
@@ -1484,7 +1493,7 @@
 
 ## 12.92
 - Odporność CI: realny PostgreSQL 16 dla testów Codexa pobierany z publicznego ECR, zapasowo z Google mirror, bez pomijania testów przy awarii.
-- Krótkie nazwy klientów bez zmian. Długie nazwy z jedną nazwą handlową w cudzysłowie lub jednoznacznym nawiasie prezentowane jako sama nazwa marki, np. POWERMAT.
+- Krótkie nazwy klientów bez zmian. Długie nazwy z jedną nazwą handlową w cudzysłowie lub jednoznacznym nawiasie prezentowane jako sama nazwa marki, np. ELEKTROMAT.
 - Pozostałe długie nazwy: bez zgadywania marki; bezpieczne skracanie form prawnych i limit dwóch linii na mobilnej karcie, bez nachodzenia na datę.
 - Nazwa źródłowa, wyszukiwanie, szczegóły, faktury i protokoły pozostają bez zmian. Test smoke z kontrprzykładami i Playwright: szerokość, klikalność i dane.
 
@@ -1546,7 +1555,7 @@
 - Bez zmian w istniejącym serwerowym snapshotcie wystawiania, wymogu dokładnie jednej nowej faktury, statusu wystawiona VAT, client_id, OID oraz unikatowości powiązania ID faktury.
 - Brak NIP-u na fakturze firmowej, inny NIP, NIP o błędnej sumie kontrolnej i NIP firmy u montażu prywatnego pozostają blokowane.
 - Dla osób prywatnych nie zmienia się dotychczasowa ścisła weryfikacja nazwiska, ulicy/numeru, miejscowości i kodu pocztowego.
-- Test end-to-end Edge z atrapą Fakturowni dla DIAMOND: WAWIS nazwa skrócona, Fakturownia pełna nazwa GUS i inny kod pocztowy, zgodny NIP — automatyczne potwierdzenie; negatywne przypadki.
+- Test end-to-end Edge z atrapą Fakturowni dla BRYLANT: WAWIS nazwa skrócona, Fakturownia pełna nazwa GUS i inny kod pocztowy, zgodny NIP — automatyczne potwierdzenie; negatywne przypadki.
 - Bez zmian płatności, bez generowania testowych faktur. Ostateczny test z rzeczywistą fakturą administratora pozostaje EXTERNAL.
 
 ## 12.81
@@ -2340,7 +2349,7 @@ SMS: Etap 1 ochrony historii.
 
 ## 11.62
 - Protokół PDF: w polu „Monterzy” zamiast pełnych imion i nazwisk wyświetlane są wyłącznie inicjały przypisanych pracowników.
-- Przykładowo: „Kacper Wydmański” → „KW”, „Michał Fiutak” → „MF”, „Piotr Wasik” → „PW”.
+- Przykładowo: „Kacper Monterski” → „KM”, „Michał Instalator” → „MI”, „Piotr Wasik” → „PW”.
 - Ta sama skrócona forma jest widoczna również w podglądzie protokołu przed zapisem.
 - Bez zmian w danych zlecenia, przypisaniach pracowników, Supabase, RLS, zapisie protokołu i wysyłce e-mail.
 
@@ -2737,7 +2746,7 @@ SMS: Etap 1 ochrony historii.
 - Po zapisie tabliczek aplikacja zawsze odczytuje ich rekordy ponownie z serwera i porównuje każdą właśnie dodaną tabliczkę JZ/JW.
 - Zielony stan lokalny ani zakończony upload pliku nie zamykają już kreatora, jeśli w bazie brakuje choć jednego oczekiwanego rekordu zdjęcia.
 - Przy niepełnym potwierdzeniu kreator pozostaje otwarty, pokazuje jednoznaczny komunikat i pozwala ponowić zapis bez utraty wybranych zdjęć.
-- Poprawka wynika z analizy montażu Żurawia 4; nie zmienia danych, RLS ani schematu Supabase.
+- Poprawka wynika z analizy montażu Ptasia 4; nie zmienia danych, RLS ani schematu Supabase.
 
 ## 11.06
 - W kreatorze urządzeń krok pośredni ma teraz nazwę `Dalej do podsumowania`, a właściwy zapis `Zapisz urządzenia i tabliczki`, żeby pracownik nie pomylił przejścia między ekranami z zapisaniem zdjęć.
@@ -2826,7 +2835,7 @@ SMS: Etap 1 ochrony historii.
 - Bez zmian logiki generowania PDF, podpisu klienta, wysyłki e-mail, Supabase i uprawnień.
 
 ## 10.94
-- PUSH zakończenia zlecenia pokazuje w tytule osobę, która je zakończyła, np. `Kacper Wydmański zakończył zlecenie`.
+- PUSH zakończenia zlecenia pokazuje w tytule osobę, która je zakończyła, np. `Kacper Monterski zakończył zlecenie`.
 - Treść powiadomienia zawiera klienta, adres i godzinę zamiast ogólnego komunikatu „Masz nowe zdarzenie...”.
 - Przydzielenia montaży i komentarze również zachowują przygotowaną szczegółową treść.
 - Nadal działa ochrona odbiorcy oraz generacji subskrypcji w Service Workerze; nie zmieniono modelu uprawnień ani bazy danych.
@@ -3882,8 +3891,8 @@ SMS: Etap 1 ochrony historii.
 
 - usunięto wymóg wypowiadania nazw pól typu `telefon`, `e-mail`, `miasto` i `ulica`,
 - telefon jest wykrywany jako osobny, spójny numer 9-cyfrowy lub `+48`, zamiast zbierania wszystkich cyfr z całej wypowiedzi,
-- realny błąd z 9.04 (`19/19` + `606 606 909` → `1919606606909`) ma dedykowany test regresyjny,
-- naturalny ciąg `Piotr Wasik Widna 19 przez 19 Zawiercie ... 606 606 909` jest rozbijany bez etykiet pól,
+- realny błąd z 9.04 (`19/19` + `600 700 909` → `1919600700909`) ma dedykowany test regresyjny,
+- naturalny ciąg `Jan Nowak Polna 19 przez 19 Zawiercie ... 600 700 909` jest rozbijany bez etykiet pól,
 - e-mail jest rozpoznawany po `małpa/@` i `kropka`; niepełny adres jest pozostawiany pusty zamiast zgadywania,
 - Web Speech prosi Safari o maksymalnie 5 alternatyw i wybiera wariant najlepiej pasujący do danych klienta,
 - dodano ostrzeżenie w podglądzie, gdy e-mail nie został rozpoznany pewnie,
@@ -3898,7 +3907,7 @@ SMS: Etap 1 ochrony historii.
 - dodano podgląd tekstu `Usłyszano do tej pory` podczas aktywnego mikrofonu,
 - usunięto ponowne uruchamianie pojedynczego mikrofonu przed pełnym zakończeniem poprzedniej instancji, co ogranicza `audio-capture`,
 - parser rozumie `19 przez 19`, `19/19`, `łamane przez`, `ukośnik` i `slash`,
-- z frazy `Piotr Wasik ulica Widna 19 przez 19 Zawiercie ... telefon 606 606 909` poprawnie wydziela klienta, ulicę, numery, miejscowość i telefon,
+- z frazy `Jan Nowak ulica Polna 19 przez 19 Zawiercie ... telefon 600 700 909` poprawnie wydziela klienta, ulicę, numery, miejscowość i telefon,
 - dodano e-mail do pełnego dyktowania i osobny mikrofon przy polu e-mail, w tym zamianę `małpa`, `kropka` i literowanych końcówek,
 - brak nowej migracji Supabase.
 
@@ -4775,7 +4784,7 @@ SMS: Etap 1 ochrony historii.
 - smoke/verify: dodano `test:smoke:assignment-push` i podpięto go do desktopowego oraz pełnego release runnera, żeby pilnować blokady pushy dla historycznych montaży.
 
 ## 7.84
-- SMS/desktop: kolejka SMS grupuje teraz kilka zleceń tego samego klienta z tym samym numerem telefonu i terminem serwisu do jednej pozycji, więc przypadek dwóch klimatyzatorów u `JOANNA STAJNO` nie tworzy dwóch osobnych SMS-ów.
+- SMS/desktop: kolejka SMS grupuje teraz kilka zleceń tego samego klienta z tym samym numerem telefonu i terminem serwisu do jednej pozycji, więc przypadek dwóch klimatyzatorów u `KLIENT A` nie tworzy dwóch osobnych SMS-ów.
 - SMS/wysyłka: przy wysyłaniu zgrupowanej pozycji aplikacja bierze tylko jeden główny log lub jeden główny montaż/urządzenie, a po wykryciu wysłanego logu ukrywa pozostałe duplikaty tego klienta z tego samego cyklu.
 - SMS/generator: funkcja `generate-service-sms-queue` sprawdza teraz klucz klient + telefon + termin serwisu + cykl, żeby nie tworzyć kolejnych pozycji oczekujących dla tego samego klienta w tym samym czasie.
 - smoke/verify: rozszerzono `test:smoke:sms-job-grouping` o scenariusz kilku osobnych zleceń tego samego klienta oraz kontrolę nowego grupowania klienta w generatorze kolejki.
@@ -4796,7 +4805,7 @@ SMS: Etap 1 ochrony historii.
 
 
 ## 7.81
-- kontrahenci/desktop: usuwanie wpisu wygenerowanego z montażu bez `contractor_id`, np. `RobertKolanko`, nie kończy się już komunikatem blokującym; aplikacja pokazuje osobne potwierdzenie i usuwa powiązane osierocone zlecenie z modułu `Montaże`.
+- kontrahenci/desktop: usuwanie wpisu wygenerowanego z montażu bez `contractor_id`, np. `RobertProbkowski`, nie kończy się już komunikatem blokującym; aplikacja pokazuje osobne potwierdzenie i usuwa powiązane osierocone zlecenie z modułu `Montaże`.
 - kontrahenci/dane: dodano `removeJobFallbackContractor()`, które kasuje tylko zlecenia z `jobs` wskazane przez `source_job_ids` i dodatkowo pilnuje filtra `contractor_id is null`, żeby nie skasować prawdziwego zlecenia przypiętego do kontrahenta.
 - release/ci: workflow `.github/workflows/desktop-release-checks.yml` uruchamia teraz `npm run release:desktop -- --skip-version-bump`, więc GitHub Actions korzysta z tego samego desktopowego runnera co lokalny release.
 - release/sandbox: dodano `npm run release:desktop:sandbox`; tryb wykonuje smoke x2, verify x2, ZIP i verify ZIP, a kroki build/verify:bundle zapisuje w `RELEASE-RESULT.md` jako `POMINIĘTO` zgodnie z zasadą pracy bez `npm run build` w sandboxie.
@@ -4808,7 +4817,7 @@ SMS: Etap 1 ochrony historii.
 - mock/testy: mock Supabase obsługuje `admin_delete_device`, a `test:smoke:device-delete` pilnuje przycisku, potwierdzenia i obu ścieżek usuwania.
 
 ## 7.79
-- kontrahenci: panel `Kontrahenci` łączy rekordy z tabeli kontrahentów z klientami znalezionymi w istniejących montażach bez `contractor_id`, więc klient typu `Robert Kolanko` jest widoczny po wyszukaniu nawet wtedy, gdy wcześniejsze zlecenie powstało bez osobnego wpisu w bazie kontrahentów.
+- kontrahenci: panel `Kontrahenci` łączy rekordy z tabeli kontrahentów z klientami znalezionymi w istniejących montażach bez `contractor_id`, więc klient typu `Robert Próbkowski` jest widoczny po wyszukaniu nawet wtedy, gdy wcześniejsze zlecenie powstało bez osobnego wpisu w bazie kontrahentów.
 - montaże: nowe zlecenie tworzone przez administratora bez wybranego kontrahenta automatycznie zakłada aktywny rekord kontrahenta i zapisuje jego `contractor_id` w zleceniu.
 - synchronizacja: zapis nowego kontrahenta utworzonego z wpisu montażowego podpina istniejące montaże z tą samą nazwą klienta do nowego kontrahenta.
 - smoke/release: dodano `test:smoke:job-auto-contractor` do podwójnego desktopowego release runnera.

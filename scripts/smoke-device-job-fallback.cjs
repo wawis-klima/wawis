@@ -12,7 +12,7 @@ const root = path.resolve(__dirname, '..');
   const jobs = [
     {
       id: 'job-123',
-      client: 'Michał Szota',
+      client: 'Michał Próbka',
       city: 'Poręba',
       street: 'Jasna 5',
       phone: '600700800',
@@ -72,7 +72,7 @@ const root = path.resolve(__dirname, '..');
   assert.equal(listCalled, true);
   assert.equal(result.source, 'devices-rpc');
   assert.equal(result.devices.length, 1);
-  assert.equal(result.devices[0].contractor_name, 'Michał Szota');
+  assert.equal(result.devices[0].contractor_name, 'Michał Próbka');
   assert.equal(result.devices[0].contractor_city, 'Poręba');
   assert.equal(result.devices[0].contractor_street, 'Jasna 5');
   assert.equal(result.devices[0].contractor_phone, '600700800');

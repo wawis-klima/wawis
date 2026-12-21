@@ -13,9 +13,9 @@ const contractorId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const invoiceId = '584755572', clientId = '244158245';
 const normalInvoice = {
   id: invoiceId, number: '31/10/2026', status: 'issued', kind: 'vat',
-  client_id: clientId, oid: '', buyer_name: 'MADEX D&E SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
-  buyer_tax_no: '6492304280', buyer_city: 'Zawiercie', buyer_post_code: '42-400',
-  buyer_street: 'Obrońców Poczty Gdańskiej 95',
+  client_id: clientId, oid: '', buyer_name: 'TESTEX D&E SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
+  buyer_tax_no: '1234561024', buyer_city: 'Zawiercie', buyer_post_code: '42-400',
+  buyer_street: 'Przykładowa 95',
 };
 async function scenario(label, body, overrides, expected) {
   let handler;

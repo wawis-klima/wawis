@@ -1,5 +1,5 @@
 // WAWIS 15.23 — „Po okresie przypomnień”: jeden wiersz na klienta i jeden SMS „teraz” (zgłoszenie właściciela
-// 17.12.2026: ROBERT RUTCZYK, dwa urządzenia — dwa wiersze, a drugie „Przedłuż i wyślij SMS teraz” kończyło się
+// 17.12.2026: ROBERT TESTOWIAK, dwa urządzenia — dwa wiersze, a drugie „Przedłuż i wyślij SMS teraz” kończyło się
 // błędem, bo SMS na ten numer już dziś poszedł, i zbędną pozycją w „Niewysłanych”).
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -12,12 +12,12 @@ const ok = (cond, message) => { assert.ok(cond, message); checks += 1; };
 const read = (path) => readFileSync(path, 'utf8');
 const now = new Date('2026-12-17T07:30:00Z');
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const base = { target_type: 'device', sms_consent: true, sms_reminder_enabled: true, service_reminder_years: 5, city: 'Rzędkowice', street: 'Jurajska 26' };
+const base = { target_type: 'device', sms_consent: true, sms_reminder_enabled: true, service_reminder_years: 5, city: 'Rzędkowice', street: 'Testowa 26' };
 
 const deviceRows = buildEndedReminderRows([
   // Jak w produkcji: dwa urządzenia jednego klienta, ta sama data montażu i ten sam numer.
-  { ...base, id: uuid(105), client: 'ROBERT RUTCZYK', contractor_id: 'c-rutczyk', phone: '600 100 888', model: 'Rotenso', serial_number: 'Nieznany105', installation_date: '2021-11-15' },
-  { ...base, id: uuid(106), client: 'ROBERT RUTCZYK', contractor_id: 'c-rutczyk', phone: '+48600100888', model: 'Rotenso', serial_number: 'Nieznany106', installation_date: '2021-11-15' },
+  { ...base, id: uuid(105), client: 'ROBERT TESTOWIAK', contractor_id: 'c-testowiak', phone: '600 100 888', model: 'Rotenso', serial_number: 'Nieznany105', installation_date: '2021-11-15' },
+  { ...base, id: uuid(106), client: 'ROBERT TESTOWIAK', contractor_id: 'c-testowiak', phone: '+48600100888', model: 'Rotenso', serial_number: 'Nieznany106', installation_date: '2021-11-15' },
   // Inny klient — osobny wiersz.
   { ...base, id: uuid(200), client: 'Kowalski', contractor_id: 'c-kowalski', phone: '600200300', model: 'Ukura', serial_number: 'K1', installation_date: '2021-03-10', city: 'Zawiercie' },
   // Ten sam klient, jedno urządzenie bez zgody — wiersz klienta zostaje, przedłużane tylko to ze zgodą.
@@ -32,12 +32,12 @@ ok(deviceRows.length === 7, 'wszystkie urządzenia po okresie przypomnień');
 const groups = groupEndedReminderRows(deviceRows);
 const byClient = Object.fromEntries(groups.map((group) => [group.client, group]));
 ok(groups.length === 4, 'jeden wiersz na klienta (4 klientów, 7 urządzeń)');
-const rutczyk = byClient['ROBERT RUTCZYK'];
-ok(rutczyk.deviceCount === 2 && rutczyk.devices.map((row) => row.serial_number).join() === 'Nieznany105,Nieznany106', 'Rutczyk: oba urządzenia w jednym wierszu (numer zapisany różnie)');
-ok(rutczyk.canExtend && rutczyk.extendableCount === 2 && rutczyk.blockedDevices.length === 0, 'Rutczyk: oba do przedłużenia');
-ok(rutczyk.formattedInstallationDate === '15.11.2021' && rutczyk.formattedLastDueDate === '15.10.2026', 'daty bez powtórzeń');
-ok(rutczyk.statusLabel === 'Po 5 latach przypomnień' && rutczyk.addressLine === 'Jurajska 26, Rzędkowice', 'status i adres bez powtórzeń');
-ok(/Nieznany105/.test(rutczyk.serial_number) && /Nieznany106/.test(rutczyk.serial_number), 'wyszukiwanie i eksport znają oba numery seryjne');
+const testowiak = byClient['ROBERT TESTOWIAK'];
+ok(testowiak.deviceCount === 2 && testowiak.devices.map((row) => row.serial_number).join() === 'Nieznany105,Nieznany106', 'Testowiak: oba urządzenia w jednym wierszu (numer zapisany różnie)');
+ok(testowiak.canExtend && testowiak.extendableCount === 2 && testowiak.blockedDevices.length === 0, 'Testowiak: oba do przedłużenia');
+ok(testowiak.formattedInstallationDate === '15.11.2021' && testowiak.formattedLastDueDate === '15.10.2026', 'daty bez powtórzeń');
+ok(testowiak.statusLabel === 'Po 5 latach przypomnień' && testowiak.addressLine === 'Testowa 26, Rzędkowice', 'status i adres bez powtórzeń');
+ok(/Nieznany105/.test(testowiak.serial_number) && /Nieznany106/.test(testowiak.serial_number), 'wyszukiwanie i eksport znają oba numery seryjne');
 ok(new Set(groups.map((group) => group.key)).size === groups.length && groups.every((group) => group.key.startsWith('client:')), 'klucze zaznaczania na klienta');
 const nowak = byClient.Nowak;
 ok(nowak.canExtend && nowak.extendableCount === 1 && nowak.blockedDevices.length === 1 && /zgody/.test(nowak.blockedDevices[0].reason), 'Nowak: urządzenie bez zgody wskazane, reszta do przedłużenia');
@@ -63,19 +63,19 @@ function fakeDb({ failFor = new Set() } = {}) {
 }
 
 let db = fakeDb();
-let result = await extendEndedGroup({ supabase: db, group: rutczyk, sendNow: true });
+let result = await extendEndedGroup({ supabase: db, group: testowiak, sendNow: true });
 ok(db.calls.length === 2 && db.calls.every((call) => call.name === 'admin_extend_service_reminders_v1513'), 'przedłużone oba urządzenia');
 ok(db.calls.filter((call) => call.p_send_now).length === 1 && db.calls[0].p_send_now === true && db.calls[1].p_send_now === false, 'SMS „teraz” zamówiony tylko raz');
 ok(result.sendLog?.id === `log-${uuid(105)}` && result.extended.length === 2 && result.failed.length === 0, 'jeden wpis do wysyłki, oba przedłużone');
 ok(result.years === 10 && result.nextDueDate === '2027-10-15', 'wynik do komunikatu');
 
 db = fakeDb();
-result = await extendEndedGroup({ supabase: db, group: rutczyk, sendNow: false });
+result = await extendEndedGroup({ supabase: db, group: testowiak, sendNow: false });
 ok(db.calls.length === 2 && db.calls.every((call) => call.p_send_now === false) && !result.sendLog, '„Przedłuż o 5 lat” — oba, bez SMS');
 
 // Pierwsze urządzenie odrzucone przez bazę → SMS zamawia następne (klient i tak dostaje jeden SMS).
 db = fakeDb({ failFor: new Set([uuid(105)]) });
-result = await extendEndedGroup({ supabase: db, group: rutczyk, sendNow: true });
+result = await extendEndedGroup({ supabase: db, group: testowiak, sendNow: true });
 ok(db.calls[0].p_send_now === true && db.calls[1].p_send_now === true && result.sendLog?.id === `log-${uuid(106)}`, 'przy odrzuceniu pierwszego SMS zamawia drugie');
 ok(result.extended.length === 1 && result.failed.length === 1 && result.failed[0].row.id === uuid(105), 'odrzucone urządzenie zgłoszone, nie przemilczane');
 
@@ -87,7 +87,7 @@ await assert.rejects(() => extendEndedGroup({ supabase: fakeDb(), group: noPhone
 checks += 1;
 
 db = fakeDb();
-const dismissed = await dismissEndedGroup({ supabase: db, group: rutczyk });
+const dismissed = await dismissEndedGroup({ supabase: db, group: testowiak });
 ok(dismissed.keys.join() === `device:${uuid(105)},device:${uuid(106)}` && db.calls.every((call) => call.name === 'admin_dismiss_ended_reminder_v1514'), '„Usuń” — wszystkie urządzenia klienta, bez przedłużenia');
 
 // ---------- Panel i karta ----------
