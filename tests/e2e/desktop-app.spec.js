@@ -112,7 +112,7 @@ test.describe('desktop E2E na mock Supabase', () => {
     await expect(clientRow).toBeVisible();
 
     await page.getByRole('button', { name: 'Usuń kartę' }).click();
-    await page.getByRole('button', { name: 'Usuń na stałe' }).click();
+    await page.getByRole('button', { name: 'Usuń do kosza' }).click();
     await expect(clientRow).toHaveCount(0);
   });
 

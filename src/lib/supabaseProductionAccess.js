@@ -5,7 +5,7 @@
 // w kodzie aplikacji. Plik trafia tylko do atrap i testów — aplikacja go nie importuje.
 // Odświeżenie: po każdej zmianie uprawnień, tabel, funkcji bazy albo funkcji serwera na produkcji.
 
-export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-19'; // 15.38: bez zmian dla aplikacji (nowa funkcja private.* tylko dla zadania bazy)
+export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-21'; // 15.41: kosz zleceń — 2 funkcje dla administratora, funkcja serwera job-recycle-bin-purge
 
 // Tabele public: S = SELECT, I = INSERT, U = UPDATE, D = DELETE dla roli `authenticated`;
 // małe litery = uprawnienie tylko do wybranych kolumn, „-” = brak.
@@ -62,9 +62,9 @@ admin_delete_job_device admin_delete_job_idempotent admin_delete_job_indoor_unit
 admin_dismiss_ended_reminder_v1514 admin_extend_service_reminders_v1512 admin_extend_service_reminders_v1513
 admin_get_contractor_devices admin_get_contractors_catalog admin_get_dashboard_metrics admin_get_device_sms_history
 admin_get_device_sms_history_page admin_get_job_photo_audit admin_get_sms_history_page admin_get_sms_module_snapshot
-admin_get_sms_settings admin_import_nameplate_products admin_list_contractors admin_list_deleted_jobs
+admin_get_sms_settings admin_import_nameplate_products admin_job_orphan_files_summary_v1541 admin_list_contractors admin_list_deleted_jobs
 admin_list_devices_basic admin_list_devices_for_service admin_list_devices_with_contractor
-admin_list_devices_with_contractor_v2 admin_list_ended_reminder_dismissals_v1514 admin_list_user_logins_v1476
+admin_list_devices_with_contractor_v2 admin_list_ended_reminder_dismissals_v1514 admin_list_job_recycle_bin_v1541 admin_list_user_logins_v1476
 admin_restore_deleted_job admin_set_fuel_purchase_price_v1389 admin_set_job_vat_invoice_issued admin_set_sms_phone_v1515
 admin_set_user_blocked_v1476 admin_sync_device_from_job admin_sync_devices_from_jobs admin_team_status_v1535 admin_update_device_status
 admin_upsert_contractor admin_upsert_device admin_upsert_nameplate_product admin_upsert_sms_settings
@@ -92,7 +92,7 @@ export const PRODUCTION_RPC_ANON = Object.freeze([]);
 export const PRODUCTION_STORAGE_BUCKETS = Object.freeze(['fuel-odometer-photos', 'job-photos', 'job-protocol-signatures', 'job-protocols', 'service-visit-files']);
 
 export const PRODUCTION_EDGE_FUNCTIONS = Object.freeze(`
-backup-watchdog fakturownia-client fuel-reference-prices generate-service-sms-queue gus-bir-lookup notify-new-login postal-code-lookup
+backup-watchdog fakturownia-client fuel-reference-prices generate-service-sms-queue gus-bir-lookup job-recycle-bin-purge notify-new-login postal-code-lookup
 purge-service-visit push-delivery-receipt push-stall-alert qr-service-request quote-public quote-send
 send-assignment-push send-fuel-entry-push send-job-protocol-email send-protocol-signed-push send-service-sms
 send-service-visit-assignment-push send-service-visit-completed-push send-service-visit-protocol-email

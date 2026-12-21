@@ -852,7 +852,8 @@ async function runConfirmationSmoke() {
     /if \(deleted\) \{[\s\S]*reloadJobDetails\?\.\(photo\.job_id, \{ force: true, background: true \}\)/,
   );
   assert.match(selectedJobActionsHookSource, /onConfirm:\s*async \(\) => runConfirmAction\(\(\) => removeComment\(comment\.id\)\)/);
-  assert.match(selectedJobActionsHookSource, /confirmLabel:\s*"Usuń na stałe"/);
+  // 15.41: usunięta karta trafia do kosza zleceń (Diagnostyka), nie jest kasowana na stałe.
+  assert.match(selectedJobActionsHookSource, /confirmLabel:\s*"Usuń do kosza"/);
   assert.match(selectedJobActionsHookSource, /await runConfirmAction\(async \(\) => \{[\s\S]*confirmDeleteJobRecord\(/);
   assert.match(selectedJobActionsHookSource, /setBusy\(true\)/);
   assert.match(selectedJobActionsHookSource, /setBusy\(false\)/);
