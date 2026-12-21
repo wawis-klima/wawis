@@ -233,6 +233,7 @@ const GROUPS = {
     'node scripts/codex-acceptance-fuel-ui-v1269.mjs',
     'node scripts/smoke-package1-integrity-v1266.mjs',
     'node scripts/smoke-fuel-tank-mobile-collapse-v1264.mjs',
+    'node scripts/smoke-fuel-creator-tone-v1544.mjs',
     'node scripts/smoke-fuel-tank-stock-v1263.mjs',
     'node scripts/smoke-fuel-savings-v1397.mjs',
     'node scripts/smoke-fuel-price-sources.mjs',

@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.44 — Paliwo: plakietka „Dodał” bez nazwisk w arkuszu (decyzja właściciela 21.12.2026)
+
+- Stan wyjściowy (15.43): jedyny wyjątek strażnika danych osobowych — `FuelPanelV1034.css` wybierał kolor plakietki selektorem `[title="Dodał: <imię i nazwisko>"]` (4 pracowników + administrator); plik zamrożony bramką wyglądu.
+- Zmiana: `FuelPanelBase` ustawia `data-creator-tone` z `FUEL_CREATOR_TONE_BY_HASH[personNameHash(nazwa)]`; arkusz ma te same 5 reguł z tymi samymi deklaracjami, inny tylko selektor. `css-token-registry.json`: nowy `original_sha256` tylko dla tego pliku (za zgodą właściciela), liczba i wartości kolorów bez zmian; odtworzenie potwierdzone na starym pliku (stary skrót).
+- Dowód: `smoke-fuel-creator-tone-v1544`, `smoke-css-*` (5), E2E `css-tokens-equivalence-v1451`, `fuel-module-v1014`, `desktop-fuel-savings-v1397` zielone; w przeglądarce (iPhone 14) styl obliczony tonów = kolory sprzed zmiany, bez tonu = domyślny niebieski. Strażnik `smoke-public-repo-personal-data-v1543` bez wyjątków.
+
 ## 15.43 — Publiczne repozytorium bez danych osobowych (decyzja właściciela 21.12.2026, wariant B)
 
 - Stan wyjściowy: repozytorium publiczne; w testach, CHANGELOG, README, REGRESSION-LEDGER i komentarzach były prawdziwe dane z produkcji — imiona i nazwiska klientów i pracowników, telefony, e-maile, NIP-y, adresy (zgłoszenia właściciela odtwarzane w testach 1:1). Spis porównany z produkcją zapytaniami `SELECT` (nazwy jako skróty MD5 w zapytaniu, bez kopiowania danych do repozytorium).
