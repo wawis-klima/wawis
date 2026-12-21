@@ -2,6 +2,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.105.4";
 
 // WAWIS 15.41 — Kosz zleceń (Diagnostyka na komputerze): trwałe usunięcie karty z kosza razem z jej plikami
 // oraz usunięcie plików, do których nie prowadzi żadna karta. Wzór: purge-service-visit (13.95).
+// 15.42: akcja „preview” — linki ważne 10 minut do zdjęć i protokołów karty z kosza (tylko odczyt; przeglądarka nie
+// widzi plików usuniętej karty, bo polityki Storage wymagają istniejącej karty — celowo bez zmian).
 // Lista plików pochodzi wyłącznie z bazy (job_purge_prepare_v1541 / job_orphan_files_v1541) — nigdy z przeglądarki.
 // Kolejność przy karcie: prepare (blokuje przywracanie) → Storage API → ponowne prepare = 0 plików → finalize
 // (usuwa wpis kosza tylko, gdy w Storage nie ma już żadnego pliku tej karty).
@@ -15,6 +17,8 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const uuidFolder = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/./i;
 const BUCKETS = ["job-photos", "job-protocols", "job-protocol-signatures"];
 const MAX_FILES = 5000;
+const PREVIEW_BUCKETS = ["job-photos", "job-protocols"];
+const PREVIEW_SECONDS = 600;
 
 type FileRef = { bucket: string; path: string };
 
@@ -88,8 +92,35 @@ Deno.serve(async (request: Request) => {
     }
 
     const body = await request.json().catch(() => ({})) as { action?: string; archiveId?: string; confirmation?: string };
-    if (body.confirmation !== "PERMANENT_DELETE") return reply({ error: "Nieprawidłowe lub niepotwierdzone usunięcie." }, 400);
     const actor = identity.user.id;
+
+    // 15.42: podgląd — tylko odczyt, bez potwierdzenia usuwania. Lista plików wyłącznie z bazy.
+    if (body.action === "preview") {
+      const archiveId = String(body.archiveId || "").trim();
+      if (!uuid.test(archiveId)) return reply({ error: "Nieprawidłowy wpis kosza." }, 400);
+      const { data: plan, error: planError } = await admin.rpc("job_recycle_bin_preview_files_v1542", {
+        p_archive_id: archiveId, p_actor_id: actor,
+      });
+      const jobId = String(plan?.jobId || "");
+      if (planError || !uuid.test(jobId)) return reply({ error: planError?.message || "Nie udało się otworzyć podglądu." }, 409);
+      const files = validFiles(plan.files, `${jobId}/`);
+      if (!files || files.some((file) => !PREVIEW_BUCKETS.includes(file.bucket))) {
+        return reply({ error: "Nieprawidłowy zakres plików podglądu." }, 409);
+      }
+      const urls: Record<string, string> = {};
+      for (const bucket of PREVIEW_BUCKETS) {
+        const paths = files.filter((file) => file.bucket === bucket).map((file) => file.path);
+        if (!paths.length) continue;
+        const { data: signed, error: signError } = await admin.storage.from(bucket).createSignedUrls(paths, PREVIEW_SECONDS);
+        if (signError) return reply({ error: "Nie udało się przygotować podglądu plików." }, 502);
+        for (const item of signed || []) {
+          if (item?.signedUrl && !item.error && item.path) urls[`${bucket}/${item.path}`] = item.signedUrl;
+        }
+      }
+      return reply({ ok: true, urls, expiresInSeconds: PREVIEW_SECONDS });
+    }
+
+    if (body.confirmation !== "PERMANENT_DELETE") return reply({ error: "Nieprawidłowe lub niepotwierdzone usunięcie." }, 400);
 
     if (body.action === "purge") {
       const archiveId = String(body.archiveId || "").trim();

@@ -1,0 +1,18 @@
+/* WAWIS 15.42 — Kosz zleceń: zaznaczanie kart i okno podglądu. Tylko układ (bez kolorów i rozmiarów liter). */
+.jobRecycleBinSelectRow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0}
+.jobRecycleBinCheck{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.jobRecycleBinCheck input{margin:0;flex:0 0 auto}
+.diagnosticsSignatureGrid.jobRecycleBinGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.diagnosticsSignatureGrid.jobRecycleBinGrid .diagnosticsActions{justify-content:flex-start;flex-wrap:wrap}
+
+.appModalOverlay .card.jobRecycleBinPreview{width:min(880px,calc(100vw - 32px));max-height:90vh;overflow:auto;display:grid;gap:16px;align-content:start}
+.card.jobRecycleBinPreview .jobRecycleBinPreviewHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.card.jobRecycleBinPreview .jobRecycleBinPreviewHead h2{margin:0 0 4px}
+.card.jobRecycleBinPreview h3{margin:0 0 8px}
+.card.jobRecycleBinPreview dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0}
+.card.jobRecycleBinPreview dt{font-weight:600}
+.card.jobRecycleBinPreview dd{margin:0;overflow-wrap:anywhere}
+.card.jobRecycleBinPreview ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.card.jobRecycleBinPreview .jobRecycleBinPhotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card.jobRecycleBinPreview .jobRecycleBinPhotos figure{margin:0;display:grid;gap:4px;align-content:start}
+.card.jobRecycleBinPreview .jobRecycleBinPhotos img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px}

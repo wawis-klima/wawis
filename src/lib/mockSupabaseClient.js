@@ -916,6 +916,31 @@ export function createMockSupabaseClient() {
         }).sort((a, b) => String(b.deleted_at).localeCompare(String(a.deleted_at)));
         return { data: rows, error: null };
       }
+      if (name === 'admin_get_job_recycle_bin_entry_v1542') {
+        if (!isAdminUser()) return fail('Tylko administrator ma dostęp do kosza.');
+        const entry = (store.job_recycle_bin || []).find((item) => item.archive_id === payload.p_archive_id && !item.restored_at);
+        if (!entry) return fail('Nie znaleziono karty w koszu.');
+        const job = entry.snapshot?.jobs || {};
+        const nameOf = (id) => (store.profiles || []).find((item) => String(item.id) === String(id))?.full_name || null;
+        return { data: {
+          archive_id: entry.archive_id, job_id: entry.job_id, deleted_at: entry.deleted_at, deleted_by_name: nameOf(entry.deleted_by),
+          purge_started_at: entry.purge_started_at || null,
+          job: {
+            title: job.title || null, client: job.client || null, phone: job.phone || null, email: job.email || null,
+            street: job.street || null, city: job.city || null, location: job.location || null, status: job.status || null,
+            installation_date: job.installation_date || null, created_at: job.created_at || null, completed_at: job.completed_at || null,
+            service_due_date: job.service_due_date || null, device_model: job.device_model || null,
+            device_serial_number: job.device_serial_number || null, admin_note: job.admin_note || null,
+          },
+          created_by_name: nameOf(job.created_by),
+          technicians: (Array.isArray(job.installer_ids) ? job.installer_ids : []).map(nameOf).filter(Boolean),
+          devices: [],
+          comments: (entry.snapshot?.comments || []).map((comment) => ({ text: comment.text, created_at: comment.created_at, author: nameOf(comment.author_id) })),
+          photos: (entry.snapshot?.photos || []).map((photo) => ({ id: photo.id, photo_kind: photo.photo_kind || '', created_at: photo.created_at, storage_path: photo.storage_path })),
+          protocols: (entry.snapshot?.job_protocols || []).map((protocol) => ({ id: protocol.id, created_at: protocol.created_at, signed_at: protocol.signed_at || null, storage_path: protocol.storage_path })),
+          sms_count: 0,
+        }, error: null };
+      }
       if (name === 'admin_job_orphan_files_summary_v1541') {
         if (!isAdminUser()) return fail('Tylko administrator ma dostęp do kosza.');
         const files = Array.isArray(store.mock_orphan_files) ? store.mock_orphan_files : [];
@@ -1377,6 +1402,15 @@ export function createMockSupabaseClient() {
           const invokeMeId = restoreSession(store.users)?.user?.id || '';
           const isAdminUser = () => /^(admin|administrator)$/i.test(String((store.profiles || []).find((item) => String(item.id) === String(invokeMeId))?.role || '').trim());
           if (!isAdminUser()) return failInvoke('Tylko administrator może nieodwracalnie usuwać karty i pliki.');
+          if (body.action === 'preview') {
+            const entry = (store.job_recycle_bin || []).find((item) => item.archive_id === body.archiveId && !item.restored_at);
+            if (!entry) return failInvoke('Nie znaleziono karty w koszu.');
+            const image = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="160" height="120" fill="#9ab"/></svg>');
+            const urls = {};
+            for (const photo of entry.snapshot?.photos || []) urls[`job-photos/${photo.storage_path}`] = image;
+            for (const protocol of entry.snapshot?.job_protocols || []) urls[`job-protocols/${protocol.storage_path}`] = 'data:application/pdf;base64,JVBERi0=';
+            return { data: { ok: true, urls, expiresInSeconds: 600 }, error: null };
+          }
           if (body.confirmation !== 'PERMANENT_DELETE') return failInvoke('Nieprawidłowe lub niepotwierdzone usunięcie.');
           if (body.action === 'purge') {
             const entry = (store.job_recycle_bin || []).find((item) => item.archive_id === body.archiveId && !item.restored_at);
