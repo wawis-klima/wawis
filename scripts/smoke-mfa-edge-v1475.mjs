@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 
 const targets = [
   { slug: "purge-service-visit", client: "session" },
+  { slug: "job-recycle-bin-purge", client: "session" }, // 15.41 kosz zleceń
   { slug: "send-service-visit-protocol-email", client: "user" },
   { slug: "fakturownia-client", client: "userClient" },
   { slug: "send-service-sms", client: "userClient" },

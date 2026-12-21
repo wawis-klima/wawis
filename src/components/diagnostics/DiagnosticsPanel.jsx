@@ -20,6 +20,7 @@ import { sendTestPush } from '../../modules/push-subscriptions.js';
 import { settleDiagnosticSection, getPushAcceptanceMessage } from '../../modules/diagnostics-package4.js';
 import { supabase } from '../../lib/supabase.js';
 import StaffSignaturesCard from './StaffSignaturesCard.jsx';
+import JobRecycleBinCard from './JobRecycleBinCard.jsx';
 import MfaSettingsCard from '../auth/MfaSettingsCard.jsx';
 import UserAccessCard from '../auth/UserAccessCard.jsx';
 
@@ -41,7 +42,7 @@ function getRuntimeSnapshot() {
   };
 }
 
-export default function DiagnosticsPanel({ profile = null, selectedJobId = '' }) {
+export default function DiagnosticsPanel({ profile = null, selectedJobId = '', onJobsChanged = null }) {
   const [overview, setOverview] = useState(() => getDiagnosticOverview());
   const [runtime, setRuntime] = useState(getRuntimeSnapshot);
   const [downloadBusy, setDownloadBusy] = useState(false);
@@ -282,6 +283,8 @@ export default function DiagnosticsPanel({ profile = null, selectedJobId = '' })
       {profile?.role === 'Administrator' ? <MfaSettingsCard supabase={supabase} /> : null}
       {profile?.role === 'Administrator' ? <UserAccessCard supabase={supabase} /> : null}
       {profile?.role === 'Administrator' ? <StaffSignaturesCard supabase={supabase} /> : null}
+      {/* 15.41: kosz zleceń — przywracanie i trwałe usuwanie kart z plikami (administrator). */}
+      {profile?.role === 'Administrator' ? <JobRecycleBinCard supabase={supabase} onJobsChanged={onJobsChanged} /> : null}
 
       <section className="diagnosticsEventsCard">
         <div className="diagnosticsEventsHeader">

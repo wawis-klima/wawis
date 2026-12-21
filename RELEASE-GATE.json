@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.40",
+  "version": "15.41",
   "scope": "full",
-  "release_branch": "release/v15.40",
+  "release_branch": "release/v15.41",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Aktualizacja narzędzi programistycznych (npm audit fix bez zmian głównych wersji); aplikacja zbudowana identycznie poza DOMPurify 3.5.2 (opcjonalna zależność jsPDF). Bez zmian w bazie, funkcjach serwera i rozmiarach liter."
+    "notes": "Kosz zleceń w Diagnostyce (przywracanie, trwałe usuwanie kart z plikami, pliki bez karty) przez funkcję serwera job-recycle-bin-purge; migracja 20261221150000 i funkcja wdrożone za zgodą właściciela 21.12.2026; obszar chroniony: usuwanie danych, Storage, funkcje bazy i serwera. Polityki Storage, przywracanie i rozmiary liter bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.40",
+    "source_branch": "release/v15.41",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.40; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.41; brak błędów runtime; funkcje bazy i serwera sprawdzone (uprawnienia, 13 plików bez karty, 21 wpisów kosza).",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.40: aktualizacja narzędzi (npm audit), bez zmian działania",
-    "release_ci": "WAWIS PR checks (pełny Closure Gate)",
-    "postdeploy": "Vercel READY/15.40; app-version.json; runtime errors."
+    "code": "15.41: Kosz zleceń w Diagnostyce",
+    "release_ci": "WAWIS PR checks + smoke-job-recycle-bin-v1541 + E2E job-recycle-bin-v1541",
+    "postdeploy": "Vercel READY/15.41; SELECT uprawnień nowych funkcji; pierwsze użycie: rejestr private.job_purge_audit_v1541."
   }
 }

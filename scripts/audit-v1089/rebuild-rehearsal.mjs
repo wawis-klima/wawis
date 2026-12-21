@@ -48,7 +48,7 @@ create function auth.uid() returns uuid language sql as $$select null::uuid$$;
 create function auth.role() returns text language sql as $$select 'service_role'::text$$;
 create function auth.jwt() returns jsonb language sql as $$select '{}'::jsonb$$;
 create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
-create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,owner uuid,owner_id text,metadata jsonb);
+create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,owner uuid,owner_id text,metadata jsonb,created_at timestamptz default now()); -- 15.41: created_at jak w Supabase (pliki bez karty starsze niż 24 h)
 create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;
 create table cron.job(jobid bigint,jobname text,schedule text,command text,active boolean);
 create function cron.unschedule(bigint) returns boolean language sql as $$select true$$;

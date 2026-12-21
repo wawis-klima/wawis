@@ -10,7 +10,8 @@ const desktopCrudSource = fs.readFileSync(path.join(root, 'src', 'modules', 'job
 const mobileCrudSource = fs.readFileSync(path.join(root, 'src', 'mobile791', 'modules', 'jobs-crud.js'), 'utf8');
 
 assert.match(actionsSource, /title:\s*"Usunąć kartę montażu\?"/);
-assert.match(actionsSource, /confirmLabel:\s*"Usuń na stałe"/);
+// 15.41: usunięta karta trafia do kosza zleceń (Diagnostyka), nie jest kasowana na stałe.
+assert.match(actionsSource, /confirmLabel:\s*"Usuń do kosza"/);
 assert.match(actionsSource, /await confirmDeleteJobRecord\(\{ supabase, jobToDelete: job \}\);/);
 assert.match(actionsSource, /await refreshAll\(sessionUser\);/);
 assert.match(detailsSource, /deleteJob\(selectedJob\)/);

@@ -175,6 +175,9 @@ function createSeedData() {
     ],
     photos: [],
     nameplate_manual_verifications: [],
+    // 15.41: kosz zleceń (private.job_recycle_bin) i pliki bez karty (atrapa Storage: rozmiary plików).
+    job_recycle_bin: [],
+    mock_orphan_files: [],
     notifications: [
       { id: 'mock-notification-001', user_id: admin.id, title: 'Mock E2E', body: 'Powiadomienie testowe', is_read: false, created_at: '2026-04-22T11:00:00.000Z', link_job_id: 'mock-job-001' },
     ],
@@ -868,6 +871,16 @@ export function createMockSupabaseClient() {
             error: null,
           };
         }
+        // 15.41: jak archive_job_before_delete — karta z powiązanymi wierszami trafia do kosza.
+        const snapshot = { jobs: { ...deleted } };
+        for (const tableName of ['job_access', 'comments', 'photos', 'nameplate_manual_verifications', 'job_protocols', 'job_protocol_email_log']) {
+          snapshot[tableName] = (Array.isArray(store[tableName]) ? store[tableName] : []).filter((row) => String(row.job_id || '') === jobId).map((row) => ({ ...row }));
+        }
+        if (!Array.isArray(store.job_recycle_bin)) store.job_recycle_bin = [];
+        store.job_recycle_bin.push({
+          archive_id: `mock-archive-${jobId}-${store.job_recycle_bin.length + 1}`,
+          job_id: jobId, deleted_at: nowIso(), deleted_by: restoreSession(store.users)?.user?.id || null, snapshot, restored_at: null, purge_started_at: null,
+        });
         store.jobs = store.jobs.filter((job) => String(job.id || '') !== jobId);
         for (const tableName of ['job_access', 'comments', 'photos', 'nameplate_manual_verifications', 'job_protocols', 'job_protocol_email_log']) {
           if (Array.isArray(store[tableName])) {
@@ -883,6 +896,47 @@ export function createMockSupabaseClient() {
           },
           error: null,
         };
+      }
+      // 15.41: Kosz zleceń (Diagnostyka). Pliki karty w atrapie = zdjęcia i protokoły z kopii (po 250 KB).
+      const recycleMeId = restoreSession(store.users)?.user?.id || '';
+      const isAdminUser = () => /^(admin|administrator)$/i.test(String((store.profiles || []).find((item) => String(item.id) === String(recycleMeId))?.role || '').trim());
+      const fail = (message) => ({ data: null, error: { message, code: '42501' } });
+      if (name === 'admin_list_job_recycle_bin_v1541') {
+        if (!isAdminUser()) return fail('Tylko administrator ma dostęp do kosza.');
+        const profiles = Array.isArray(store.profiles) ? store.profiles : [];
+        const rows = (store.job_recycle_bin || []).filter((entry) => !entry.restored_at).map((entry) => {
+          const photos = Array.isArray(entry.snapshot?.photos) ? entry.snapshot.photos.length : 0;
+          const protocols = Array.isArray(entry.snapshot?.job_protocols) ? entry.snapshot.job_protocols.length : 0;
+          return {
+            archive_id: entry.archive_id, job_id: entry.job_id,
+            title: entry.snapshot?.jobs?.title || null, client: entry.snapshot?.jobs?.client || null, city: entry.snapshot?.jobs?.city || null,
+            deleted_at: entry.deleted_at, deleted_by_name: profiles.find((item) => item.id === entry.deleted_by)?.full_name || null,
+            photos, protocols, files: photos + protocols, bytes: (photos + protocols) * 256000, purge_started_at: entry.purge_started_at || null,
+          };
+        }).sort((a, b) => String(b.deleted_at).localeCompare(String(a.deleted_at)));
+        return { data: rows, error: null };
+      }
+      if (name === 'admin_job_orphan_files_summary_v1541') {
+        if (!isAdminUser()) return fail('Tylko administrator ma dostęp do kosza.');
+        const files = Array.isArray(store.mock_orphan_files) ? store.mock_orphan_files : [];
+        return { data: [{
+          files: files.length, bytes: files.reduce((sum, file) => sum + (Number(file.size) || 0), 0),
+          deleted_job_files: files.filter((file) => file.reason === 'deleted_job').length,
+          deleted_photo_files: files.filter((file) => file.reason === 'deleted_photo').length,
+        }], error: null };
+      }
+      if (name === 'admin_restore_deleted_job') {
+        if (!isAdminUser()) return fail('Tylko administrator może przywracać karty.');
+        const entry = (store.job_recycle_bin || []).find((item) => item.archive_id === payload.p_archive_id && !item.restored_at);
+        if (!entry) return fail('Karta została już przywrócona albo wpis nie istnieje.');
+        if (entry.purge_started_at) return fail('Trwa trwałe usuwanie tej karty — nie można jej przywrócić. Dokończ usuwanie w Diagnostyce → Kosz zleceń.');
+        store.jobs.push({ ...entry.snapshot.jobs });
+        for (const tableName of ['job_access', 'comments', 'photos', 'nameplate_manual_verifications', 'job_protocols', 'job_protocol_email_log']) {
+          if (!Array.isArray(store[tableName])) store[tableName] = [];
+          store[tableName].push(...(entry.snapshot[tableName] || []).map((row) => ({ ...row })));
+        }
+        entry.restored_at = nowIso();
+        return { data: entry.job_id, error: null };
       }
       if (name === 'get_fuel_tank_status') {
         if (!Array.isArray(store.fuel_tank_movements) || !store.fuel_tank_movements.length) {
@@ -1317,6 +1371,27 @@ export function createMockSupabaseClient() {
       async invoke(name, { body = {} } = {}) {
         // 13.97: ceny urzędowe są już w danych testowych (fuel_reference_prices) — nic nie dociągamy.
         if (name === 'fuel-reference-prices') return { data: { ok: true, added: 0, pending: 0, failures: [] }, error: null };
+        // 15.41: atrapa job-recycle-bin-purge (trwałe usunięcie karty z kosza / pliki bez karty).
+        if (name === 'job-recycle-bin-purge') {
+          const failInvoke = (message) => ({ data: null, error: { message, context: { json: async () => ({ error: message }) } } });
+          const invokeMeId = restoreSession(store.users)?.user?.id || '';
+          const isAdminUser = () => /^(admin|administrator)$/i.test(String((store.profiles || []).find((item) => String(item.id) === String(invokeMeId))?.role || '').trim());
+          if (!isAdminUser()) return failInvoke('Tylko administrator może nieodwracalnie usuwać karty i pliki.');
+          if (body.confirmation !== 'PERMANENT_DELETE') return failInvoke('Nieprawidłowe lub niepotwierdzone usunięcie.');
+          if (body.action === 'purge') {
+            const entry = (store.job_recycle_bin || []).find((item) => item.archive_id === body.archiveId && !item.restored_at);
+            if (!entry) return failInvoke('Nie znaleziono karty w koszu.');
+            const files = (entry.snapshot?.photos || []).length + (entry.snapshot?.job_protocols || []).length;
+            store.job_recycle_bin = store.job_recycle_bin.filter((item) => item !== entry);
+            return { data: { ok: true, deleted: true, files }, error: null };
+          }
+          if (body.action === 'orphans') {
+            const files = Array.isArray(store.mock_orphan_files) ? store.mock_orphan_files.length : 0;
+            store.mock_orphan_files = [];
+            return { data: { ok: true, files }, error: null };
+          }
+          return failInvoke('Nieznana operacja.');
+        }
         if (name === 'gus-bir-lookup') return { data: { found: true, nip: body.nip, name: 'FIRMA Z GUS SP. Z O.O.', street: 'Siedzibowa 1', city: 'Warszawa', postalCode: '00-001', source: 'GUS REGON BIR' }, error: null };
         if (name === 'fakturownia-client' && body.action === 'invoice_pdf') {
           const job = store.jobs.find((item) => String(item.id) === String(body.jobId));

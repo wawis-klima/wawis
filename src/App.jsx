@@ -1228,6 +1228,7 @@ export default function App() {
               <DiagnosticsPanel
                 profile={profile}
                 selectedJobId={selectedJob?.id || ''}
+                onJobsChanged={() => refreshAll(sessionUser, { silent: true, preserveJobDetails: true })}
               />
             ) : activeModule === "fuel" ? (
               <FuelPanel key={sessionUser?.id || "signed-out"} userId={sessionUser?.id || ""}

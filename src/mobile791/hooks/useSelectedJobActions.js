@@ -1007,8 +1007,9 @@ export function useSelectedJobActions({
     openConfirmDialog({
       variant: "delete",
       title: "Usunąć kartę montażu?",
-      message: `Czy na pewno chcesz usunąć: ${job.title}?`,
-      confirmLabel: "Usuń na stałe",
+      // 15.41: karta trafia do kosza (private.job_recycle_bin), nie jest kasowana na stałe.
+      message: `Czy na pewno chcesz usunąć: ${job.title}? Karta trafi do kosza zleceń — administrator przywróci ją albo usunie na zawsze w Diagnostyce na komputerze.`,
+      confirmLabel: "Usuń do kosza",
       onConfirm: async () => {
         if (!supabase) return;
         setBusy(true);

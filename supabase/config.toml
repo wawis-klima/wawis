@@ -35,6 +35,9 @@ verify_jwt = false # endpoint verifies one-time token against service-role-only 
 [functions.purge-service-visit]
 verify_jwt = true # administrator session required; service role only inside Edge Function
 
+[functions.job-recycle-bin-purge]
+verify_jwt = true # 15.41 kosz zleceń: sesja administratora (aal2) wymagana; klucz serwisowy tylko w funkcji
+
 [functions.fuel-reference-prices]
 verify_jwt = false # zapis tylko po sprawdzeniu current_user_is_admin w funkcji; tryb x-wawis-dry tylko czyta publiczne obwieszczenia
 
