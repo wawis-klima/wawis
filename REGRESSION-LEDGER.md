@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.40 — aktualizacja narzędzi (npm audit) i zamknięcie 15.39
+
+- `npm audit fix` (bez `--force`): 10 → 2 ostrzeżenia. Zmiana wyłącznie w `package-lock.json` (narzędzia dev + DOMPurify 3.5.2, opcjonalna zależność jsPDF). Dowód: build 15.39 przed i po, porównanie treści z pominięciem skrótów w nazwach plików — 146/146 plików, różnice tylko `purify.es-*.js` (wersja biblioteki) i `precache-*.json` (data, rozmiar, kolejność). Pozostałe: Vite 5.4.21 i esbuild (serwer deweloperski) — poprawka tylko w Vite 8, nie w tym wydaniu.
+- Dependabot: zapis ustawień repozytorium przez API niedostępny z sesji (403 „Repository settings writes are not permitted through this proxy”) — właściciel włącza alerty w Settings → Advanced Security.
+- Zdjęcia usuniętych zleceń (audyt 19.12: „34 pliki bez zlecenia”) — KOREKTA: 29 z 34 należy do 12 zleceń w `private.job_recycle_bin` (nieprzywrócone, możliwe przywrócenie przez `admin_restore_deleted_job`); polityka `retained_job_files_delete` / `job_file_can_be_deleted` celowo chroni te pliki. Bez powiązań: 5 plików zlecenia `1bf4c5fe…` (14.04.2026, ok. 2,9 MB). Nic nie usunięto bez decyzji właściciela.
+- 15.39 ZAMKNIĘTE: wiersz `ec_oil_bulletin`/`polska` zapisany 19.12 (ręczne uruchomienie za zgodą) i 20.12 15:23 UTC przez codzienne zadanie (`SELECT`), 6,76 zł/l z cen 14.12. zapaliwo.pl bez ceny dla śląskiego od 19.12.
+
 ## 15.39 — średnia krajowa z biuletynu KE jako zapas ceny na stacji (decyzja właściciela 19.12.2026)
 
 - Produkcja 19.12.2026: AutoCentrum bez średnich ON dla śląskiego od 26.11 („ON -”), zapaliwo.pl 19.12 „nie znaleziono ceny ON dla śląskiego” (wcześniej luka 2.12–12.12) — w takie dni zakładka liczyła z urzędowej ceny maksymalnej. Przegląd źródeł 19.12: średnie wojewódzkie tylko płatne/po zalogowaniu (e-petrol, BM Reflex); bezpłatne z prawem ponownego użycia — biuletyn KE (CC BY 4.0), ale tylko dla całego kraju i co tydzień. 30.10.2026 właściciel nie chciał go jako głównego źródła; 19.12 zgoda na zapas przed ceną urzędową.
