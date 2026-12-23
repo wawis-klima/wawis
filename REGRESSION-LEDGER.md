@@ -1,5 +1,17 @@
 # WAWIS — Regression Ledger
 
+## 15.49 — Lista obok otwartego montażu: trzeci monter w drugiej linii, licznik tabliczek wyżej niż kropka (zgłoszenia właściciela 23.12.2026)
+
+- Mechanizm 1: w 15.48 wiersz kółek miał stałe 65 px (dwa kółka) i zawijanie. Teraz bez zawijania, a szerokość kolumny zależy od najliczniejszej ekipy.
+- Mechanizm 2: `align-items: center` wyrównuje pudełko wiersza, a nie cyfry. Bahnschrift (Windows) nie rozkłada miejsca równo nad i pod cyframi; testy w CI używają innej czcionki, więc tego nie pokazywały. Teraz `text-box: trim-both cap alphabetic` (starsze przeglądarki: jak dotąd).
+- Dowód: E2E `desktop-split-installers-one-line-v1549` z podstawioną metryką czcionki — RED na 15.48.
+
+## 15.49 — „Wystaw fakturę” na drugim komputerze: znowu link zamiast otwartego formularza (zgłoszenie właściciela 23.12.2026)
+
+- Mechanizm: Adblock Plus blokuje `window.open`; wyjątek dla WAWIS trzeba było ustawić osobno na każdym komputerze. Na pierwszym komputerze właściciel potwierdził, że po wyłączeniu ABP dla WAWIS okno się otwiera, a przy włączonym ABP link działał po kliknięciu.
+- Zmiana: przy zablokowanym oknie formularz otwiera zwykły link uruchomiony przez aplikację; link na ekranie zostaje.
+- Dowód: E2E `desktop-invoice-blocked-window-v1546` (RED na 15.48). Poza zakresem testu: prawdziwy Adblock Plus — do sprawdzenia przez właściciela.
+
 ## 15.48 — Lista Montaży obok otwartego montażu: nachodzące kółka i nierówne kolumny (zgłoszenie właściciela 23.12.2026)
 
 - Mechanizm: w widoku podzielonym (15.31) kolumna Monter miała 72 px z marginesami 8 px, czyli 56 px na dwa kółka po 30 px z odstępem 5 px (65 px), a wiersz kółek miał stałe 100 px — drugie kółko wchodziło na Tabliczki. Zawartość kolumn była wyrównana do lewej.
