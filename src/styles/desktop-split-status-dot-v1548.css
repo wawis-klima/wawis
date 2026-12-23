@@ -15,12 +15,24 @@
     --desktop-jobs-col-nameplates-width: 96px !important;
     --desktop-jobs-col-nameplates-padding-inline-start: 6px !important;
     --desktop-jobs-col-nameplates-padding-inline-end: 6px !important;
-    /* Dwa kółka monterów w rzędzie (30 + 5 + 30), kolejne pod spodem — bez wchodzenia na Tabliczki. */
-    --desktop-jobs-col-installer-badges-row-width: 65px !important;
+    /* 15.49 (decyzja właściciela 23.12.2026): monterzy zawsze w jednej linii, kosztem nazwy klienta (przechodzi
+       do drugiego wiersza). Szerokość kolumny zależy od najliczniejszej ekipy na liście: 2 kółka — 88 px,
+       3 — 116 px (reguły niżej), 4 i więcej — 148 px. */
+    --desktop-jobs-col-installer-padding-inline-start: 6px !important;
+    --desktop-jobs-col-installer-padding-inline-end: 6px !important;
+    --desktop-jobs-col-installer-badges-row-width: max-content !important;
     --desktop-jobs-col-installer-badges-row-min-width: 0 !important;
-    --desktop-jobs-col-installer-badges-row-max-width: 65px !important;
-    --desktop-jobs-col-installer-badges-wrap: wrap !important;
+    --desktop-jobs-col-installer-badges-row-max-width: none !important;
+    --desktop-jobs-col-installer-badges-wrap: nowrap !important;
     --desktop-jobs-col-installer-badges-justify-content: center !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable:has(.desktopInstallersCell .initialBadge:nth-child(3)) {
+    --desktop-jobs-col-installer-width: 116px !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable:has(.desktopInstallersCell .initialBadge:nth-child(4)) {
+    --desktop-jobs-col-installer-width: 148px !important;
   }
 
   #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable.desktopJobsTableInvoiceViewV1504 {
@@ -60,5 +72,45 @@
 
   #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopStatusDotV1548.jobTypeFailed {
     background: var(--wr-bg-slate-500);
+  }
+}
+
+/* 15.49 — duża ekipa w ciasnym miejscu: kółka lekko zachodzą na siebie, ale zostają w jednej linii i w swojej kolumnie. */
+@media (min-width: 701px) {
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopInstallersCell .initialsRow:has(.initialBadge:nth-child(5)) {
+    gap: 0 !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopInstallersCell .initialsRow:has(.initialBadge:nth-child(5)) .initialBadge + .initialBadge {
+    margin-left: -4px;
+  }
+}
+
+@container wawisJobsSplitList (max-width: 699px) {
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable:has(.desktopInstallersCell .initialBadge:nth-child(4)) {
+    --desktop-jobs-col-installer-width: 118px !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopInstallersCell .initialsRow:has(.initialBadge:nth-child(4)) {
+    gap: 0 !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopInstallersCell .initialsRow:has(.initialBadge:nth-child(4)) .initialBadge + .initialBadge {
+    margin-left: -5px;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopInstallersCell .initialsRow:has(.initialBadge:nth-child(5)) .initialBadge + .initialBadge {
+    margin-left: -11px;
+  }
+}
+
+/* 15.49 — licznik w Tabliczkach („8/8”) był wyżej niż kropka: czcionka Windows ma więcej miejsca pod cyframi niż nad
+   nimi. Pudełko napisu przycinamy do wysokości cyfr, więc środek wypada równo niezależnie od czcionki. */
+@supports (text-box: trim-both cap alphabetic) {
+  @media (min-width: 701px) {
+    .desktopNameplateSummaryBadge > small,
+    .desktopNameplateSummaryBadge > span:not(.desktopNameplateSummaryDot) {
+      text-box: trim-both cap alphabetic;
+    }
   }
 }

@@ -1,3 +1,11 @@
+## 15.49
+- Komputer, lista Montaży obok otwartego montażu (zgłoszenie właściciela 23.12.2026, zdjęcie z laptopa): monterzy są zawsze w jednej linii, kosztem nazwy klienta. Kolumna Monter ma 88, 116 albo 148 px — zależnie od najliczniejszej ekipy na liście (na produkcji bywa do 4 osób). Na wąskiej liście kółka 4-osobowej ekipy lekko zachodzą na siebie.
+- Tabliczki: licznik („8/8”) jest na wysokości kropki i na środku etykiety — także na liście na całą szerokość. Czcionka Windows (Bahnschrift) ma cyfry wyżej niż środek wiersza; napis jest teraz przycinany do wysokości cyfr.
+- „Wystaw fakturę” na komputerze z Adblock Plus (zgłoszenie właściciela 23.12.2026, drugi komputer): gdy przeglądarka zablokuje nowe okno, WAWIS sam otwiera formularz zwykłym linkiem. Link „Otwórz formularz w Fakturowni” zostaje na ekranie, gdyby i to zostało zablokowane. Gdy okno się otwiera, działanie bez zmian.
+- Rozmiar liter i kółek, telefon, baza i funkcje serwera bez zmian.
+- Test E2E `desktop-invoice-blocked-window-v1546` rozszerzony: przy zablokowanym oknie formularz otwiera się sam (RED na 15.48), a gdy i link automatyczny jest zablokowany, zostaje link do kliknięcia.
+- Test E2E `desktop-split-installers-one-line-v1549`: ekipy 2, 3 i 4 osób, listy szeroka i wąska, z metryką czcionki Windows.
+
 ## 15.48
 - Komputer, lista Montaży obok otwartego montażu (zgłoszenie właściciela 23.12.2026, zdjęcie z laptopa): Status to kolorowa kropka zamiast etykiety (Zakończone — zielona, W trakcie — bursztynowa, Nowe — niebieska, Niezrealizowane — szara; pełny napis w podpowiedzi). Odzyskane miejsce dostają Monter, Tabliczki, data i nazwa klienta.
 - Kółka dwóch monterów mieszczą się w swojej kolumnie (wcześniej wchodziły na Tabliczki), a zawartość Statusu, Montera, Tabliczek, FV i daty jest na środku pod nagłówkiem.

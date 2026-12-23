@@ -94,6 +94,18 @@ function isNameplatePhoto(photo = {}) {
 }
 
 
+function openFormWithLink(url) {
+  try {
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.click();
+  } catch (error) {
+    console.warn('Nie udało się otworzyć formularza linkiem.', error);
+  }
+}
+
 export default function JobDetailsPanel({
   selectedJob,
   isAdmin,
@@ -562,7 +574,12 @@ export default function JobDetailsPanel({
         }
       }
       // Użytkownik mógł w tym czasie wybrać inny montaż — link nie może trafić na cudzą kartę.
-      if (!opened && activeInvoiceJobIdRef.current === selectedJobId) setFakturowniaFallbackUrl(prepared.invoiceUrl);
+      if (!opened && activeInvoiceJobIdRef.current === selectedJobId) {
+        setFakturowniaFallbackUrl(prepared.invoiceUrl);
+        // 15.49: blokada dotyczy window.open, a zwykły link działa (potwierdzone na komputerze z Adblock Plus),
+        // więc próbujemy otworzyć formularz linkiem. Link na ekranie zostaje, gdyby i to zostało zablokowane.
+        openFormWithLink(prepared.invoiceUrl);
+      }
     } catch (error) {
       try { invoiceWindow?.close(); } catch {}
       console.error('Nie udało się przygotować klienta w Fakturowni.', error);
@@ -641,7 +658,7 @@ export default function JobDetailsPanel({
 
       {isAdmin && isCompletedJob && fakturowniaFallbackUrl ? (
         <div className="desktopInvoiceFallbackLink" role="status">
-          <span>Przeglądarka zablokowała nowe okno. Formularz faktury jest gotowy:</span>
+          <span>Formularz faktury jest gotowy. Jeśli nie otworzył się sam, kliknij:</span>
           <a href={fakturowniaFallbackUrl} target="_blank" rel="noopener noreferrer">Otwórz formularz w Fakturowni</a>
         </div>
       ) : null}
