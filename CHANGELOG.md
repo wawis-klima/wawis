@@ -1,8 +1,9 @@
 ## 15.50
-- Fakturownia (zgłoszenie właściciela 23.12.2026, faktura 23/12/2026): faktura nie wiązała się sama, gdy opis pozycji zmieniono w formularzu („Nowa faktura nie zachowała pozycji przygotowanej przez WAWIS”). Od 13.60 opis musiał być identyczny co do znaku. Teraz przy zmienionym opisie wystarczy ta sama kartoteka klienta, ten sam nabywca (firma: NIP, osoba: nazwa i adres) i opis dostawy lub montażu klimatyzacji.
-- Bez zmian: jedyna nowa wystawiona faktura VAT od otwarcia formularza, okno 2 godzin, brak równoległego wystawiania i innego montażu klienta bez faktury, blokada faktury już powiązanej. Serwis, przegląd, demontaż, inny klient, inny NIP albo brak pozycji — nadal wybór ręczny.
-- Zmiana w Edge Function `fakturownia-client` — **wdrożenie funkcji wymaga zgody właściciela**. Bez zmian bazy, danych, RLS i ekranów aplikacji.
-- Test `smoke-fakturownia-auto-v1280` rozszerzony o 16 przypadków: 5 ma się powiązać (RED na 15.49), 11 nie.
+- Fakturownia (zgłoszenie właściciela 23.12.2026, faktura 23/12/2026): faktura nie wiązała się sama, gdy właściciel zmienił w formularzu opis pozycji („klimatyzatory” zamiast „klimatyzatora”). Od 13.60 opis musiał być identyczny co do znaku. **Decyzja właściciela: opis pozycji jest dowolny i nie jest sprawdzany.** Przy zmienionym opisie wystarczy ta sama kartoteka klienta i ten sam nabywca (firma: NIP, osoba: nazwa i adres).
+- Bez zmian: jedyna nowa wystawiona faktura VAT od otwarcia formularza, okno 2 godzin, brak równoległego wystawiania i innego montażu klienta bez faktury, blokada faktury już powiązanej i faktury innego montażu. Zmieniony opis i jednocześnie inny klient, NIP lub adres — nadal wybór ręczny.
+- Skutek reguły: jeśli po „Wystaw fakturę” powstanie dla tego samego klienta tylko faktura za coś innego (np. serwis), WAWIS powiąże ją z montażem.
+- Zmiana w Edge Function `fakturownia-client` (wdrożenie za zgodą właściciela 23.12.2026). Bez zmian bazy, danych, RLS i ekranów aplikacji.
+- Test `smoke-fakturownia-auto-v1280`: 9 przypadków zmienionego opisu wiąże się samo (w tym „Serwis i inne towary”, do 15.49 celowo niewiązany), 10 kontrprzykładów nie.
 
 ## 15.49
 - Komputer, lista Montaży obok otwartego montażu (zgłoszenie właściciela 23.12.2026, zdjęcie z laptopa): monterzy są zawsze w jednej linii, kosztem nazwy klienta. Kolumna Monter ma 88, 116 albo 148 px — zależnie od najliczniejszej ekipy na liście (na produkcji bywa do 4 osób). Na wąskiej liście kółka 4-osobowej ekipy lekko zachodzą na siebie.

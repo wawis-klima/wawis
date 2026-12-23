@@ -1068,7 +1068,7 @@ Aplikacja do katalogowania montaży klimatyzatorów dla firmy Wawis Klimatyzacja
 8. Globalne wyszukiwanie desktopowe znajduje klienta również po dodatkowym adresie, nazwie lokalizacji i notatce.
 
 ## Ostatnia poprawka
-- wersja `15.50` — Fakturownia: faktura wiąże się sama także po zmianie opisu pozycji, gdy klient i nabywca się zgadzają.
+- wersja `15.50` — Fakturownia: faktura wiąże się sama niezależnie od opisu pozycji, gdy klient i nabywca się zgadzają.
 - wersja `15.49` — komputer, Montaże obok otwartego montażu: monterzy zawsze w jednej linii, licznik w Tabliczkach równo z kropką; „Wystaw fakturę” otwiera formularz sam także przy zablokowanym oknie.
 - wersja `15.48` — komputer, Montaże obok otwartego montażu: status jako kolorowa kropka, kolumny wyrównane do środka, kółka monterów nie wchodzą na Tabliczki.
 - wersja `15.47` — Fakturownia: ponowne „Wystaw fakturę” po wyjściu bez wystawienia dokumentu nie kończy się błędem o NIP powiązanym z innym kontrahentem.

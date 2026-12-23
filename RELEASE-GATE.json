@@ -6,7 +6,7 @@
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Edge Function fakturownia-client: automatyczne powiązanie faktury także po zmianie opisu pozycji, gdy zgadza się kartoteka i nabywca. Wdrożenie funkcji i scalenie po zgodzie właściciela. Bez zmian bazy i danych."
+    "notes": "Edge Function fakturownia-client: opis pozycji nie jest sprawdzany przy automatycznym powiązaniu faktury, gdy zgadza się kartoteka i nabywca (decyzja właściciela 23.12.2026). Wdrożenie funkcji za zgodą właściciela. Bez zmian bazy i danych."
   },
   "drive_backup": {
     "required": false,
@@ -32,7 +32,7 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.50: automatyczne powiązanie faktury po zmianie opisu pozycji (funkcja serwera)",
+    "code": "15.50: automatyczne powiązanie faktury niezależnie od opisu pozycji (funkcja serwera)",
     "release_ci": "WAWIS PR checks + smoke-fakturownia-auto-v1280",
     "postdeploy": "Funkcja fakturownia-client wdrożona po zgodzie właściciela; Vercel READY/15.50; właściciel wystawia kolejną fakturę ze zmienionym opisem."
   }

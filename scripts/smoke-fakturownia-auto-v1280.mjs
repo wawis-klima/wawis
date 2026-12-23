@@ -174,10 +174,12 @@ await run('changed buyer address => no auto',{changedBuyer:true},{found:false,co
 await run('wrong invoice address => prepared invoice auto-links',{wrongBuyer:true},{found:true,code:'VERIFIED',invoiceId:'991'});
 await run('different Fakturownia customer => prepared invoice auto-links',{after:[invoice(991,5000,{client_id:888,buyer_name:'Anna Lipińska',buyer_street:'Nowa 7',buyer_city:'Sosnowiec'})]}, {found:true,code:'VERIFIED',invoiceId:'991'});
 await run('changed buyer with exact OID => automatic confirmation',{after:[invoice(991,5000,{client_id:888,buyer_name:'Anna Lipińska',buyer_street:'Nowa 7',buyer_city:'Sosnowiec',oid:buildJobInvoiceOid(jobId)})]}, {found:true,code:'VERIFIED',invoiceId:'991'});
-await run('other position => do not guess',{after:[invoice(991,5000,{positions:[{name:'Serwis i inne towary'}]})]}, {found:false,code:'OID_MISSING_CANDIDATES'});
+// 15.50, decyzja właściciela 23.12.2026: opis pozycji jest dowolny. Do 15.49 ten przypadek nie wiązał się sam.
+await run('other position, same customer => auto-confirmed',{after:[invoice(991,5000,{positions:[{name:'Serwis i inne towary'}]})]}, {found:true,code:'VERIFIED',invoiceId:'991',candidates:0});
 // WAWIS 15.50 (zgłoszenie właściciela 23.12.2026, faktura 23/12/2026): opis pozycji zmieniony w formularzu Fakturowni.
 const renamed=(name,extra={})=>invoice(991,5000,{positions:[].concat(name).map((x)=>({name:x,quantity:1})),...extra});
 for (const [label,name] of [
+  ['liczba mnoga (faktura 23/12/2026)','Dostawa i montaż klimatyzatory marki Rotenso'],
   ['liczba mnoga','Dostawa i montaż klimatyzatorów marki Rotenso'],
   ['inne litery i odstępy','DOSTAWA I  MONTAŻ KLIMATYZATORA MARKI ROTENSO'],
   ['inny opis','Montaż klimatyzacji w biurze'],
@@ -188,10 +190,11 @@ await run('15.50 firma: zmieniony opis i inny NIP => nie zgaduje',{companyGus:tr
 await run('15.50 firma: zmieniony opis i brak NIP => nie zgaduje',{companyGus:true,companyMissingNip:true,after:[renamed('Dostawa i montaż klimatyzatorów')]},{found:false});
 await run('15.50 zmieniony opis i inny adres => nie zgaduje',{wrongBuyer:true,after:[renamed('Dostawa i montaż klimatyzatorów')]},{found:false});
 await run('15.50 zmieniony opis i inna kartoteka => nie zgaduje',{after:[renamed('Dostawa i montaż klimatyzatorów',{client_id:888})]},{found:false});
-await run('15.50 serwis klimatyzacji => nie zgaduje',{after:[renamed('Przegląd serwisowy klimatyzacji')]},{found:false,code:'OID_MISSING_CANDIDATES'});
-await run('15.50 demontaż klimatyzatora => nie zgaduje',{after:[renamed('Demontaż klimatyzatora')]},{found:false,code:'OID_MISSING_CANDIDATES'});
-await run('15.50 montaż czegoś innego => nie zgaduje',{after:[renamed('Montaż rolet')]},{found:false,code:'OID_MISSING_CANDIDATES'});
-await run('15.50 faktura bez pozycji => nie zgaduje',{after:[invoice(991,5000,{positions:[]})]},{found:false,code:'OID_MISSING_CANDIDATES'});
+await run('15.50 dowolny opis, ten sam klient',{after:[renamed('Usługa zgodnie z umową')]},{found:true,code:'VERIFIED',invoiceId:'991',candidates:0});
+await run('15.50 brak pozycji w odpowiedzi, ten sam klient',{after:[invoice(991,5000,{positions:[]})]},{found:true,code:'VERIFIED',invoiceId:'991',candidates:0});
+await run('15.50 dowolny opis i inny klient => nie zgaduje',{after:[renamed('Usługa zgodnie z umową',{client_id:888,buyer_name:'Anna Lipińska',buyer_street:'Nowa 7',buyer_city:'Sosnowiec'})]},{found:false});
+await run('15.50 dowolny opis, szkic => nie zgaduje',{after:[renamed('Usługa zgodnie z umową',{status:'draft'})]},{found:false,code:'OID_MISSING_CANDIDATES'});
+await run('15.50 dowolny opis, faktura już powiązana => nie zgaduje',{existingAlready:true,after:[renamed('Usługa zgodnie z umową')]},{found:false,code:'OID_MISSING_CANDIDATES'});
 await run('15.50 zmieniony opis, inny montaż klienta bez faktury => nie zgaduje',{otherJob:true,after:[renamed('Dostawa i montaż klimatyzatorów')]},{found:false,code:'OID_MISSING_CANDIDATES'});
 await run('15.50 zmieniony opis, równoległe wystawianie => nie zgaduje',{competing:true,after:[renamed('Dostawa i montaż klimatyzatorów')]},{found:false,code:'OID_MISSING_CANDIDATES'});
 await run('15.50 zmieniony opis, dwie nowe faktury => nie zgaduje',{after:[renamed('Dostawa i montaż klimatyzatorów'),invoice(992,6000)]},{found:false,code:'OID_MISSING_CANDIDATES'});
@@ -205,4 +208,4 @@ await run('missing provider creation timestamp => no auto',{after:[invoice(991,5
 const ui=fs.readFileSync(new URL('../src/components/JobDetailsPanel.jsx',import.meta.url),'utf8');
 assert.match(ui,/hasPendingFakturowniaInvoice/,'Auto-check persists across reload');
 assert.match(ui,/void verifyPendingFakturowniaInvoice\(true\)/,'Focus automatically verifies');
-console.log('PASS V13.60: changed buyers supported, unique new-invoice + line item + time guarded, OID protected');
+console.log('PASS V13.60: changed buyers supported, unique new-invoice + customer or line item + time guarded, OID protected');
