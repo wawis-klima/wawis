@@ -3,6 +3,7 @@ import ModuleSwitcher from "./ModuleSwitcher.jsx";
 import AdminDesktopShell from "./AdminDesktopShell.jsx";
 import "../../styles/desktop-jobs-split-height-v1530.css";
 import "../../styles/desktop-split-fit-v1531.css";
+import "../../styles/desktop-split-status-dot-v1548.css";
 import "../../styles/desktop-details-fit-v1533.css";
 import "../../styles/centrum360-team-v1535.css";
 import "../../styles/desktop-laptop-fit-v1538.css";
