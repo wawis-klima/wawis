@@ -1,3 +1,9 @@
+## 15.45
+- Kopie zapasowe (zgoda właściciela 23.12.2026): jednorazowy workflow `.github/workflows/backup-secret-compare.yml` „WAWIS porównaj kandydata hasła kopii”. Właściciel wpisuje znalezione ciągi jako sekrety `KANDYDAT_1..3` w środowisku `wawis-backup` i uruchamia ręcznie; wynik podaje tylko nazwę zgodnego sekretu: hasło szyfrowania, cały `BACKUP_DB_URL`, hasło konta `wawis_backup` z tego adresu, klucze R2 i Supabase. Wartości nigdzie nie są wypisywane. Tylko ręczne uruchomienie, `contents: read`, bez checkout i zewnętrznych akcji, bez dostępu do R2, bazy i plików. Cel: ustalić, czy właściciel ma hasło szyfrowania kopii, zanim przeniesiemy repozytorium.
+- Instrukcja w `docs/BACKUP-R2.md` („Sprawdzenie znalezionego hasła lub klucza”). Test `smoke-backup-secret-compare-v1545` (grupa infra) uruchamia prawdziwy skrypt z workflow na fikcyjnych wartościach i sprawdza, że w wyniku nie ma wartości ani ich fragmentów.
+- Obszar chroniony: workflow czyta produkcyjne sekrety kopii (tylko porównanie). Do usunięcia w kolejnej wersji, po sprawdzeniu.
+- Bez zmian w aplikacji, bazie i funkcjach serwera.
+
 ## 15.44
 - Paliwo: kolor plakietki „Dodał” wybiera aplikacja (atrybut `data-creator-tone` po skrócie imienia i nazwiska, ten sam `personNameHash` co plakietki osób), a nie arkusz po nazwisku w selektorze `[title="Dodał: …"]` (decyzja właściciela 21.12.2026). Kolory bez zmian: cztery tony pracowników i zielony administratora, pozostałe osoby — domyślny niebieski. W repozytorium nie ma już nazwisk pracowników w plikach wyglądu.
 - Bramka wyglądu (`smoke-css-tokens`): za zgodą właściciela nowy skrót oryginału tylko dla `src/components/fuel/FuelPanelV1034.css` — zmienione wyłącznie selektory, 54 miejsca z kolorem i ich wartości bez zmian (sprawdzone tym samym odtworzeniem co w teście: stary plik daje stary skrót).

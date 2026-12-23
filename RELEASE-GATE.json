@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.44",
+  "version": "15.45",
   "scope": "full",
-  "release_branch": "release/v15.44",
+  "release_branch": "release/v15.45",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Paliwo: kolor plakietki „Dodał” po skrócie nazwiska (data-creator-tone) zamiast nazwiska w selektorze arkusza; kolory bez zmian. Za zgodą właściciela 21.12.2026 nowy skrót oryginału w bramce wyglądu tylko dla FuelPanelV1034.css (zmienione wyłącznie selektory). Strażnik danych osobowych bez wyjątków. Bez zmian w bazie i funkcjach serwera."
+    "notes": "Jednorazowy workflow backup-secret-compare (zgoda właściciela 23.12.2026): porównanie znalezionych ciągów z sekretami kopii, wynik tylko nazwami, ręczne uruchomienie, contents: read. Aplikacja, baza i funkcje serwera bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.44",
+    "source_branch": "release/v15.45",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.44; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.45; brak błędów runtime.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.44: plakietka „Dodał” w Paliwie po skrócie nazwiska",
-    "release_ci": "WAWIS PR checks + smoke-fuel-creator-tone-v1544 + smoke-css-tokens + E2E css-tokens-equivalence/fuel",
-    "postdeploy": "Vercel READY/15.44; kolory plakietek „Dodał” w Paliwie sprawdzi właściciel na iPhonie."
+    "code": "15.45: workflow porównania kandydata hasła kopii (aplikacja bez zmian)",
+    "release_ci": "WAWIS PR checks + smoke-backup-secret-compare-v1545",
+    "postdeploy": "Vercel READY/15.45; właściciel uruchamia porównanie ręcznie po wpisaniu KANDYDAT_1..3."
   }
 }

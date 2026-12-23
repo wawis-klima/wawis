@@ -208,6 +208,22 @@ rclone copy r2crypt:job-photos/<id_montażu>/ ./odtworzone/
 
 ---
 
+## Sprawdzenie znalezionego hasła lub klucza (15.45, jednorazowo)
+
+GitHub nie pozwala odczytać sekretów. Jeśli w notatkach jest ciąg i nie wiadomo, czym jest, workflow
+**„WAWIS porównaj kandydata hasła kopii”** porównuje go z sekretami kopii i podaje tylko nazwę, z którą się zgadza.
+
+1. GitHub → repozytorium → **Settings** → **Environments** → `wawis-backup` → **Add environment secret**.
+2. Nazwa `KANDYDAT_1` (kolejne podejrzane ciągi: `KANDYDAT_2`, `KANDYDAT_3`), wartość: wklejony ciąg → **Add secret**.
+3. **Actions** → „WAWIS porównaj kandydata hasła kopii” → **Run workflow** (gałąź `main`).
+4. Wynik w podsumowaniu przebiegu, np. „KANDYDAT_1: ZGADZA SIĘ z: BACKUP_ENCRYPTION_PASSPHRASE”. Workflow sprawdza:
+   hasło szyfrowania, cały `BACKUP_DB_URL`, hasło konta `wawis_backup` ukryte w tym adresie oraz klucze R2 i Supabase.
+   Wartości nie są nigdzie wypisywane.
+5. Po sprawdzeniu usuń sekrety `KANDYDAT_*`. Znalezione hasło szyfrowania zapisz w menedżerze haseł
+   jako „WAWIS — hasło szyfrowania kopii zapasowych”. Workflow zostanie usunięty w kolejnej wersji.
+
+Nie zmieniaj ani nie usuwaj sekretu `BACKUP_ENCRYPTION_PASSPHRASE` — bez niego dotychczasowe kopie są nie do odczytania.
+
 ## Kryteria gotowości systemu kopii
 
 - [x] Workflow „backup self-test” zielony.

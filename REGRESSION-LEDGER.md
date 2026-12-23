@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.45 — Porównanie kandydata hasła kopii (zgoda właściciela 23.12.2026)
+
+- Stan: przed przeniesieniem repozytorium trzeba ustalić, czy właściciel ma hasło szyfrowania kopii (`BACKUP_ENCRYPTION_PASSPHRASE`); GitHub nie pozwala odczytać sekretów. Właściciel znalazł w notatkach `BACKUP_DB_URL` i „Secret Access Key”.
+- Zmiana: workflow `backup-secret-compare.yml` (tylko `workflow_dispatch`, `contents: read`, środowisko `wawis-backup`, bez `uses:`), porównanie `hmac.compare_digest`, wynik wyłącznie nazwami. Aplikacja bez zmian.
+- Dowód: `smoke-backup-secret-compare-v1545` — prawdziwy skrypt z YAML na fikcyjnych sekretach (zgodność dokładna, po obcięciu spacji, hasło zakodowane w adresie, brak kandydatów = błąd), w wyniku brak wartości i fragmentów 8+ znaków.
+- Ryzyko: workflow ma dostęp do sekretów kopii — tylko ręczne uruchomienie przez właściciela; usunięcie w następnej wersji.
+
 ## 15.44 — Paliwo: plakietka „Dodał” bez nazwisk w arkuszu (decyzja właściciela 21.12.2026)
 
 - Stan wyjściowy (15.43): jedyny wyjątek strażnika danych osobowych — `FuelPanelV1034.css` wybierał kolor plakietki selektorem `[title="Dodał: <imię i nazwisko>"]` (4 pracowników + administrator); plik zamrożony bramką wyglądu.
