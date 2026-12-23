@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.46 — „Wystaw fakturę” przy zablokowanym nowym oknie (zgłoszenie właściciela 23.12.2026)
+
+- Objaw: komunikat „Przeglądarka zablokowała nowe okno”, okno się nie otwiera, choć zezwolenie na wyskakujące okna jest włączone.
+- Mechanizm w WAWIS: `handleOpenFakturowniaInvoice` (`src/components/JobDetailsPanel.jsx`) przerywał pracę, gdy `window.open` nie zwrócił okna — bez innej drogi do formularza. Dlaczego przeglądarka właściciela blokuje okno, nie potwierdzono (podejrzenie: rozszerzenie).
+- Zmiana: bez okna faktura jest przygotowywana normalnie, a formularz otwiera zwykły link.
+- Dowód: E2E `desktop-invoice-blocked-window-v1546` — RED na 15.45 dla trzech wariantów blokady, GREEN na 15.46; okno niezablokowane bez zmian.
+- Poza zakresem testu: prawdziwa Fakturownia i konkretne rozszerzenie przeglądarki — do sprawdzenia przez właściciela na komputerze.
+
 ## 15.45 — Porównanie kandydata hasła kopii (zgoda właściciela 23.12.2026)
 
 - Stan: przed przeniesieniem repozytorium trzeba ustalić, czy właściciel ma hasło szyfrowania kopii (`BACKUP_ENCRYPTION_PASSPHRASE`); GitHub nie pozwala odczytać sekretów. Właściciel znalazł w notatkach `BACKUP_DB_URL` i „Secret Access Key”.

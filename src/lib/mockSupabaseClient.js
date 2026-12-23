@@ -1474,6 +1474,9 @@ export function createMockSupabaseClient() {
           return { data: { ok: true, link: `https://serwis.wawis.pl/?w=${quote.public_token}`, results }, error: null };
         }
         // 15.02: kontrola faktury (atrapa jak Edge Function: potwierdzona → ALREADY_CONFIRMED).
+        if (name === 'fakturownia-client' && body.action === 'prepare') {
+          return { data: { ok: true, clientId: 'mock-client', invoiceOid: `mock-${body.jobId}`, invoiceUrl: `https://fakturownia.example.com/invoices/new?job=${encodeURIComponent(body.jobId)}` }, error: null };
+        }
         if (name === 'fakturownia-client' && body.action === 'pending') return { data: { ok: true, pending: false }, error: null };
         if (name === 'fakturownia-client' && body.action === 'verify') {
           const invoiceJob = store.jobs.find((item) => String(item.id) === String(body.jobId));

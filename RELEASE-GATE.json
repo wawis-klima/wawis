@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.45",
+  "version": "15.46",
   "scope": "full",
-  "release_branch": "release/v15.45",
+  "release_branch": "release/v15.46",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Jednorazowy workflow backup-secret-compare (zgoda właściciela 23.12.2026): porównanie znalezionych ciągów z sekretami kopii, wynik tylko nazwami, ręczne uruchomienie, contents: read. Aplikacja, baza i funkcje serwera bez zmian."
+    "notes": "Komputer: link do formularza Fakturowni, gdy przeglądarka zablokuje nowe okno (zgłoszenie właściciela 23.12.2026). Baza, funkcje serwera i telefon bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.45",
+    "source_branch": "release/v15.46",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.45; brak błędów runtime.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.46.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.45: workflow porównania kandydata hasła kopii (aplikacja bez zmian)",
-    "release_ci": "WAWIS PR checks + smoke-backup-secret-compare-v1545",
-    "postdeploy": "Vercel READY/15.45; właściciel uruchamia porównanie ręcznie po wpisaniu KANDYDAT_1..3."
+    "code": "15.46: link do formularza Fakturowni przy zablokowanym oknie (komputer)",
+    "release_ci": "WAWIS PR checks + E2E desktop-invoice-blocked-window-v1546",
+    "postdeploy": "Vercel READY/15.46; właściciel sprawdza „Wystaw fakturę” na swoim komputerze."
   }
 }
