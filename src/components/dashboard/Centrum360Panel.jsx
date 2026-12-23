@@ -357,7 +357,7 @@ export default function Centrum360Panel({ jobs = [], contractors = [], profiles 
             ) : null}
             <button type="button" onClick={() => onNavigate('contractors', 'contractors')}><span>Klienci bez telefonu</span><strong>{dashboardCounts.clientsWithoutPhone}</strong></button>
             <button type="button" onClick={() => onNavigate('jobs', 'orders')}><span>Zlecenia bez montera</span><strong>{dashboardCounts.jobsWithoutInstaller}</strong></button>
-            <button type="button" onClick={() => onNavigate('devices', 'devices')}><span>Urządzenia bez daty</span><strong>{dashboardCounts.devicesWithoutDate}</strong></button>
+            <button type="button" onClick={() => onNavigate('devices', 'devices_catalog')}><span>Urządzenia bez daty</span><strong>{dashboardCounts.devicesWithoutDate}</strong></button>
             <button type="button" onClick={() => onNavigate('sms', 'sms')}><span>Błędy SMS</span><strong>{dashboardCounts.smsErrors}</strong></button>
             <button type="button" onClick={() => onNavigate('contractors', 'contractors')}><span>Kontrahenci w bazie</span><strong>{dashboardCounts.contractorsCount}</strong></button>
           </div>

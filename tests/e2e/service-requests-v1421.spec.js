@@ -65,7 +65,7 @@ test.describe('14.21: zgłoszenia — liczniki i przegląd ze zgłoszenia', () =
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('Nie chłodzi');
 
-    // Zaplanuj przegląd → Urządzenia / Przeglądy serwisowe z wybranym urządzeniem i uwagami ze zgłoszenia.
+    // Zaplanuj przegląd → Serwisy / Przeglądy serwisowe z wybranym urządzeniem i uwagami ze zgłoszenia.
     await panel.getByRole('tab', { name: /Przeglądy/ }).click();
     await rows.first().getByRole('button', { name: 'Zaplanuj przegląd' }).click();
     await expect(page.getByRole('heading', { name: 'Umówiony przegląd' })).toBeVisible();

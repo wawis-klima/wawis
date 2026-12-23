@@ -203,7 +203,7 @@ test.describe('desktop E2E na mock Supabase', () => {
     await expect(page.getByRole('heading', { name: 'Aplikacja dla pracownika jest dostępna tylko na telefonie' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^SMS$/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Kontrahenci/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Urządzenia/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Urządzenia|Serwisy/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Wyloguj' })).toBeVisible();
   });
 });

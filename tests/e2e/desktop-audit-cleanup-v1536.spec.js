@@ -21,7 +21,8 @@ test('15.36 Urządzenia: lista z tabeli urządzeń (jak produkcja) — etykieta 
   await login(page, ADMIN);
   // Atrapa z funkcją listy urządzeń v2, jak produkcja (odczyt stronicowany → źródło „devices-rpc-v2-paged”).
   await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => { store.mockDevicesRpcV2 = true; }));
-  await page.locator('.adminDesktopNav').getByRole('button', { name: 'Urządzenia' }).click();
+  await page.locator('.adminDesktopNav').getByRole('button', { name: 'Serwisy' }).click();
+  await page.getByRole('button', { name: 'Katalog urządzeń' }).click();
   await expect(page.getByText('Źródło: tabela devices')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Źródło awaryjne: montaże')).toHaveCount(0);
 });

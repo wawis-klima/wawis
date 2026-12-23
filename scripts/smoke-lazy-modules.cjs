@@ -42,7 +42,7 @@ assert.match(mobileModuleSwitcherSource, /isAdmin \? true : \["jobs", "fuel", "p
 assert.doesNotMatch(mobileModuleSwitcherSource, /\["jobs", "fuel", "contractors"/);
 // Devices remain an administrator desktop module in the sidebar, not in the compact mobile switcher.
 assert.match(adminDesktopShellSource, /key:\s*["']devices["']/);
-assert.match(adminDesktopShellSource, /label:\s*["']Urządzenia["']/);
+assert.match(adminDesktopShellSource, /label:\s*["']Serwisy["']/);
 
 // 15.19: bez importu/eksportu XLSX w Kontrahentach — panel nie ładuje modułów XLSX ani statycznie, ani leniwie.
 assert.doesNotMatch(contractorsPanelSource, /xlsxImport|xlsxExport/);

@@ -871,7 +871,7 @@ export default function App() {
       const deviceId = String(result.source.id || '').trim();
       if (!deviceId) return;
       setRequestedDeviceId(deviceId);
-      handleDesktopNavigation('devices', 'devices');
+      handleDesktopNavigation('devices', 'devices_catalog');
     }
   }
 
@@ -1188,6 +1188,8 @@ export default function App() {
                 isAdmin={isAdmin}
                 refreshAll={refreshAll}
                 requestedDeviceId={requestedDeviceId}
+                section={desktopNavKey}
+                onSectionChange={(section) => handleDesktopNavigation("devices", section)}
                 openServiceRequest={serviceOpenRequest}
                 onRequestPlanned={async (requestId) => {
                   await setServiceRequestStatus({ supabase, id: requestId, status: "zalatwione" });

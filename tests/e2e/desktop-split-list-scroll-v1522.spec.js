@@ -121,7 +121,8 @@ test.describe('desktop 15.22: przewijanie list i przyciski akcji', () => {
 
   test('Urządzenia: lista przewija się do końca', async ({ page }, testInfo) => {
     await seedAndLogin(page, { devices: 300 });
-    await page.locator('.adminDesktopNavItem', { hasText: /^Urządzenia$/ }).click();
+    await page.locator('.adminDesktopNavItem', { hasText: /^Serwisy$/ }).click();
+    await page.getByRole('button', { name: 'Katalog urządzeń' }).click();
     const scroller = page.locator('.devicesSplitListPane .devicesTableWrap');
     await expect(page.locator('.devicesTable tbody tr').first()).toBeVisible();
     const metrics = await scroller.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight, oy: getComputedStyle(el).overflowY }));

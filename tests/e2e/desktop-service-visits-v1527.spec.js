@@ -1,4 +1,4 @@
-// WAWIS 15.27 — panel „Przeglądy serwisowe” (Urządzenia) przechodzi przez atrapę z tymi samymi zasadami co
+// WAWIS 15.27 — panel „Przeglądy serwisowe” (Serwisy) przechodzi przez atrapę z tymi samymi zasadami co
 // funkcje produkcji. Wcześniej (stan 17.12.2026) atrapa nie znała żadnej z 11 funkcji wizyt serwisowych, więc
 // ten panel był sprawdzany tylko testami logiki, bez przejścia przez ekrany.
 import { expect, test } from '@playwright/test';
@@ -9,9 +9,10 @@ async function openServicePanel(page) {
   await page.locator('input[name="email"]').fill(ADMIN.email);
   await page.locator('input[name="password"]').fill(ADMIN.password);
   await page.getByRole('button', { name: 'Zaloguj' }).click();
-  await page.getByRole('button', { name: /^Urządzenia$/ }).first().click();
+  await page.getByRole('button', { name: /^Serwisy$/ }).first().click();
   await page.getByRole('button', { name: 'Przeglądy serwisowe' }).click();
-  await expect(page.getByLabel('Urządzenia i przeglądy — administrator')).toBeVisible();
+  await expect(page.getByLabel('Serwisy — administrator')).toBeVisible();
+  await page.locator('.serviceAdminNav').getByRole('button', { name: 'Szukaj', exact: true }).click(); // 15.51: moduł zaczyna się od „Po SMS”
 }
 
 // Aplikacja na komputerze ładuje obie atrapy (komputer i telefon); `mutate` trafia do obu. Panel serwisu na komputerze
@@ -24,7 +25,7 @@ const visitsInStore = (page) => page.evaluate(() => {
 
 test('15.27 komputer: przegląd serwisowy — wyszukanie, umówienie, zmiana terminu, odwołanie, kosz i przywrócenie', async ({ page }) => {
   await openServicePanel(page);
-  const panel = page.getByLabel('Urządzenia i przeglądy — administrator');
+  const panel = page.getByLabel('Serwisy — administrator');
   const dialogs = [];
   page.on('dialog', async (dialog) => { dialogs.push(dialog.message()); await dialog.accept(); });
 
@@ -94,7 +95,7 @@ test('15.27 komputer: wykonanie przeglądu — wynik urządzenia, oczekiwanie na
     store.service_visits = [{ id: 'mock-visit-exec', create_operation_id: 'op-exec', contractor_id: 'mock-contractor-002', scheduled_date: '2027-01-10', scheduled_time: '10:00', notes: '', status: 'zaplanowany', primary_technician_id: null, additional_technician_ids: [], deleted_at: null, deleted_by: null, purge_started_at: null, performed_at: null, completed_at: null, created_at: now, updated_at: now }];
     store.service_visit_devices = [{ id: 'mock-visit-exec-item-1', service_visit_id: 'mock-visit-exec', device_id: 'mock-device-002', device_ref_id: 'mock-device-002', model_snapshot: 'Mitsubishi Mock 2.5 kW', serial_snapshot: 'MOCK-MIT-002', installation_date_snapshot: '2026-05-05', result: null, checklist: {}, notes: '', performed_at: null, performed_by: null }];
   }));
-  const panel = page.getByLabel('Urządzenia i przeglądy — administrator');
+  const panel = page.getByLabel('Serwisy — administrator');
   const dialogs = [];
   page.on('dialog', async (dialog) => { dialogs.push(dialog.message()); await dialog.accept(); });
   await panel.getByRole('button', { name: 'Zaplanowane', exact: true }).click();

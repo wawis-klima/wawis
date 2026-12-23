@@ -132,7 +132,7 @@ const sidebarSections = [
       { key: 'center360', label: 'Centrum 360', icon: IconDashboardPremium, target: 'center360' },
       { key: 'orders', label: 'Montaże', icon: IconBriefcaseModern, target: 'jobs' },
       { key: 'calendar', label: 'Kalendarz', icon: IconCalendarShell, target: 'calendar' },
-      { key: 'devices', label: 'Urządzenia', icon: IconDeviceModern, target: 'devices' },
+      { key: 'devices', label: 'Serwisy', icon: IconDeviceModern, target: 'devices' },
       { key: 'fuel', label: 'Tankowania', icon: IconFuel, target: 'fuel' },
       { key: 'contractors', label: 'Kontrahenci', icon: IconContactsModern, target: 'contractors' },
     ],

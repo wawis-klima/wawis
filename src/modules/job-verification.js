@@ -14,7 +14,7 @@ export const VERIFICATION_REASONS = [
   {
     key: 'no_device',
     label: 'Bez urządzenia',
-    title: 'Montaż bez urządzenia w module Urządzenia',
+    title: 'Montaż bez urządzenia w katalogu urządzeń',
     hint: 'Klient nie dostanie przypomnienia SMS o przeglądzie. Uzupełnij model i numer seryjny w montażu.',
   },
   {
