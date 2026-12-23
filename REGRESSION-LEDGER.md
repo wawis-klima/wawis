@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.47 — Ponowne „Wystaw fakturę” po wyjściu z Fakturowni (zgłoszenie właściciela 23.12.2026)
+
+- Objaw: pierwsze przygotowanie faktury udane (12:31:34), następne dla tego samego montażu i kontrahenta odrzucone (12:31:49 i 12:31:58) z komunikatem o NIP powiązanym z innym kontrahentem. Potwierdzone w logach produkcji.
+- Mechanizm w WAWIS: kartoteka nie została znaleziona po `external_id`, a znaleziona po NIP miała inny `external_id` niż oczekiwany; funkcja nie sprawdzała, że sama przed chwilą użyła tej kartoteki dla tego kontrahenta. Dlaczego Fakturownia zwraca inny `external_id`, nie potwierdzono (brak dostępu do jej API z diagnostyki).
+- Zmiana: zapis serwera `fakturownia_invoice_attempts` (kartoteka + kontrahent lub montaż + NIP) potwierdza kartotekę; kartoteka nie jest nadpisywana.
+- Dowód: `smoke-fakturownia-reopen-v1547` — RED na 15.46, GREEN na 15.47; pięć kontrprzykładów nadal zablokowanych, bez zapisu w Fakturowni.
+- Poza zakresem testu: prawdziwa Fakturownia — do sprawdzenia przez właściciela po wdrożeniu funkcji.
+
 ## 15.46 — „Wystaw fakturę” przy zablokowanym nowym oknie (zgłoszenie właściciela 23.12.2026)
 
 - Objaw: komunikat „Przeglądarka zablokowała nowe okno”, okno się nie otwiera, choć zezwolenie na wyskakujące okna jest włączone.

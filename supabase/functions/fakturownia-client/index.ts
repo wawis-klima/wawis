@@ -370,10 +370,19 @@ Deno.serve(async (request: Request) => {
         const candidate = exactMatches[0];
         const linkedExternalId = normalizeText(candidate.external_id);
         if (linkedExternalId && linkedExternalId !== externalId) {
-          throw new Error("Kartoteka o podanym NIP jest powiązana z innym kontrahentem. Wymagana ręczna weryfikacja.");
+          // WAWIS 15.47: ta sama kartoteka mogła już zostać użyta przez WAWIS dla tego kontrahenta i tego NIP
+          // (np. formularz otwarty i zamknięty bez wystawienia faktury). Wtedy to nie jest obcy kontrahent.
+          const usedBefore = await wasClientPreparedForContractor(adminClient, {
+            clientId: normalizeText(candidate.id), contractorId, jobId, taxNo,
+          });
+          if (!usedBefore) {
+            throw new Error("Kartoteka o podanym NIP jest powiązana z innym kontrahentem. Wymagana ręczna weryfikacja.");
+          }
+          matchSource = "prepared_before";
+        } else {
+          matchSource = "tax_no";
         }
         matchedClient = candidate;
-        matchSource = "tax_no";
       }
     }
 
@@ -410,7 +419,7 @@ Deno.serve(async (request: Request) => {
     let savedClient: FakturowniaClient;
     let created = false;
 
-    if (matchedClient?.id && matchSource === "name_address_verified") {
+    if (matchedClient?.id && (matchSource === "name_address_verified" || matchSource === "prepared_before")) {
       // Nie nadpisujemy archiwalnej kartoteki ani jej external_id.
       savedClient = matchedClient;
     } else if (matchedClient?.id) {
@@ -502,6 +511,27 @@ Deno.serve(async (request: Request) => {
   }
 });
 
+
+// Czy WAWIS przygotował już fakturę na tej kartotece dla tego samego kontrahenta (albo montażu) i tego samego NIP.
+// Zapis powstaje wyłącznie na serwerze (fakturownia_invoice_attempts), więc nie zależy od danych z przeglądarki.
+async function wasClientPreparedForContractor(
+  adminClient: ReturnType<typeof createClient>,
+  expected: { clientId: string; contractorId: string; jobId: string; taxNo: string },
+): Promise<boolean> {
+  if (!expected.clientId || !expected.taxNo) return false;
+  const { data: attempts, error: attemptsError } = await adminClient
+    .from("fakturownia_invoice_attempts").select("job_id, buyer_snapshot").eq("client_id", expected.clientId).limit(200);
+  if (attemptsError) throw new Error("Nie udało się sprawdzić wcześniejszych prób wystawienia faktury.");
+  const jobIds = (attempts || [])
+    .filter((row) => digitsOnly((row.buyer_snapshot as Partial<TrustedBuyer> | null)?.taxNo) === expected.taxNo)
+    .map((row) => normalizeText(row.job_id)).filter(Boolean);
+  if (jobIds.includes(expected.jobId)) return true;
+  if (!jobIds.length || !expected.contractorId) return false;
+  const { data: jobs, error: jobsError } = await adminClient
+    .from("jobs").select("id").in("id", jobIds).eq("contractor_id", expected.contractorId).limit(1);
+  if (jobsError) throw new Error("Nie udało się sprawdzić wcześniejszych prób wystawienia faktury.");
+  return Boolean(jobs?.length);
+}
 
 type TrustedBuyer = { name: string; street: string; city: string; postCode: string; taxNo: string };
 
