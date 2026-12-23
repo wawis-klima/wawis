@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.50 — Faktura nie wiąże się sama po zmianie opisu pozycji (zgłoszenie właściciela 23.12.2026, faktura 23/12/2026)
+
+- Mechanizm: `tryAutoMatchPreparedInvoice` (`supabase/functions/fakturownia-client/index.ts`) od 13.60 wymagał pozycji identycznej z przygotowaną. Właściciel potwierdził, że zmienił „klimatyzatora” na „klimatyzatory”.
+- Zmiana (decyzja właściciela): opis pozycji nie jest sprawdzany; przy innym opisie wymagana ta sama kartoteka i ten sam nabywca. Nie przywracać porównywania opisu bez nowej decyzji właściciela.
+- Dowód: `smoke-fakturownia-auto-v1280` — 9 przypadków zmienionego opisu RED na 15.49, GREEN na 15.50; 10 kontrprzykładów nadal nie wiąże.
+
 ## 15.49 — Lista obok otwartego montażu: trzeci monter w drugiej linii, licznik tabliczek wyżej niż kropka (zgłoszenia właściciela 23.12.2026)
 
 - Mechanizm 1: w 15.48 wiersz kółek miał stałe 65 px (dwa kółka) i zawijanie. Teraz bez zawijania, a szerokość kolumny zależy od najliczniejszej ekipy.

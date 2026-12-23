@@ -679,11 +679,16 @@ async function tryAutoMatchPreparedInvoice({
   if (!globalScope && normalizeText(invoice.client_id) !== cid) return no("Nowa faktura ma innego klienta.");
   if (globalScope) {
     // Buyer/customer may be changed in the Fakturownia form. Correlate by the
-    // unique new issued VAT number + timestamp + unchanged prefilled line item.
-    // Never guess when the invoice text was also changed or positions are missing.
+    // unique new issued VAT number + timestamp + either the unchanged prefilled
+    // line item or (15.50) the unchanged customer. Never guess when both changed.
     const positions = Array.isArray(invoice.positions) ? invoice.positions : [];
     if (!positions.some((position) => normalizeText(position?.name) === positionName)) {
-      return no("Nowa faktura nie zachowała pozycji przygotowanej przez WAWIS.");
+      // WAWIS 15.50 (decyzja właściciela 23.12.2026): opis pozycji jest dowolny i nie jest sprawdzany.
+      // Przy zmienionym opisie wymagamy tylko tej samej kartoteki i tego samego nabywcy (firma: NIP, osoba: nazwa i adres).
+      const sameBuyer = inspectManualInvoiceMatch(invoice, {
+        jobId, clientId: cid, buyer, invoiceNumber: normalizeText(invoice.number),
+      });
+      if (!sameBuyer.ok) return no("Nowa faktura ma innego nabywcę i inny opis niż przygotowane w WAWIS.");
     }
   }
   const verdict = inspectManualInvoiceMatch(invoice, {

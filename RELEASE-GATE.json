@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.49",
+  "version": "15.50",
   "scope": "full",
-  "release_branch": "release/v15.49",
+  "release_branch": "release/v15.50",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Komputer: lista Montaży obok otwartego montażu — monterzy w jednej linii, licznik tabliczek równo z kropką; „Wystaw fakturę” otwiera formularz linkiem, gdy okno jest zablokowane (zgłoszenia właściciela 23.12.2026). Baza, funkcje serwera i telefon bez zmian."
+    "notes": "Edge Function fakturownia-client: opis pozycji nie jest sprawdzany przy automatycznym powiązaniu faktury, gdy zgadza się kartoteka i nabywca (decyzja właściciela 23.12.2026). Wdrożenie funkcji za zgodą właściciela. Bez zmian bazy i danych."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.49",
+    "source_branch": "release/v15.50",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.49.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.50.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.49: monterzy w jednej linii, licznik tabliczek równo z kropką (komputer)",
-    "release_ci": "WAWIS PR checks + E2E desktop-split-installers-one-line-v1549 i desktop-invoice-blocked-window-v1546",
-    "postdeploy": "Vercel READY/15.49; właściciel ogląda listę na swoim laptopie."
+    "code": "15.50: automatyczne powiązanie faktury niezależnie od opisu pozycji (funkcja serwera)",
+    "release_ci": "WAWIS PR checks + smoke-fakturownia-auto-v1280",
+    "postdeploy": "Funkcja fakturownia-client wdrożona po zgodzie właściciela; Vercel READY/15.50; właściciel wystawia kolejną fakturę ze zmienionym opisem."
   }
 }
