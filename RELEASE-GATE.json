@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.46",
+  "version": "15.47",
   "scope": "full",
-  "release_branch": "release/v15.46",
+  "release_branch": "release/v15.47",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Komputer: link do formularza Fakturowni, gdy przeglądarka zablokuje nowe okno (zgłoszenie właściciela 23.12.2026). Baza, funkcje serwera i telefon bez zmian."
+    "notes": "Edge Function fakturownia-client: ponowne otwarcie formularza dla tej samej kartoteki, kontrahenta i NIP. Wdrożenie funkcji i scalenie po zgodzie właściciela. Bez zmian bazy i danych."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.46",
+    "source_branch": "release/v15.47",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.46.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.47.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.46: link do formularza Fakturowni przy zablokowanym oknie (komputer)",
-    "release_ci": "WAWIS PR checks + E2E desktop-invoice-blocked-window-v1546",
-    "postdeploy": "Vercel READY/15.46; właściciel sprawdza „Wystaw fakturę” na swoim komputerze."
+    "code": "15.47: ponowne otwarcie formularza Fakturowni po wyjściu bez faktury (funkcja serwera)",
+    "release_ci": "WAWIS PR checks + smoke-fakturownia-reopen-v1547",
+    "postdeploy": "Funkcja fakturownia-client wdrożona po zgodzie właściciela; Vercel READY/15.47; właściciel otwiera formularz dwa razy dla tego samego montażu."
   }
 }

@@ -1,3 +1,9 @@
+## 15.47
+- Fakturownia (zgłoszenie właściciela 23.12.2026): po wyjściu z formularza bez wystawienia faktury ponowne „Wystaw fakturę” kończyło się błędem „Kartoteka o podanym NIP jest powiązana z innym kontrahentem”. Jeśli WAWIS przygotował już fakturę na tej kartotece dla tego samego kontrahenta (lub montażu) i tego samego NIP, funkcja serwera otwiera formularz ponownie.
+- Kartoteka w Fakturowni nie jest wtedy nadpisywana i nie powstaje nowa. Przy innym kontrahencie, innym NIP, innej kartotece albo bez wcześniejszej próby blokada działa jak dotąd.
+- Zmiana w Edge Function `fakturownia-client` — **wdrożenie funkcji wymaga zgody właściciela**. Bez zmian bazy, danych, RLS i ekranów aplikacji.
+- Test `smoke-fakturownia-reopen-v1547` (grupa roles) wykonuje kod funkcji: sekwencja otwarcie → wyjście → ponowne otwarcie (RED na 15.46) i pięć przypadków, które mają zostać zablokowane.
+
 ## 15.46
 - Komputer, szczegóły montażu (zgłoszenie właściciela 23.12.2026): „Wystaw fakturę” kończyło się komunikatem „Przeglądarka zablokowała nowe okno”, mimo zezwolenia na wyskakujące okna. Teraz przy zablokowanym oknie WAWIS przygotowuje fakturę normalnie i pokazuje pod nagłówkiem link „Otwórz formularz w Fakturowni”.
 - Zablokowane okno = brak okna, wyjątek z `window.open`, okno od razu zamknięte albo nieudane przejście do formularza. Link znika po zmianie montażu i po potwierdzeniu faktury. Gdy okno się otwiera, działanie bez zmian.

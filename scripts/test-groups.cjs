@@ -173,6 +173,7 @@ const GROUPS = {
   roles: [
     'node scripts/codex-acceptance-note-sql-v1269.mjs',
     'node scripts/codex-acceptance-fakturownia-v1269.mjs',
+    'node scripts/smoke-fakturownia-reopen-v1547.mjs',
     'node scripts/smoke-fakturownia-direct-id-v1353.mjs',
     'npm run test:smoke:admin-worker',
     'node scripts/smoke-service-admin-stage1.mjs',
