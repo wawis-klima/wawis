@@ -81,8 +81,9 @@ assert.match(read('src/modules/qr-stickers.js'), /if \(outcome\.assigned\.length
 assert.doesNotMatch(read('src/mobile791/components/JobDetailsPanel.jsx'), /className="qrStickerBadge"/);
 
 // 6. 14.22: kalendarz daty/godziny przeglądu otwierany kliknięciem myszką (Chrome/Edge), telefon klienta przy nazwie.
-assert.match(service, /window\.matchMedia\?\.\('\(pointer: fine\)'\)\.matches/, 'tylko myszka — iPhone bez zmian');
-assert.match(service, /event\.currentTarget\.showPicker\?\.\(\)/);
+const picker = read('src/mobile791/modules/native-picker.js'); // 15.51: wspólne dla formularza przeglądu i listy „Po SMS”
+assert.match(picker, /window\.matchMedia\?\.\('\(pointer: fine\)'\)\.matches/, 'tylko myszka — iPhone bez zmian');
+assert.match(picker, /event\.currentTarget\.showPicker\?\.\(\)/);
 assert.equal((service.match(/onClick=\{openNativePickerOnDesktop\}/g) || []).length, 2, 'data i godzina');
 assert.match(service, /href=\{`tel:\$\{digits\}`\}/);
 

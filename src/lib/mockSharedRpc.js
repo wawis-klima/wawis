@@ -3,6 +3,8 @@
 // z montażu, faktura VAT, katalog EAN tabliczek, historia SMS stronami, rejestracja PUSH, synchronizacja
 // przyrostowa iPhone'a. Plik używany tylko przez atrapy (nie trafia do paczki aplikacji).
 
+import { mockSmsFollowupRpc } from './mockSmsFollowups.js';
+
 export const SHARED_MOCK_RPC_NAMES = Object.freeze([
   'admin_delete_job_device', 'admin_delete_job_indoor_unit',
   'admin_set_job_vat_invoice_issued', 'admin_confirm_job_vat_invoice_fakturownia',
@@ -10,6 +12,8 @@ export const SHARED_MOCK_RPC_NAMES = Object.freeze([
   'admin_get_sms_history_page', 'admin_get_device_sms_history_page',
   'push_subscription_sync_self', 'push_subscription_disable_self',
   'get_mobile_change_head', 'get_mobile_change_batch',
+  // 15.51: „Przeglądy po SMS” (./mockSmsFollowups.js).
+  'admin_sms_followups_v1551', 'admin_set_sms_followup_v1551',
 ]);
 
 const fail = (message, code) => ({ data: null, error: { message, ...(code ? { code } : {}) } });
@@ -283,6 +287,8 @@ export function handleSharedMockRpc({ name, payload = {}, store, meId = '', meRo
   const isAdmin = /^(admin|administrator)$/i.test(text(meRole).trim());
   const isStaff = isAdmin || /^(pracownik|employee)$/i.test(text(meRole).trim());
   switch (name) {
+    case 'admin_sms_followups_v1551':
+    case 'admin_set_sms_followup_v1551': return mockSmsFollowupRpc({ store, name, payload, isAdmin, userId: meId, now });
     case 'admin_delete_job_device': return deleteJobDevice({ store, isAdmin, meId, payload });
     case 'admin_delete_job_indoor_unit': return deleteJobIndoorUnit({ store, isAdmin, meId, payload });
     case 'admin_set_job_vat_invoice_issued': {

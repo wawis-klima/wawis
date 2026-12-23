@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.51 — „Serwisy” i lista „Po SMS” (decyzje właściciela 23.12.2026)
+
+- Moduł `devices` ma nazwę „Serwisy” (telefon i komputer) i otwiera się na liście „Po SMS”. Katalog urządzeń na komputerze to zakładka (pozycja nawigacji `devices_catalog`) — wyszukiwarka i Centrum 360 muszą tam prowadzić, inaczej otworzą przeglądy zamiast urządzenia.
+- „Nieumówione” wynika z daty SMS-a (14 dni kalendarzowych), nie jest zapisywane. „Zrobiony” obejmuje SMS-y do 60 dni po oznaczeniu, „Nie chce” i „Umówiony” do 300 dni; późniejszy SMS zaczyna sprawę od nowa.
+- Lista liczy SMS-y od 1.11.2026. Nie cofać tej daty: wcześniejsze przeglądy nie były odnotowywane i cała lista byłaby fałszywie „nieumówiona”.
+- Oznaczenia nie zmieniają kolejki SMS ani dat przypomnień.
+- Dowód: `smoke-sms-followups-v1551` (prawdziwy SQL), E2E `mobile-sms-followups-v1551` i `desktop-sms-followups-v1551`.
+
 ## 15.50 — Faktura nie wiąże się sama po zmianie opisu pozycji (zgłoszenie właściciela 23.12.2026, faktura 23/12/2026)
 
 - Mechanizm: `tryAutoMatchPreparedInvoice` (`supabase/functions/fakturownia-client/index.ts`) od 13.60 wymagał pozycji identycznej z przygotowaną. Właściciel potwierdził, że zmienił „klimatyzatora” na „klimatyzatory”.

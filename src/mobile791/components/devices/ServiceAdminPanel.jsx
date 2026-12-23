@@ -7,7 +7,10 @@ import {
   serviceVisitStatusLabel, buildServiceDeviceHistory, loadServiceVisitHistory,
   updateAdminServiceVisitDetails, completedServiceVisits, completedServiceVisitSummary,
 } from '../../modules/service-visits.js';
+import { openNativePickerOnDesktop } from '../../modules/native-picker.js';
 import './ServiceAdminPanel.css';
+import SmsFollowupsPanel from './SmsFollowupsPanel.jsx';
+import './SmsFollowupsPanel.css';
 import ServiceExecutionPanel from './ServiceExecutionPanel.jsx';
 import { refreshServicePushContext } from '../../modules/service-visit-push-health.js';
 import QrStickerScanner from '../qr/QrStickerScanner.jsx';
@@ -37,14 +40,6 @@ function CustomerAddress({ client }) {
   return <span className="serviceAdminMuted">{address || 'Brak adresu'}
     {phone ? <> · tel. <a className="serviceAdminPhone" href={`tel:${digits}`}>{phone}</a></> : null}
   </span>;
-}
-// 14.22: Chrome i Edge na komputerze otwierają kalendarz tylko z ikonki, która w tym polu jest niewidoczna
-// (pole systemowe jest przezroczyste nad czytelnym tekstem — układ dla Safari na iPhonie). Przy myszce
-// otwieramy wybór daty/godziny kliknięciem w całe pole; na ekranie dotykowym bez zmian.
-function openNativePickerOnDesktop(event) {
-  if (event.currentTarget.disabled) return;
-  if (typeof window === 'undefined' || !window.matchMedia?.('(pointer: fine)').matches) return;
-  try { event.currentTarget.showPicker?.(); } catch { /* przeglądarka bez showPicker — zostaje wpisywanie z klawiatury */ }
 }
 function DeviceItem({ device, history = null, children }) {
   return <div className="serviceAdminDevice">
@@ -89,8 +84,16 @@ function ServiceDateTimeFields({ date, time, onDateChange, onTimeChange, disable
   </div>;
 }
 
+// 15.51: żądanie otwarcia klienta (skan naklejki, zgłoszenie) wykonujemy raz. Aplikacja pamięta ostatnie żądanie, więc
+// bez tego ponowne wejście w „Serwisy” otwierałoby znów tamtego klienta zamiast listy.
+let handledCustomerRequest = null;
+
 export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCustomerRequest = null, onOpenJob = null, onRequestPlanned = null, allowQrOverride = false }) {
-  const [screen,setScreen] = useState('search');
+  // 15.51: „Serwisy” zaczynają się od listy „Po SMS” (kto czeka na telefon); wybrana lista zostaje po powrocie z klienta.
+  const [screen,setScreen] = useState('followups');
+  const [followupList,setFollowupList] = useState('nieumowione');
+  const [followupsKey,setFollowupsKey] = useState(0);
+  const [customerFrom,setCustomerFrom] = useState('search');
   const [search,setSearch] = useState('');
   const [groups,setGroups] = useState([]);
   const [customer,setCustomer] = useState(null);
@@ -149,7 +152,8 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
     return rows;
   },[supabase]);
 
-  async function openCustomer(group) {
+  async function openCustomer(group, from = 'search') {
+    setCustomerFrom(from);
     setBusy(true);setError('');setMessage('');
     try {
       const [devices,history] = await Promise.all([
@@ -168,7 +172,8 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
     catch (_err) { /* przed migracją naklejek: sekcja bez kodów, reszta działa */ }
   }
   useEffect(() => {
-    if (!openCustomerRequest?.id || !isAdmin) return;
+    if (!openCustomerRequest?.id || !isAdmin || handledCustomerRequest === openCustomerRequest.nonce) return;
+    handledCustomerRequest = openCustomerRequest.nonce;
     setScreen('search');
     const plan = openCustomerRequest.plan || null;
     openCustomer(openCustomerRequest).then((devices) => {
@@ -191,7 +196,8 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
       }
       if (!result?.ok) throw new Error(describeQrAssignFailure(result));
       setQrScan(null);
-      await refreshDeviceStickers();
+      if (screen === 'followups') setFollowupsKey(key => key + 1);
+      else await refreshDeviceStickers();
       setMessage(result.already ? `Naklejka ${formatQrStickerCode(code)} była już przypisana do tego urządzenia.` : `Przypisano naklejkę ${formatQrStickerCode(code)} do urządzenia ${device.model || ''}.`.replace(' .','.'));
       return;
     }
@@ -221,6 +227,17 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
       setMessage(`Naklejka ${formatQrStickerCode(code)} zwolniona.`);
     } catch (err) { setError(friendlyError(err)); }
     finally { setBusy(false); }
+  }
+  // 15.51: karta z listy „Po SMS”, gdy klient ma już umówiony przegląd z protokołem.
+  async function openFollowupVisit(row) {
+    setBusy(true);setError('');setMessage('');
+    try {
+      const rows=await loadVisits(row.contractor_id);
+      const visit=rows.find(v=>v.id===row.visit_id);
+      if(!visit) throw new Error('Nie znaleziono tego przeglądu. Odśwież listę.');
+      openVisit(visit);
+    } catch(err) {setError(friendlyError(err));}
+    finally {setBusy(false);}
   }
   async function showVisits() {
     setBusy(true);setError('');setMessage('');
@@ -326,7 +343,7 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
   }
   function openVisit(visit) {
     // 14.04: „Wróć” prowadzi do listy, z której otwarto wizytę.
-    if (['visits','done','customer','trash'].includes(screen)) setReturnScreen(screen);
+    if (['followups','visits','done','customer','trash'].includes(screen)) setReturnScreen(screen);
     setCurrentVisit(visit);
     setSelectedTechnicians([...new Set([visit.primary_technician_id,...(visit.additional_technician_ids || [])].filter(Boolean))]);
     setDate(visit.scheduled_date || TODAY());setTime(visit.scheduled_time?.slice(0,5) || '');
@@ -381,12 +398,13 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
       setCurrentVisit(rows.find(v=>v.id===finished.id)||currentVisit);
     }}/>
   ;
-  return <section className="serviceAdminPage" aria-label="Urządzenia i przeglądy — administrator">
+  return <section className="serviceAdminPage" aria-label="Serwisy — administrator">
     <header className="serviceAdminHeader">
-      <h2>Urządzenia</h2>
-      <p>Wyszukaj klienta lub zaplanuj uzgodniony telefonicznie przegląd.</p>
+      <h2>Serwisy</h2>
+      <p>Klienci po SMS, przeglądy i naklejki QR.</p>
     </header>
     <nav className="serviceAdminNav" aria-label="Widoki serwisu">
+      <button type="button" className={screen==='followups'?'btn primary':'btn'} onClick={()=>{setScreen('followups');setError('');setMessage('');}}>Po SMS</button>
       <button type="button" className={screen==='search'?'btn primary':'btn'} onClick={()=>{setScreen('search');setError('');setMessage('');}}>Szukaj</button>
       <button type="button" className={screen==='visits'?'btn primary':'btn'} disabled={busy} onClick={showVisits}>Zaplanowane</button>
       <button type="button" className={screen==='done'?'btn primary':'btn'} disabled={busy} onClick={showDone}>Wykonane</button>
@@ -394,6 +412,9 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
     </nav>
     {error ? <div className="errorBox" role="alert">{error}</div> : null}
     {message ? <div className="serviceAdminNotice" role="status">{message}</div> : null}
+    {screen==='followups' ? <SmsFollowupsPanel supabase={supabase} list={followupList} onListChange={setFollowupList} refreshKey={followupsKey} disabled={busy}
+      onOpenCustomer={client=>openCustomer(client,'followups')} onOpenVisit={openFollowupVisit}
+      onAssignSticker={device=>{setError('');setMessage('');setQrScan({mode:'assign',device:{...device,currentCode:''}});}}/> : null}
     {screen==='search' ? <div className="card serviceAdminCard">
       <button type="button" className="btn serviceAdminWide" onClick={()=>{setError('');setMessage('');setQrScan({mode:'find'});}} disabled={busy}>Skanuj naklejkę QR</button>
       <label htmlFor="service-device-search">Wyszukaj urządzenie lub klienta</label>
@@ -411,7 +432,7 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
           </div>}
     </div> : null}
     {screen==='customer' && customer ? <>
-      <button type="button" className="btn" onClick={()=>setScreen('search')}>← Wróć do wyszukiwarki</button>
+      <button type="button" className="btn" onClick={()=>{setScreen(customerFrom);setError('');setMessage('');}}>{customerFrom==='followups'?'← Wróć do listy po SMS':'← Wróć do wyszukiwarki'}</button>
       <div className="card serviceAdminCard">
         <h3>{customer.name}</h3><CustomerAddress client={customer}/>
         {customer.phone ? <a href={`tel:${customer.phone.replace(/[^\d+]/g,'')}`}>{customer.phone}</a> : null}
@@ -492,6 +513,7 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
     {screen==='detail' && currentVisit ? <>
       <button className="btn" type="button" onClick={()=>currentVisit.deleted_at?showTrash()
           :returnScreen==='done'?showDone()
+          :returnScreen==='followups'?setScreen('followups')
           :returnScreen==='customer'&&customer?.id===currentVisit.contractor_id?setScreen('customer'):showVisits()}>← Wróć</button>
       <form className="card serviceAdminCard" onSubmit={saveAssignment}>
         <h3>Przegląd — {formatServiceDate(currentVisit.scheduled_date)}</h3>

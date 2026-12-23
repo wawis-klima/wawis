@@ -18,7 +18,7 @@ test('14.92 komputer: menu boczne bez Szablonów SMS mieści się bez przewijani
   await expect(sidebar.getByTestId('desktop-theme-toggle')).toBeVisible();
   await expect(sidebar.locator('.adminDesktopNavItem', { hasText: /^Szablony SMS$/ })).toHaveCount(0);
   // Zgłoszenia i SMS mogą mieć licznik (liczba za nazwą).
-  for (const label of ['Centrum 360', 'Montaże', 'Kalendarz', 'Urządzenia', 'Tankowania', 'Kontrahenci', 'Zgłoszenia', 'SMS', 'Protokoły', 'Diagnostyka']) {
+  for (const label of ['Centrum 360', 'Montaże', 'Kalendarz', 'Serwisy', 'Tankowania', 'Kontrahenci', 'Zgłoszenia', 'SMS', 'Protokoły', 'Diagnostyka']) {
     await expect(sidebar.locator('.adminDesktopNavItem', { hasText: new RegExp(`^${label}\\d*$`) })).toHaveCount(1);
   }
 

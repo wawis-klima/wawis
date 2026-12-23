@@ -1,3 +1,13 @@
+## 15.51
+- **Moduł „Urządzenia” nazywa się teraz „Serwisy”** (prośba właściciela 23.12.2026) — na telefonie i na komputerze. Na komputerze katalog urządzeń jest drugą zakładką; z wyszukiwarki i z Centrum 360 otwiera się od razu.
+- Nowa lista **„Po SMS”** (projekt uzgodniony z właścicielem 23.12.2026): kto dostał przypomnienie SMS i co z tego wyszło. Świeży SMS (do 14 dni) → Nieumówione (samo, bez klikania) → Umówione → Zakończone. Umówienie bez obowiązkowej daty (Jutro / W tym tygodniu / data / Bez terminu), „Zrobiony” jednym kliknięciem bez protokołu, „Nie chce” do następnego roku. Każde oznaczenie można cofnąć. Szukanie klienta na wszystkich listach naraz, gdy dzwoni.
+- Przeglądy z protokołem („Zaplanowane”, „Wykonane”) działają jak dotąd i same trafiają na „Umówione” i „Zakończone”.
+- Naklejka QR przy kliencie: „jest” albo „brak” i przycisk „Dodaj naklejkę QR” (jedno urządzenie — od razu skaner, kilka — karta klienta z wyborem urządzenia).
+- Start od SMS-ów wysłanych od 1.11.2026 — wcześniejszych nie było jak rozliczyć. Tylko administrator.
+- Zeskanowany klient lub zgłoszenie otwierają się w „Serwisach” raz; ponowne wejście pokazuje listę, a nie poprzedniego klienta.
+- Baza (zgoda właściciela 23.12.2026): nowa tabela `private.sms_service_followups_v1551` i dwie funkcje tylko dla administratora z MFA. Istniejące tabele, klienci, urządzenia, montaże i SMS-y bez zmian. Wycofanie: `docs/sms-service-followups-rollback-v1551.sql`.
+- Testy: `smoke-sms-followups-v1551` (prawdziwy SQL, reguły list, zgodność atrapy), E2E `mobile-sms-followups-v1551` i `desktop-sms-followups-v1551`.
+
 ## 15.50
 - Fakturownia (zgłoszenie właściciela 23.12.2026, faktura 23/12/2026): faktura nie wiązała się sama, gdy właściciel zmienił w formularzu opis pozycji („klimatyzatory” zamiast „klimatyzatora”). Od 13.60 opis musiał być identyczny co do znaku. **Decyzja właściciela: opis pozycji jest dowolny i nie jest sprawdzany.** Przy zmienionym opisie wystarczy ta sama kartoteka klienta i ten sam nabywca (firma: NIP, osoba: nazwa i adres).
 - Bez zmian: jedyna nowa wystawiona faktura VAT od otwarcia formularza, okno 2 godzin, brak równoległego wystawiania i innego montażu klienta bez faktury, blokada faktury już powiązanej i faktury innego montażu. Zmieniony opis i jednocześnie inny klient, NIP lub adres — nadal wybór ręczny.

@@ -24,16 +24,18 @@ test('14.90 komputer: przełącznik trybu ciemnego, zapamiętanie i czytelność
     ['Centrum 360', '20-centrum'],
     ['Montaże', '21-montaze'],
     ['Kalendarz', '22-kalendarz'],
-    ['Urządzenia', '23-urzadzenia'],
+    ['Serwisy', '23-serwisy'],
+    ['Serwisy', '23b-katalog-urzadzen', 'Katalog urządzeń'],
     ['Kontrahenci', '24-kontrahenci'],
     ['SMS', '25-sms'],
     ['Protokoły', '26-protokoly'],
     ['Diagnostyka', '27-diagnostyka'],
   ];
-  for (const [label, name] of modules) {
+  for (const [label, name, tab] of modules) {
     await page.locator('.adminDesktopNavItem', { hasText: new RegExp(`^${label}$`) }).first().click();
+    if (tab) await page.getByRole('button', { name: tab }).click();
     await page.waitForTimeout(400);
-    expectReadable(await shot(page, testInfo, name), `komputer: ${label}`);
+    expectReadable(await shot(page, testInfo, name), `komputer: ${tab || label}`);
   }
 
   await page.locator('.adminDesktopNavItem', { hasText: /^Montaże$/ }).first().click();

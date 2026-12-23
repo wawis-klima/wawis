@@ -68,7 +68,7 @@ async function loginAs(page, theme) {
 const LISTS = [
   { name: 'Montaże', nav: 'Montaże', row: '.desktopJobsTable tbody tr', details: '.desktopJobsDetailsPane' },
   { name: 'Kontrahenci', nav: 'Kontrahenci', open: (page) => page.getByRole('button', { name: /Wszyscy kontrahenci/i }).click(), row: '.contractorsTable tbody tr' },
-  { name: 'Urządzenia', nav: 'Urządzenia', row: '.devicesTable tbody tr', details: '.devicesSidePanel', clickInRow: '.devicesRowDetailsButton', close: 'Zamknij' },
+  { name: 'Urządzenia', nav: 'Serwisy', open: (page) => page.getByRole('button', { name: 'Katalog urządzeń' }).click(), row: '.devicesTable tbody tr', details: '.devicesSidePanel', clickInRow: '.devicesRowDetailsButton', close: 'Zamknij' },
   { name: 'Tankowania', nav: 'Tankowania', open: (page) => page.getByText('Wszystkie samochody', { exact: true }).first().click(), row: '.fuelHistoryList .fuelHistoryRow' },
   { name: 'Zgłoszenia', nav: 'Zgłoszenia', row: '[data-testid="service-request-row"]' },
 ];

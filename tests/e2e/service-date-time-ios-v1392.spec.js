@@ -122,7 +122,8 @@ test.describe('@mobile WebKit Safari — serwis data i godzina', () => {
       }
     }
   });
-  test('14.04: cztery zakładki serwisu (Szukaj, Zaplanowane, Wykonane, Kosz) w jednym rzędzie i klikalne', async ({ page }) => {
+  // 15.51: doszła zakładka „Po SMS” — pięć zakładek w dwóch rzędach (2 + 3), żadna nieucięta.
+  test('14.04/15.51: pięć zakładek serwisu w dwóch rzędach, pełne nazwy i klikalne', async ({ page }) => {
     await login(page, ADMIN);
     await page.locator('.moduleSwitcherMobile button[data-module="devices"]').click();
     await expect(page.locator('.serviceAdminNav')).toBeVisible();
@@ -137,9 +138,11 @@ test.describe('@mobile WebKit Safari — serwis data i godzina', () => {
             return { text: b.textContent.trim(), top: Math.round(box.top), h: box.height, right: box.right,
               clipped: b.scrollWidth > b.clientWidth + 1, hit: t === b || b.contains(t) }; }) };
       });
-      expect(r.items.map(i => i.text)).toEqual(['Szukaj', 'Zaplanowane', 'Wykonane', 'Kosz']);
+      expect(r.items.map(i => i.text)).toEqual(['Po SMS', 'Szukaj', 'Zaplanowane', 'Wykonane', 'Kosz']);
       expect(r.pageOverflow).toBeLessThanOrEqual(2);
-      expect(new Set(r.items.map(i => i.top)).size).toBe(1);
+      expect(new Set(r.items.slice(0, 2).map(i => i.top)).size).toBe(1);
+      expect(new Set(r.items.slice(2).map(i => i.top)).size).toBe(1);
+      expect(r.items[2].top).toBeGreaterThan(r.items[0].top);
       for (const item of r.items) {
         expect(item.h).toBeGreaterThanOrEqual(44);
         expect(item.right).toBeLessThanOrEqual(r.navRight + 1);

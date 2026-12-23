@@ -50,7 +50,7 @@ export default function QrStickerResolver({ code, supabase, isAdmin, onOpenJob, 
             <p className="qrScannerHint">Ta naklejka nie jest jeszcze przypisana do żadnego urządzenia.</p>
             <p className="qrScannerHint">
               Aby ją przypisać, otwórz montaż → rozwiń urządzenie → „Przypisz naklejkę QR”
-              {isAdmin ? ' albo w Urządzeniach wybierz klienta i urządzenie.' : '.'}
+              {isAdmin ? ' albo w Serwisach wybierz klienta i urządzenie.' : '.'}
             </p>
           </>
         ) : null}
@@ -72,7 +72,7 @@ export default function QrStickerResolver({ code, supabase, isAdmin, onOpenJob, 
                 </button>
               ) : null}
               {!device.job_id && !(isAdmin && device.contractor_id) ? (
-                <p className="qrScannerHint">Urządzenie nie ma powiązanego montażu. Szczegóły zobaczy administrator w Urządzeniach.</p>
+                <p className="qrScannerHint">Urządzenie nie ma powiązanego montażu. Szczegóły zobaczy administrator w Serwisach.</p>
               ) : null}
             </div>
           </>

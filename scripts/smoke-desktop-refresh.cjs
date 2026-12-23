@@ -26,7 +26,7 @@ assert.doesNotMatch(shellSource, /Użytkownicy/);
 assert.doesNotMatch(shellSource, /key:\s*'settings'/);
 assert.doesNotMatch(shellSource, /key:\s*'users'/);
 assert.match(shellSource, /Kontrahenci/);
-assert.match(shellSource, /Urządzenia/);
+assert.match(shellSource, /Serwisy/); // 15.51: moduł „Urządzenia” nazywa się „Serwisy” (katalog urządzeń jest jego zakładką)
 assert.match(shellSource, /Jan|Administrator|profile\?\.role/);
 assert.doesNotMatch(shellSource, /Klienci/);
 assert.doesNotMatch(shellSource, /Przeglądy/);

@@ -42,7 +42,8 @@ for (const width of [1280, 1366, 1440]) {
 
     test('Urządzenia: znaczek statusu mieści się w swojej kolumnie', async ({ page }) => {
       await login(page, ADMIN);
-      await openModule(page, 'URZĄDZENIA');
+      await openModule(page, 'SERWISY');
+      await page.getByRole('button', { name: 'Katalog urządzeń' }).click();
       const badge = page.locator('.devicesTable .devicesStatusBadge').first();
       await expect(badge).toBeVisible();
       const overflow = await badge.evaluate((element) => element.getBoundingClientRect().right - element.closest('td').getBoundingClientRect().right);

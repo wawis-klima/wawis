@@ -154,7 +154,7 @@ function runDevicesModuleSmoke() {
   const devicesPanelSource = fs.readFileSync(devicesPanelPath, 'utf8');
 
   assert.match(adminDesktopShellSource, /key:\s*['"]devices['"]/);
-  assert.match(adminDesktopShellSource, /label:\s*['"]Urządzenia['"]/);
+  assert.match(adminDesktopShellSource, /label:\s*['"]Serwisy['"]/);
   assert.match(appSource, /activeModule === "devices"/);
   assert.match(appSource, /DevicesAndServicesPanel/, 'Desktop zachowuje katalog urządzeń i dodaje serwisy.');
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'src/components/devices/DevicesAndServicesPanel.jsx'),'utf8'), /DevicesPanel/, 'Istniejący katalog jest nadal używany w widoku desktop.');
