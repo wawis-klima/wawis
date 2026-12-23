@@ -1,3 +1,9 @@
+## 15.46
+- Komputer, szczegóły montażu (zgłoszenie właściciela 23.12.2026): „Wystaw fakturę” kończyło się komunikatem „Przeglądarka zablokowała nowe okno”, mimo zezwolenia na wyskakujące okna. Teraz przy zablokowanym oknie WAWIS przygotowuje fakturę normalnie i pokazuje pod nagłówkiem link „Otwórz formularz w Fakturowni”.
+- Zablokowane okno = brak okna, wyjątek z `window.open`, okno od razu zamknięte albo nieudane przejście do formularza. Link znika po zmianie montażu i po potwierdzeniu faktury. Gdy okno się otwiera, działanie bez zmian.
+- Test E2E `desktop-invoice-blocked-window-v1546` (trzy warianty blokady i okno niezablokowane; na 15.45 warianty blokady nie przechodzą). Atrapa Supabase obsługuje akcję `prepare` funkcji `fakturownia-client`.
+- Fakturę nadal zapisuje użytkownik w Fakturowni. Bez zmian w bazie, funkcjach serwera i na telefonie.
+
 ## 15.45
 - Kopie zapasowe (zgoda właściciela 23.12.2026): jednorazowy workflow `.github/workflows/backup-secret-compare.yml` „WAWIS porównaj kandydata hasła kopii”. Właściciel wpisuje znalezione ciągi jako sekrety `KANDYDAT_1..3` w środowisku `wawis-backup` i uruchamia ręcznie; wynik podaje tylko nazwę zgodnego sekretu: hasło szyfrowania, cały `BACKUP_DB_URL`, hasło konta `wawis_backup` z tego adresu, klucze R2 i Supabase. Wartości nigdzie nie są wypisywane. Tylko ręczne uruchomienie, `contents: read`, bez checkout i zewnętrznych akcji, bez dostępu do R2, bazy i plików. Cel: ustalić, czy właściciel ma hasło szyfrowania kopii, zanim przeniesiemy repozytorium.
 - Instrukcja w `docs/BACKUP-R2.md` („Sprawdzenie znalezionego hasła lub klucza”). Test `smoke-backup-secret-compare-v1545` (grupa infra) uruchamia prawdziwy skrypt z workflow na fikcyjnych wartościach i sprawdza, że w wyniku nie ma wartości ani ich fragmentów.

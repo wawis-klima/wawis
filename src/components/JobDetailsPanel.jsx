@@ -1,6 +1,7 @@
 import React from "react";
 import "./job-details-invoice-v1210.css";
 import "./job-details-desktop-v1215.css";
+import "./fakturownia-fallback-link.css";
 import { IconCalendar, IconCamera, IconCheckCircle, IconClock, IconFileText, IconImage, IconMail, IconMapPin, IconMessageCircle, IconPhone, IconUsers } from "./ui.jsx";
 import { getInitials, getJobTypeClass, getJobTypeLabel, getViewerNames, renderInitialBadges } from "../utils/jobHelpers.jsx";
 import JobAddressLink from "./JobAddressLink.jsx";
@@ -130,6 +131,8 @@ export default function JobDetailsPanel({
   const [commentSaving, setCommentSaving] = React.useState(false);
   const [vatInvoiceSaving, setVatInvoiceSaving] = React.useState(false);
   const [fakturowniaOpening, setFakturowniaOpening] = React.useState(false);
+  // Link do formularza Fakturowni pokazywany, gdy przeglądarka (lub jej rozszerzenie) zablokuje nowe okno.
+  const [fakturowniaFallbackUrl, setFakturowniaFallbackUrl] = React.useState('');
   const [fakturowniaVerifying, setFakturowniaVerifying] = React.useState(false);
   const [invoiceVerificationMessage, setInvoiceVerificationMessage] = React.useState('');
   const [invoiceVerificationCandidates, setInvoiceVerificationCandidates] = React.useState([]);
@@ -162,6 +165,11 @@ export default function JobDetailsPanel({
     fakturowniaVerificationRef.current = null;
     fakturowniaVerificationBusyRef.current = false;
   }, [selectedJobId]);
+
+  // Link dotyczy jednego montażu i traci sens po potwierdzeniu faktury.
+  React.useEffect(() => {
+    setFakturowniaFallbackUrl('');
+  }, [selectedJobId, selectedJob?.vat_invoice_fakturownia_confirmed]);
 
   React.useEffect(() => {
     setDesktopDevicesExpanded(!selectedJobIsCompleted);
@@ -505,21 +513,27 @@ export default function JobDetailsPanel({
   async function handleOpenFakturowniaInvoice() {
     if (!isAdmin || !isCompletedJob || !selectedJobId || fakturowniaOpening) return;
 
-    const invoiceWindow = window.open('about:blank', '_blank');
-    if (!invoiceWindow) {
-      window.alert('Przeglądarka zablokowała nowe okno. Zezwól na wyskakujące okna dla aplikacji WAWIS i spróbuj ponownie.');
-      return;
+    // Okno otwieramy od razu po kliknięciu. Rozszerzenia blokujące reklamy potrafią je zablokować mimo zezwolenia
+    // w przeglądarce — wtedy przygotowujemy fakturę normalnie i pokazujemy zwykły link do formularza.
+    let invoiceWindow = null;
+    try {
+      invoiceWindow = window.open('about:blank', '_blank');
+    } catch (error) {
+      console.warn('Przeglądarka odrzuciła otwarcie nowego okna.', error);
     }
 
-    try {
-      invoiceWindow.opener = null;
-      invoiceWindow.document.title = 'Łączenie z Fakturownią';
-      invoiceWindow.document.body.innerHTML = '<div style="font-family:Arial,sans-serif;padding:28px;color:#263845">Łączenie z Fakturownią…</div>';
-    } catch {
-      // Puste okno może zostać zabezpieczone przez przeglądarkę; nawigacja nadal zadziała.
+    if (invoiceWindow) {
+      try {
+        invoiceWindow.opener = null;
+        invoiceWindow.document.title = 'Łączenie z Fakturownią';
+        invoiceWindow.document.body.innerHTML = '<div style="font-family:Arial,sans-serif;padding:28px;color:#263845">Łączenie z Fakturownią…</div>';
+      } catch {
+        // Puste okno może zostać zabezpieczone przez przeglądarkę; nawigacja nadal zadziała.
+      }
     }
 
     setFakturowniaOpening(true);
+    setFakturowniaFallbackUrl('');
     setInvoiceVerificationMessage('');
     setInvoiceVerificationCandidates([]);
     setInvoiceEmergencyExpanded(false);
@@ -537,9 +551,20 @@ export default function JobDetailsPanel({
           invoiceOid: String(prepared.invoiceOid || ''),
         };
       }
-      invoiceWindow.location.replace(prepared.invoiceUrl);
+      let opened = false;
+      if (invoiceWindow && !invoiceWindow.closed) {
+        try {
+          invoiceWindow.location.replace(prepared.invoiceUrl);
+          opened = true;
+        } catch (error) {
+          console.warn('Nie udało się przejść do Fakturowni w nowym oknie.', error);
+          try { invoiceWindow.close(); } catch {}
+        }
+      }
+      // Użytkownik mógł w tym czasie wybrać inny montaż — link nie może trafić na cudzą kartę.
+      if (!opened && activeInvoiceJobIdRef.current === selectedJobId) setFakturowniaFallbackUrl(prepared.invoiceUrl);
     } catch (error) {
-      try { invoiceWindow.close(); } catch {}
+      try { invoiceWindow?.close(); } catch {}
       console.error('Nie udało się przygotować klienta w Fakturowni.', error);
       window.alert(`Nie udało się otworzyć Fakturowni. ${error?.message || ''}`.trim());
     } finally {
@@ -613,6 +638,13 @@ export default function JobDetailsPanel({
           </button>
         </div>
       </div>
+
+      {isAdmin && isCompletedJob && fakturowniaFallbackUrl ? (
+        <div className="desktopInvoiceFallbackLink" role="status">
+          <span>Przeglądarka zablokowała nowe okno. Formularz faktury jest gotowy:</span>
+          <a href={fakturowniaFallbackUrl} target="_blank" rel="noopener noreferrer">Otwórz formularz w Fakturowni</a>
+        </div>
+      ) : null}
 
       {isAdmin && isCompletedJob && !selectedJob.vat_invoice_fakturownia_confirmed ? (
         <div className="desktopInvoiceVerificationToolsV1277" aria-label="Weryfikacja faktury w Fakturowni">

@@ -1,0 +1,4 @@
+/* Link do formularza, gdy przeglądarka zablokuje nowe okno Fakturowni. */
+.desktopInvoiceFallbackLink{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border-bottom:1px solid var(--wr-line-c-e7edf6);color:var(--wr-text-slate-700);font-size:12px;line-height:1.4}
+.desktopInvoiceFallbackLink a{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.desktopInvoiceFallbackLink a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
