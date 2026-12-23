@@ -683,7 +683,14 @@ async function tryAutoMatchPreparedInvoice({
     // Never guess when the invoice text was also changed or positions are missing.
     const positions = Array.isArray(invoice.positions) ? invoice.positions : [];
     if (!positions.some((position) => normalizeText(position?.name) === positionName)) {
-      return no("Nowa faktura nie zachowała pozycji przygotowanej przez WAWIS.");
+      // WAWIS 15.50: opis pozycji można zmienić w formularzu (np. „klimatyzatorów”). Wtedy wymagamy tej samej
+      // kartoteki i tego samego nabywcy (firma: NIP, osoba: nazwa i adres) oraz opisu dostawy lub montażu klimatyzacji.
+      const sameBuyer = inspectManualInvoiceMatch(invoice, {
+        jobId, clientId: cid, buyer, invoiceNumber: normalizeText(invoice.number),
+      });
+      if (!sameBuyer.ok || !describesPreparedInstallation(positions, positionName)) {
+        return no("Nowa faktura nie zachowała pozycji przygotowanej przez WAWIS.");
+      }
     }
   }
   const verdict = inspectManualInvoiceMatch(invoice, {
@@ -696,6 +703,15 @@ async function tryAutoMatchPreparedInvoice({
   if (existingError) throw new Error("Nie udało się sprawdzić, czy faktura jest już powiązana.");
   if (existing?.length) return no("Faktura jest już powiązana z innym montażem.");
   return { invoice, reason: "" };
+}
+
+// Czy pozycje faktury opisują dostawę lub montaż klimatyzacji (albo urządzeń przygotowanej marki), a nie np. serwis.
+function describesPreparedInstallation(positions: unknown[], preparedName: string): boolean {
+  const text = privateBuyerKey(positions
+    .map((position) => normalizeText((position as Record<string, unknown> | null)?.name)).join(" "));
+  const brand = privateBuyerKey(preparedName).split(" marki ")[1] || "";
+  const airConditioning = text.includes("klimat") || Boolean(brand && text.includes(brand));
+  return airConditioning && /\b(montaz|dostaw|instalacj|zainstal)/.test(text);
 }
 
 async function getRecentIssuedInvoices(apiToken: string, clientId: string) {
