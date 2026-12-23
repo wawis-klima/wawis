@@ -1,0 +1,64 @@
+/* WAWIS 15.48 — Montaże na komputerze, lista obok otwartego montażu (zgłoszenie właściciela 23.12.2026):
+   Status to kolorowa kropka zamiast szerokiej etykiety, a odzyskane miejsce dostają Monter, Tabliczki i data.
+   Nagłówek i zawartość każdej wąskiej kolumny mają wspólną oś (środek). Lista na całą szerokość bez zmian.
+   Rozmiar liter bez zmian (decyzja właściciela 20.11.2026). */
+.desktopStatusDotV1548 {
+  display: none;
+}
+
+@media (min-width: 701px) {
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable {
+    --desktop-jobs-col-status-width: 72px !important;
+    --desktop-jobs-col-status-padding-inline-start: 6px !important;
+    --desktop-jobs-col-status-padding-inline-end: 6px !important;
+    --desktop-jobs-col-installer-width: 88px !important;
+    --desktop-jobs-col-nameplates-width: 96px !important;
+    --desktop-jobs-col-nameplates-padding-inline-start: 6px !important;
+    --desktop-jobs-col-nameplates-padding-inline-end: 6px !important;
+    /* Dwa kółka monterów w rzędzie (30 + 5 + 30), kolejne pod spodem — bez wchodzenia na Tabliczki. */
+    --desktop-jobs-col-installer-badges-row-width: 65px !important;
+    --desktop-jobs-col-installer-badges-row-min-width: 0 !important;
+    --desktop-jobs-col-installer-badges-row-max-width: 65px !important;
+    --desktop-jobs-col-installer-badges-wrap: wrap !important;
+    --desktop-jobs-col-installer-badges-justify-content: center !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable.desktopJobsTableInvoiceViewV1504 {
+    --desktop-jobs-col-date-width: 120px !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable :is([data-column="status"], [data-column="installer"], [data-column="nameplates"], [data-column="vat_invoice"], [data-column="date"]) {
+    text-align: center !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopJobsTable td:is([data-column="status"], [data-column="installer"], [data-column="nameplates"]) > .desktopCellContent {
+    justify-content: center !important;
+    text-align: center !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopStatusCell > .desktopJobTypeTag {
+    display: none !important;
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopStatusDotV1548 {
+    display: inline-block;
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid var(--wr-line-a-0f172a-120);
+    background: var(--wr-bg-blue-500);
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopStatusDotV1548.jobTypeArchive {
+    background: var(--wr-bg-green-500);
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopStatusDotV1548.jobTypeProgress {
+    background: var(--wr-bg-amber-500);
+  }
+
+  #root .twoColDesktopStatusLeft.desktopJobsSplitScroll .desktopStatusDotV1548.jobTypeFailed {
+    background: var(--wr-bg-slate-500);
+  }
+}

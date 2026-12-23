@@ -42,6 +42,8 @@ function renderStatusCell({ job }) {
     <div className="desktopCellContent desktopStatusCellContent">
       <div className="desktopStatusCell">
         <div className={`jobTypeTag desktopJobTypeTag ${getJobTypeClass(job)}`}>{getJobTypeLabel(job)}</div>
+        {/* 15.48: obok otwartego montażu status to kolorowa kropka (napis w podpowiedzi) — desktop-split-status-dot-v1548.css. */}
+        <span className={`desktopStatusDotV1548 ${getJobTypeClass(job)}`} role="img" aria-label={getJobTypeLabel(job)} title={getJobTypeLabel(job)} />
       </div>
     </div>
   );

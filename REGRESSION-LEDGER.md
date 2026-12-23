@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.48 — Lista Montaży obok otwartego montażu: nachodzące kółka i nierówne kolumny (zgłoszenie właściciela 23.12.2026)
+
+- Mechanizm: w widoku podzielonym (15.31) kolumna Monter miała 72 px z marginesami 8 px, czyli 56 px na dwa kółka po 30 px z odstępem 5 px (65 px), a wiersz kółek miał stałe 100 px — drugie kółko wchodziło na Tabliczki. Zawartość kolumn była wyrównana do lewej.
+- Zmiana: status jako kropka 14 px (kolumna 72 px zamiast 128 px), Monter 88 px, Tabliczki 96 px, wspólny środek nagłówka i zawartości.
+- Dowód: E2E `desktop-split-status-dot-v1548` — geometria każdej komórki, RED na 15.47.
+
 ## 15.47 — Ponowne „Wystaw fakturę” po wyjściu z Fakturowni (zgłoszenie właściciela 23.12.2026)
 
 - Objaw: pierwsze przygotowanie faktury udane (12:31:34), następne dla tego samego montażu i kontrahenta odrzucone (12:31:49 i 12:31:58) z komunikatem o NIP powiązanym z innym kontrahentem. Potwierdzone w logach produkcji.

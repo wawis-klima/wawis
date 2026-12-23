@@ -1,3 +1,9 @@
+## 15.48
+- Komputer, lista Montaży obok otwartego montażu (zgłoszenie właściciela 23.12.2026, zdjęcie z laptopa): Status to kolorowa kropka zamiast etykiety (Zakończone — zielona, W trakcie — bursztynowa, Nowe — niebieska, Niezrealizowane — szara; pełny napis w podpowiedzi). Odzyskane miejsce dostają Monter, Tabliczki, data i nazwa klienta.
+- Kółka dwóch monterów mieszczą się w swojej kolumnie (wcześniej wchodziły na Tabliczki), a zawartość Statusu, Montera, Tabliczek, FV i daty jest na środku pod nagłówkiem.
+- Lista na całą szerokość (bez otwartego montażu), telefon i rozmiar liter bez zmian. Bez zmian bazy i funkcji serwera.
+- Test E2E `desktop-split-status-dot-v1548` (1366, 1536, 1920; jasny i ciemny): nic nie wychodzi z komórki, środek kolumny, kropka na wierzchu.
+
 ## 15.47
 - Fakturownia (zgłoszenie właściciela 23.12.2026): po wyjściu z formularza bez wystawienia faktury ponowne „Wystaw fakturę” kończyło się błędem „Kartoteka o podanym NIP jest powiązana z innym kontrahentem”. Jeśli WAWIS przygotował już fakturę na tej kartotece dla tego samego kontrahenta (lub montażu) i tego samego NIP, funkcja serwera otwiera formularz ponownie.
 - Kartoteka w Fakturowni nie jest wtedy nadpisywana i nie powstaje nowa. Przy innym kontrahencie, innym NIP, innej kartotece albo bez wcześniejszej próby blokada działa jak dotąd.
