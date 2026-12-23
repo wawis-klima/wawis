@@ -399,6 +399,7 @@ const GROUPS = {
   infra: [
     'node scripts/smoke-backup-watchdog-db-v1537.mjs',
     'node scripts/smoke-backup-watchdog-v1532.mjs',
+    'node scripts/smoke-backup-secret-compare-v1545.mjs',
     'node scripts/smoke-version-bump-readme-v1399.cjs',
     'node scripts/smoke-postgres-readiness-v1276.mjs',
     'node scripts/smoke-fuel-tank-stock-v1263.mjs',
