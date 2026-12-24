@@ -48,6 +48,8 @@ export async function saveSmsFollowup({ supabase, contractorId, status, date = n
 
 /** Lista, na której klient jest teraz. Przegląd z protokołem (visit_*) liczy się tak samo jak oznaczenie ręczne. */
 export function smsFollowupState(row, now = new Date()) {
+  // 15.52: klient bez SMS-a jest na listach tylko dzięki oznaczeniu; po cofnięciu nie należy do żadnej.
+  if (!row?.last_sms_at && !row?.followup_status) return 'poza';
   if (row?.visit_done_at || row?.followup_status === 'zrobiony') return 'zakonczone';
   if (row?.visit_id || row?.followup_status === 'umowiony') return 'umowione';
   if (row?.followup_status === 'nie_chce') return 'nie_chce';
@@ -66,7 +68,7 @@ const byName = (a, b) => String(a.contractor_name || '').localeCompare(String(b.
 
 export function buildSmsFollowupLists(rows = [], now = new Date()) {
   const lists = { nieumowione: [], umowione: [], swieze: [], zakonczone: [], nie_chce: [] };
-  rows.forEach((row) => lists[smsFollowupState(row, now)].push(row));
+  rows.forEach((row) => lists[smsFollowupState(row, now)]?.push(row));
   // Najdłużej czekający na górze; umówione według terminu (bez terminu na końcu); zakończone od najnowszych.
   lists.nieumowione.sort((a, b) => String(a.last_sms_at).localeCompare(String(b.last_sms_at)) || byName(a, b));
   lists.swieze.sort((a, b) => String(a.last_sms_at).localeCompare(String(b.last_sms_at)) || byName(a, b));
@@ -96,7 +98,7 @@ export function devicesLabel(count) {
 }
 export function smsAgeLabel(row, now = new Date()) {
   const days = daysBetween(row?.last_sms_at, now);
-  if (days === null) return 'SMS wysłany';
+  if (days === null) return 'Dodany ręcznie'; // 15.52: oznaczony z karty klienta, bez SMS-a od 1.11.2026
   if (days <= 0) return 'SMS dzisiaj';
   return days === 1 ? 'SMS wczoraj' : `SMS ${daysLabel(days)} temu`;
 }
@@ -114,6 +116,10 @@ export function smsFollowupTermLabel(row, now = new Date()) {
   if (days === 0) return { text: `Dzisiaj${hour}`, late: false };
   if (days === 1) return { text: `Jutro, ${shortDate(date)}${hour}`, late: false };
   return { text: `${shortDate(date)}${hour}`, late: false };
+}
+/** Krótki opis zapisanego umówienia, np. do paska „Zapisano”. */
+export function bookedLabel(date, week) {
+  return !date ? 'umówiony, bez terminu' : week ? 'umówiony w tym tygodniu' : `umówiony na ${shortDate(date)}`;
 }
 export function smsFollowupDoneLabel(row) {
   return row?.visit_done_at ? `Zrobiony ${shortDate(row.visit_done_at)} · z protokołem` : `Zrobiony ${shortDate(row?.followup_at)}`;

@@ -1,3 +1,11 @@
+## 15.52
+- **„Umówiony” i „Zrobiony” na karcie klienta, także gdy nie dostał SMS-a** (prośba właściciela 24.12.2026): Serwisy → Szukaj → klient. Data nieobowiązkowa, klient trafia na te same listy „Umówione” i „Zakończone” z opisem „Dodany ręcznie”. Oznaczenie można cofnąć — klient bez SMS-a znika wtedy z list, nie wpada do „Nieumówionych”.
+- Gdy klienta nie ma na listach po SMS, przycisk „Szukaj wśród wszystkich klientów” przenosi wpisaną frazę do wyszukiwarki.
+- „Zaplanuj przegląd” nazywa się „Zaplanuj przegląd z protokołem” i działa jak dotąd.
+- Ponowne umówienie po „Zrobiony” to nowa sprawa — poprzednia zostaje w historii.
+- Baza: `sms_at` w `private.sms_service_followups_v1551` może być puste, a trzy funkcje z 15.51 przyjmują klienta bez SMS-a. Zapisane oznaczenia, klienci, montaże i SMS-y bez zmian. Wycofanie: `docs/sms-followups-any-client-rollback-v1552.sql`.
+- Testy: `smoke-sms-followups-any-client-v1552` (prawdziwy SQL od stanu 15.51), E2E `mobile-customer-followup-v1552`; wyszukiwarka klientów w atrapie telefonu.
+
 ## 15.51
 - **Moduł „Urządzenia” nazywa się teraz „Serwisy”** (prośba właściciela 23.12.2026) — na telefonie i na komputerze. Na komputerze katalog urządzeń jest drugą zakładką; z wyszukiwarki i z Centrum 360 otwiera się od razu.
 - Nowa lista **„Po SMS”** (projekt uzgodniony z właścicielem 23.12.2026): kto dostał przypomnienie SMS i co z tego wyszło. Świeży SMS (do 14 dni) → Nieumówione (samo, bez klikania) → Umówione → Zakończone. Umówienie bez obowiązkowej daty (Jutro / W tym tygodniu / data / Bez terminu), „Zrobiony” jednym kliknięciem bez protokołu, „Nie chce” do następnego roku. Każde oznaczenie można cofnąć. Szukanie klienta na wszystkich listach naraz, gdy dzwoni.

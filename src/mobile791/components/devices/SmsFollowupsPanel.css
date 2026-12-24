@@ -35,7 +35,10 @@
 .smsFollowupTerm strong{font-size:13px;color:var(--wr-text-slate-700)}
 .smsFollowupTermButtons{margin-top:0}
 .smsFollowupTermDate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:center}
-.smsFollowups .smsFollowupQuiet{background:transparent;border-color:transparent;box-shadow:none;color:var(--wr-text-slate-600)}
+.smsFollowups .smsFollowupQuiet,.smsFollowupCustomer .smsFollowupQuiet{background:transparent;border-color:transparent;box-shadow:none;color:var(--wr-text-slate-600)}
+.smsFollowups .smsFollowupSearchAll{justify-self:start;min-height:44px;font-size:14px}
+/* 15.52 — oznaczenia na karcie klienta. */
+.smsFollowupCustomer{display:grid;gap:6px;min-width:0}
 .smsFollowupDeclined{display:grid;gap:8px;justify-items:start}
 .smsFollowupDeclined .smsFollowupList{width:100%}
 .smsFollowupDeclined>.btn{min-height:44px;font-size:13px}

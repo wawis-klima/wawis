@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.52 — oznaczenia klienta bez SMS-a (prośba właściciela 24.12.2026)
+
+- Klient bez SMS-a jest na listach tylko dzięki oznaczeniu (`last_sms_at` puste). Bez oznaczenia nie należy do żadnej listy — nigdy do „Nieumówionych”.
+- Takie oznaczenie jest widoczne 300 dni; gdy klient dostanie SMS, obowiązują zasady z 15.51.
+- Wcześniejszy wykonany przegląd z protokołem nie zamyka późniejszego umówienia.
+- Dowód: `smoke-sms-followups-any-client-v1552`, E2E `mobile-customer-followup-v1552`.
+
 ## 15.51 — „Serwisy” i lista „Po SMS” (decyzje właściciela 23.12.2026)
 
 - Moduł `devices` ma nazwę „Serwisy” (telefon i komputer) i otwiera się na liście „Po SMS”. Katalog urządzeń na komputerze to zakładka (pozycja nawigacji `devices_catalog`) — wyszukiwarka i Centrum 360 muszą tam prowadzić, inaczej otworzą przeglądy zamiast urządzenia.

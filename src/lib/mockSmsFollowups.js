@@ -1,9 +1,11 @@
 // WAWIS 15.51 — „Przeglądy po SMS” w atrapach bazy (telefon i komputer), te same zasady co funkcje
-// admin_sms_followups_v1551 i admin_set_sms_followup_v1551 (supabase/migrations/20261223200000_…). Tylko dane fikcyjne.
+// admin_sms_followups_v1551 i admin_set_sms_followup_v1551 (supabase/migrations/20261223200000_… i 20261224110000_…). Tylko dane fikcyjne.
 // Prawdziwy SQL sprawdza scripts/smoke-sms-followups-v1551.mjs.
 const START = Date.parse('2026-11-01T00:00:00+01:00');
 const DAY = 86400000;
-const covers = (status, decidedAt, lastSms) => lastSms <= Date.parse(decidedAt) + (status === 'zrobiony' ? 60 : 300) * DAY;
+// 15.52: klient bez SMS-a (lastSms puste) — oznaczenie widoczne 300 dni.
+const covers = (status, decidedAt, lastSms, now) => (!lastSms ? Date.parse(decidedAt) > Date.parse(now) - 300 * DAY : lastSms <= Date.parse(decidedAt) + (status === 'zrobiony' ? 60 : 300) * DAY);
+const warsawDay = (value) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' }).format(new Date(value));
 
 export function mockSmsFollowupRpc({ store, name, payload = {}, isAdmin, userId = null, now = new Date().toISOString() }) {
   const fail = (message, code) => ({ data: null, error: { message, code } });
@@ -23,28 +25,32 @@ export function mockSmsFollowupRpc({ store, name, payload = {}, isAdmin, userId 
     if (!['umowiony', 'zrobiony', 'nie_chce', 'otwarty'].includes(status)) return fail('Nieznany stan przeglądu.', '22023');
     if (date && status !== 'umowiony') return fail('Datę podaje się tylko przy umówionym przeglądzie.', '22023');
     if (week && !date) return fail('Brakuje tygodnia przeglądu.', '22023');
-    const at = lastSms.get(contractorId);
-    if (!at) return fail('Ten klient nie dostał jeszcze SMS-a z przypomnieniem.', 'P0002');
+    if (!(store.contractors || []).some((item) => item.id === contractorId)) return fail('Nie znaleziono klienta.', 'P0002');
+    const at = lastSms.get(contractorId) || null;
     const saved = { status, visit_date: date, visit_week: Boolean(week), decided_at: now, decided_by: userId };
     const current = latest(contractorId);
-    if (current && covers(current.status, current.decided_at, at)) Object.assign(current, saved);
+    const rebooked = current?.status === 'zrobiony' && status === 'umowiony' && Date.parse(current.decided_at) < Date.parse(now) - DAY;
+    if (current && covers(current.status, current.decided_at, at, now) && !rebooked) Object.assign(current, saved);
     else store.sms_service_followups.push({ contractor_id: contractorId, ...saved });
     return { data: true, error: null };
   }
 
-  const rows = [...lastSms].sort((a, b) => b[1] - a[1]).flatMap(([contractorId, at]) => {
+  const manual = [...new Set(store.sms_service_followups.map((item) => item.contractor_id))].filter((id) => !lastSms.has(id)).map((id) => [id, null]);
+  const rows = [...[...lastSms].sort((a, b) => b[1] - a[1]), ...manual].flatMap(([contractorId, at]) => {
     const client = (store.contractors || []).find((item) => item.id === contractorId);
     if (!client) return [];
     const mark = latest(contractorId);
-    const active = mark && mark.status !== 'otwarty' && covers(mark.status, mark.decided_at, at) ? mark : null;
+    const active = mark && mark.status !== 'otwarty' && covers(mark.status, mark.decided_at, at, now) ? mark : null;
+    if (!at && !active) return [];
     const visits = (store.service_visits || []).filter((item) => item.contractor_id === contractorId && !item.deleted_at);
     const planned = visits.filter((item) => !['wykonany', 'odwolany'].includes(item.status))
       .sort((a, b) => String(a.scheduled_date).localeCompare(String(b.scheduled_date)))[0];
-    const done = visits.filter((item) => item.status === 'wykonany' && covers('zrobiony', item.performed_at, at))
+    const done = visits.filter((item) => item.status === 'wykonany' && covers('zrobiony', item.performed_at, at, now)
+      && (!active || warsawDay(item.performed_at) >= warsawDay(active.decided_at)))
       .sort((a, b) => String(b.performed_at).localeCompare(String(a.performed_at)))[0];
     return [{
       contractor_id: contractorId, contractor_name: client.company_name, phone: client.phone || null, city: client.city || null, street: client.street || null,
-      last_sms_at: new Date(at).toISOString(),
+      last_sms_at: at ? new Date(at).toISOString() : null,
       devices: (store.devices || []).filter((item) => item.contractor_id === contractorId).map((item) => ({
         id: item.id, model: item.model, serial_number: item.serial_number,
         qr_code: (store.qr_stickers || []).find((sticker) => sticker.device_id === item.id)?.code || null,

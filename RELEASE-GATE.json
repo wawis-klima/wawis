@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.51",
+  "version": "15.52",
   "scope": "full",
-  "release_branch": "release/v15.51",
+  "release_branch": "release/v15.52",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Moduł „Serwisy” z listą „Po SMS” (telefon i komputer, tylko administrator). Nowa tabela private.sms_service_followups_v1551 i dwie funkcje administratora — zgoda właściciela 23.12.2026. Istniejące tabele, dane klientów, montaży, urządzeń i SMS-ów bez zmian."
+    "notes": "„Umówiony” i „Zrobiony” na karcie klienta także bez SMS-a. Zmiana wyłącznie obiektów z 15.51 (sms_at opcjonalne, 3 funkcje), na produkcji dopiero po zgodzie właściciela i przed scaleniem. Zapisane oznaczenia, dane klientów, montaży i SMS-ów bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.51",
+    "source_branch": "release/v15.52",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.51.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.52.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.51: „Serwisy” i lista „Po SMS” (nieumówione, umówione, świeży SMS, zakończone)",
-    "release_ci": "WAWIS PR checks + smoke-sms-followups-v1551, E2E mobile-sms-followups-v1551 i desktop-sms-followups-v1551",
-    "postdeploy": "Vercel READY/15.51; liczniki listy zgodne z zapytaniem SELECT; właściciel sprawdza „Serwisy” na iPhonie."
+    "code": "15.52: umówienie i „Zrobiony” dla klienta bez SMS-a z karty klienta",
+    "release_ci": "WAWIS PR checks + smoke-sms-followups-any-client-v1552, E2E mobile-customer-followup-v1552",
+    "postdeploy": "Vercel READY/15.52; oznaczenia właściciela z 24.12 bez zmian; właściciel sprawdza na iPhonie."
   }
 }
