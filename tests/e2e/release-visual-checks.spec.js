@@ -294,9 +294,8 @@ test.describe('@mobile release visual iPhone', () => {
     }
     await page.locator('.moduleSwitcherMobile button[data-module="devices"]').click();
     await expect(page.locator('.serviceAdminPage')).toBeVisible();
-    await page.locator('.serviceAdminNav').getByRole('button', { name: 'Szukaj', exact: true }).click(); // 15.51: moduł zaczyna się od „Po SMS”
     await expect(page.locator('#service-device-search')).toBeVisible();
-    await expect(page.locator('.serviceAdminClientRow')).toHaveCount(0);
+    await expect(page.getByTestId('sms-followup-card')).toHaveCount(0);
     await page.locator('.moduleSwitcherMobile button[data-module="pricelist"]').click();
     await expect(page.locator('.wawisPricelist')).toBeVisible();
     await expect(page.locator('.wawisPricelistIntro')).toHaveCount(0);

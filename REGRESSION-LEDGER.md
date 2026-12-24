@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.53 — jedno wyszukiwanie i dobrowolny protokół (decyzje właściciela 24.12.2026)
+
+- W „Serwisach” jest dokładnie jedno pole wyszukiwania i obejmuje wszystkich klientów z urządzeniem. Nie dodawać drugiego.
+- „Zrobiony” to jedno kliknięcie bez protokołu; protokół jest osobnym, dobrowolnym krokiem i można go wystawić później.
+- „Wystaw protokół” nie tworzy drugiej wizyty, gdy klient ma niezakończoną. Samo wejście w wybór urządzeń niczego nie zapisuje.
+- Protokół wysyłamy tylko na adres zapisany u klienta; adres wpisany przy wysyłce zapisujemy po potwierdzeniu (tylko pole `email`).
+- Dowód: `smoke-service-one-search-v1553`, E2E `mobile-one-search-protocol-v1553`.
+
 ## 15.52 — oznaczenia klienta bez SMS-a (prośba właściciela 24.12.2026)
 
 - Klient bez SMS-a jest na listach tylko dzięki oznaczeniu (`last_sms_at` puste). Bez oznaczenia nie należy do żadnej listy — nigdy do „Nieumówionych”.

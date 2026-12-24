@@ -57,7 +57,7 @@ assert.deepEqual(completedServiceVisitSummary(list[0]), { dateLabel: 'Wykonano 3
 assert.deepEqual(completedServiceVisitSummary(list[1]), { dateLabel: 'Wykonano 30.10.2026', detailLabel: '1 urządzenie · wszystko sprawne', hasDefects: false });
 const admin = read('src/mobile791/components/devices/ServiceAdminPanel.jsx');
 assert.match(admin, /onClick=\{showDone\}>Wykonane<\/button>/, 'Zakładka „Wykonane” w pasku.');
-assert.match(admin, />Szukaj<\/button>[\s\S]*>Zaplanowane<\/button>[\s\S]*>Wykonane<\/button>[\s\S]*>Kosz<\/button>/, 'Kolejność zakładek.');
+assert.match(admin, />Klienci<\/button>[\s\S]*>Zaplanowane<\/button>[\s\S]*>Wykonane<\/button>[\s\S]*>Kosz<\/button>/, 'Kolejność zakładek.');
 assert.doesNotMatch(admin, /Ostatnio wykonane/, 'Wykonane nie dublują się na liście zaplanowanych.');
 assert.match(admin, /returnScreen==='done'\?showDone\(\)/, '„Wróć” z wizyty wraca do listy „Wykonane”.');
 console.log('WAWIS 14.04 partial checklist + hints + completed tab: PASS');

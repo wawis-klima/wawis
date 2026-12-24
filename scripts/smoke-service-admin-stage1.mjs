@@ -37,7 +37,8 @@ assert.equal(createCalls[0].p_operation_id,operationId);
 assert.equal(createCalls[1].p_operation_id,operationId,'Powtórna próba nie może utworzyć innej wizyty.');
 
 assert.match(api,/if \(text\.length < 2\) return \[\]/);
-assert.match(admin,/search\.trim\(\)\.length<2/,'Brak listy bez zapytania.');
+// 15.53: jedno wyszukiwanie w SmsFollowupsPanel — wszystkich klientów nadal nie pokazujemy bez wpisanej frazy.
+assert.match(read('src/mobile791/components/devices/SmsFollowupsPanel.jsx'),/if \(text\.length < MIN_CLIENT_QUERY\) return undefined;/,'Brak listy bez zapytania.');
 assert.match(admin,/createAdminServiceVisit/);
 assert.match(admin,/updateAdminServiceAssignment/);
 const people=[{id:'piotr',full_name:'Piotr Wasik',role:'Administrator'},{id:'pawel',role:'Pracownik'}];

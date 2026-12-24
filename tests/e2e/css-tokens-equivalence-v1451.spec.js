@@ -118,7 +118,7 @@ const SCENARIOS = [
       await page.locator('.moduleSwitcherMobile button[data-module="devices"]').click();
       await expect(page.locator('.serviceAdminPage')).toBeVisible();
     },
-    states: ['Po SMS', 'Szukaj', 'Zaplanowane', 'Wykonane', 'Kosz'].map((name) => ({
+    states: ['Klienci', 'Zaplanowane', 'Wykonane', 'Kosz'].map((name) => ({
       name, files: [SERVICE_CSS],
       async go(page) { await page.locator('.serviceAdminNav button', { hasText: name }).click(); },
     })),

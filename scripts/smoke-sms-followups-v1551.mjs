@@ -174,7 +174,7 @@ eq(Object.keys(mock('admin_sms_followups_v1551').data[0]).sort(), Object.keys(al
 
 // ---------- 4. Ekran ----------
 const panel = read('src/mobile791/components/devices/ServiceAdminPanel.jsx');
-ok(/useState\('followups'\)/.test(panel) && /<h2>Serwisy<\/h2>/.test(panel) && />Po SMS<\/button>/.test(panel), '„Serwisy” otwierają się na liście „Po SMS”');
+ok(/useState\('followups'\)/.test(panel) && /<h2>Serwisy<\/h2>/.test(panel) && />Klienci<\/button>/.test(panel), '„Serwisy” otwierają się na listach klientów');
 ok(/if \(!isAdmin\) return null;/.test(panel), 'ekran tylko dla administratora');
 ok(/label: "Serwisy"/.test(read('src/mobile791/components/layout/ModuleSwitcher.jsx')), 'nazwa w menu telefonu');
 ok(/key: 'devices', label: 'Serwisy'/.test(read('src/components/layout/AdminDesktopShell.jsx')), 'nazwa w menu komputera');

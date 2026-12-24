@@ -2,6 +2,8 @@
 // Baza (admin_sms_followups_v1551) podaje fakty: kiedy klient dostał SMS, czym go oznaczono i czy ma przegląd
 // z protokołem. Do której listy trafia, decydujemy tutaj — jedno miejsce dla telefonu i komputera.
 
+import { groupServiceSearchResults, searchServiceDevices } from './service-visits.js';
+
 /** Tyle dni SMS jest „świeży”. Potem klient bez odzewu sam przechodzi do „Nieumówione”. */
 export const FRESH_SMS_DAYS = 14;
 
@@ -91,6 +93,50 @@ export function filterSmsFollowups(rows = [], query = '') {
   });
 }
 
+// ---------- 15.53: jedno wyszukiwanie — wszyscy klienci z urządzeniem, razem z ich stanem na listach ----------
+export const MIN_CLIENT_QUERY = 2;
+
+/** Frazy do serwera (szuka ciągłego tekstu): wpisana, a dla kilku słów także najdłuższe z nich; numer telefonu
+ * w zapisie ze spacjami i bez, bo w bazie są oba. */
+export function clientSearchTerms(query = '') {
+  const text = String(query || '').trim().replace(/\s+/g, ' ');
+  if (text.length < MIN_CLIENT_QUERY) return [];
+  if (/^[+\d][\d\s-]*$/.test(text)) {
+    const all = text.replace(/\D/g, '');
+    const digits = /^(\+|00)/.test(text) || all.length > 9 ? all.replace(/^(00)?48/, '') : all;
+    if (digits.length < MIN_CLIENT_QUERY) return [text];
+    return [...new Set([digits, digits.match(/.{1,3}/g).join(' '), text])];
+  }
+  const longest = text.split(' ').sort((a, b) => b.length - a.length)[0];
+  return [...new Set([text, longest])].filter((term) => term.length >= MIN_CLIENT_QUERY);
+}
+
+export async function searchServiceClients({ supabase, query }) {
+  const terms = clientSearchTerms(query);
+  if (!terms.length) return [];
+  const groups = groupServiceSearchResults((await Promise.all(terms.map((term) => searchServiceDevices({ supabase, query: term })))).flat());
+  const text = String(query).trim().toLocaleLowerCase('pl').replace(/\s+/g, ' ');
+  if (/^[+\d][\d\s-]*$/.test(text) || !text.includes(' ')) return groups;
+  // Kilka słów w dowolnej kolejności („Kowalski Częstochowa”): każde musi pasować do klienta albo urządzenia.
+  const words = text.split(' ');
+  return groups.filter((group) => {
+    const all = [group.name, group.contact, group.phone, group.email, group.city, group.street,
+      ...group.devices.flatMap((device) => [device.model, device.serial_number])].filter(Boolean).join(' ').toLocaleLowerCase('pl').replace(/\s+/g, ' ');
+    return all.includes(text) || words.every((word) => all.includes(word));
+  });
+}
+
+/** Wyniki wyszukiwania: klient z list ma swój stan, pozostali — wiersz bez stanu (`outside`). Alfabetycznie. */
+export function mergeClientSearch({ groups = [], rows = [], query = '' }) {
+  const known = new Map(rows.map((row) => [row.contractor_id, row]));
+  const results = new Map(filterSmsFollowups(rows, query).map((row) => [row.contractor_id, row]));
+  groups.forEach((group) => results.set(group.id, known.get(group.id) || {
+    contractor_id: group.id, contractor_name: group.name, phone: group.phone, city: group.city, street: group.street,
+    last_sms_at: null, devices: group.devices, followup_status: null, visit_id: null, visit_done_at: null, outside: true,
+  }));
+  return [...results.values()].sort(byName);
+}
+
 export function daysLabel(count) { return count === 1 ? '1 dzień' : `${count} dni`; }
 export function devicesLabel(count) {
   const few = count % 10 >= 2 && count % 10 <= 4 && !(count % 100 >= 12 && count % 100 <= 14);
@@ -122,7 +168,7 @@ export function bookedLabel(date, week) {
   return !date ? 'umówiony, bez terminu' : week ? 'umówiony w tym tygodniu' : `umówiony na ${shortDate(date)}`;
 }
 export function smsFollowupDoneLabel(row) {
-  return row?.visit_done_at ? `Zrobiony ${shortDate(row.visit_done_at)} · z protokołem` : `Zrobiony ${shortDate(row?.followup_at)}`;
+  return row?.visit_done_at ? `Zrobiony ${shortDate(row.visit_done_at)} · z protokołem` : `Zrobiony ${shortDate(row?.followup_at)} · bez protokołu`;
 }
 
 /** Naklejki QR klienta: ile urządzeń jest bez naklejki i które. */

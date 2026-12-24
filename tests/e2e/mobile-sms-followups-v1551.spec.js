@@ -73,7 +73,7 @@ test.describe('@mobile 15.51: przeglądy po SMS', () => {
     await expect(tile(page, 'Nieumówione')).toContainText('1');
 
     // Dzwoni klient: szukanie na wszystkich listach naraz.
-    await page.getByLabel('Szukaj klienta na listach po SMS').fill('500700');
+    await page.getByLabel('Szukaj klienta').fill('500700');
     await expect(page.getByTestId('sms-followup-card')).toHaveCount(1);
     await expect(card(page, 'Klient Testowy D')).toContainText('Świeży SMS');
   });
@@ -96,7 +96,7 @@ test.describe('@mobile 15.51: przeglądy po SMS', () => {
     // Klient z listy → karta z urządzeniami i historią → powrót na tę samą listę.
     await card(page, 'Multi-Split').locator('.smsFollowupClient').click();
     await expect(page.getByText('Urządzenia klienta (1)')).toBeVisible();
-    await page.getByRole('button', { name: '← Wróć do listy po SMS' }).click();
+    await page.getByRole('button', { name: '← Wróć do listy' }).click();
     await expect(tile(page, 'Zakończone')).toHaveAttribute('aria-pressed', 'true');
     await expect(card(page, 'Multi-Split')).toBeVisible();
   });

@@ -12,7 +12,6 @@ async function openServicePanel(page) {
   await page.getByRole('button', { name: /^Serwisy$/ }).first().click();
   await page.getByRole('button', { name: 'Przeglądy serwisowe' }).click();
   await expect(page.getByLabel('Serwisy — administrator')).toBeVisible();
-  await page.locator('.serviceAdminNav').getByRole('button', { name: 'Szukaj', exact: true }).click(); // 15.51: moduł zaczyna się od „Po SMS”
 }
 
 // Aplikacja na komputerze ładuje obie atrapy (komputer i telefon); `mutate` trafia do obu. Panel serwisu na komputerze
@@ -30,11 +29,11 @@ test('15.27 komputer: przegląd serwisowy — wyszukanie, umówienie, zmiana ter
   page.on('dialog', async (dialog) => { dialogs.push(dialog.message()); await dialog.accept(); });
 
   // Wyszukiwarka (service_visit_admin_search) — po nazwie klienta.
-  await panel.getByLabel('Wyszukaj urządzenie lub klienta').fill('Testowy A');
-  const clientRow = panel.locator('.serviceAdminClientRow', { hasText: 'Klient Testowy A' });
-  await expect(clientRow).toBeVisible();
-  await expect(clientRow).toContainText('Pasujące urządzenia: 1');
-  await clientRow.click();
+  // 15.53: jedno pole na górze, wynik to karta klienta ze stanem i przyciskami.
+  await panel.getByLabel('Szukaj klienta').fill('Testowy A');
+  const clientRow = panel.getByTestId('sms-followup-card').filter({ hasText: 'Klient Testowy A' });
+  await expect(clientRow).toHaveCount(1);
+  await clientRow.locator('.smsFollowupClient').click();
   await expect(panel.getByText('Urządzenia klienta (1)')).toBeVisible();
 
   // Umówienie (service_visit_admin_create).
