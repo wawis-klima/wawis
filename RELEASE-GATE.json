@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.52",
+  "version": "15.53",
   "scope": "full",
-  "release_branch": "release/v15.52",
+  "release_branch": "release/v15.53",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "„Umówiony” i „Zrobiony” na karcie klienta także bez SMS-a. Zmiana wyłącznie obiektów z 15.51 (sms_at opcjonalne, 3 funkcje), na produkcji dopiero po zgodzie właściciela i przed scaleniem. Zapisane oznaczenia, dane klientów, montaży i SMS-ów bez zmian."
+    "notes": "Jedno wyszukiwanie w „Serwisach”, „Wystaw protokół” bez planowania wizyty, adres e-mail wpisywany przy wysyłce. Baza i funkcje serwera bez zmian. Dotyka protokołu serwisowego (ekran i kolejność kroków; zasady podpisu, zdjęć usterek i naklejek QR bez zmian)."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.52",
+    "source_branch": "release/v15.53",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.52.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.53.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.52: umówienie i „Zrobiony” dla klienta bez SMS-a z karty klienta",
-    "release_ci": "WAWIS PR checks + smoke-sms-followups-any-client-v1552, E2E mobile-customer-followup-v1552",
-    "postdeploy": "Vercel READY/15.52; oznaczenia właściciela z 24.12 bez zmian; właściciel sprawdza na iPhonie."
+    "code": "15.53: jedno wyszukiwanie, protokół z listy, e-mail przy protokole",
+    "release_ci": "WAWIS PR checks + smoke-service-one-search-v1553, E2E mobile-one-search-protocol-v1553",
+    "postdeploy": "Vercel READY/15.53; oznaczenia właściciela bez zmian; właściciel sprawdza na iPhonie."
   }
 }

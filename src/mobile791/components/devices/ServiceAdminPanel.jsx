@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  searchServiceDevices, groupServiceSearchResults, loadServiceCustomerDevices,
+  loadServiceCustomerDevices,
   loadServiceStaff, loadAdminServiceVisits, createAdminServiceVisit,
   updateAdminServiceAssignment, resolveServiceAssignment, formatServiceDate,
   trashAdminServiceVisit, restoreAdminServiceVisit, purgeAdminServiceVisit,
@@ -11,6 +11,7 @@ import { openNativePickerOnDesktop } from '../../modules/native-picker.js';
 import './ServiceAdminPanel.css';
 import SmsFollowupsPanel, { CustomerFollowup } from './SmsFollowupsPanel.jsx';
 import './SmsFollowupsPanel.css';
+import { loadSmsFollowups, saveSmsFollowup } from '../../modules/sms-followups.js';
 import ServiceExecutionPanel from './ServiceExecutionPanel.jsx';
 import { refreshServicePushContext } from '../../modules/service-visit-push-health.js';
 import QrStickerScanner from '../qr/QrStickerScanner.jsx';
@@ -89,13 +90,13 @@ function ServiceDateTimeFields({ date, time, onDateChange, onTimeChange, disable
 let handledCustomerRequest = null;
 
 export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCustomerRequest = null, onOpenJob = null, onRequestPlanned = null, allowQrOverride = false }) {
-  // 15.51: „Serwisy” zaczynają się od listy „Po SMS” (kto czeka na telefon); wybrana lista zostaje po powrocie z klienta.
+  // 15.51: „Serwisy” zaczynają się od list (kto czeka na telefon); wybrana lista i wpisana fraza zostają po powrocie z klienta.
   const [screen,setScreen] = useState('followups');
   const [followupList,setFollowupList] = useState('nieumowione');
   const [followupsKey,setFollowupsKey] = useState(0);
-  const [customerFrom,setCustomerFrom] = useState('search');
+  // 15.53: skąd otwarto protokół („Wystaw protokół” z listy albo z karty klienta) — tam wraca „Wróć”.
+  const [protocolFrom,setProtocolFrom] = useState('');
   const [search,setSearch] = useState('');
-  const [groups,setGroups] = useState([]);
   const [customer,setCustomer] = useState(null);
   const [customerDevices,setCustomerDevices] = useState([]);
   const [visits,setVisits] = useState([]);
@@ -108,10 +109,8 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
   const [notes,setNotes] = useState('');
   const [selectedTechnicians,setSelectedTechnicians] = useState([]);
   const [busy,setBusy] = useState(false);
-  const [loading,setLoading] = useState(false);
   const [message,setMessage] = useState('');
   const [error,setError] = useState('');
-  const [refreshKey,setRefreshKey] = useState(0);
   const [visitHistory,setVisitHistory] = useState(null);
   const [returnScreen,setReturnScreen] = useState('visits');
   // 14.08: naklejki QR urządzeń klienta.
@@ -129,31 +128,13 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
     return () => { active = false; };
   },[isAdmin,supabase,userId]);
 
-  useEffect(() => {
-    if (!isAdmin || !supabase || screen !== 'search' || search.trim().length < 2) {
-      setGroups([]);
-      setLoading(false);
-      return;
-    }
-    let active=true;
-    setLoading(true);
-    const timer = window.setTimeout(() => {
-      searchServiceDevices({ supabase,query:search }).then(rows => {
-        if (active) { setGroups(groupServiceSearchResults(rows)); setError(''); }
-      }).catch(err => { if(active) { setGroups([]);setError(friendlyError(err)); } })
-        .finally(() => { if(active) setLoading(false); });
-    },300);
-    return () => { active=false;window.clearTimeout(timer); };
-  },[isAdmin,supabase,screen,search,refreshKey]);
-
   const loadVisits = useCallback(async contractorId => {
     const rows=await loadAdminServiceVisits({supabase,contractorId});
     setVisits(rows);
     return rows;
   },[supabase]);
 
-  async function openCustomer(group, from = 'search') {
-    setCustomerFrom(from);
+  async function openCustomer(group) {
     setBusy(true);setError('');setMessage('');
     try {
       const [devices,history] = await Promise.all([
@@ -174,7 +155,7 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
   useEffect(() => {
     if (!openCustomerRequest?.id || !isAdmin || handledCustomerRequest === openCustomerRequest.nonce) return;
     handledCustomerRequest = openCustomerRequest.nonce;
-    setScreen('search');
+    setScreen('followups');
     const plan = openCustomerRequest.plan || null;
     openCustomer(openCustomerRequest).then((devices) => {
       if (!plan || !Array.isArray(devices)) return;
@@ -239,6 +220,67 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
     } catch(err) {setError(friendlyError(err));}
     finally {setBusy(false);}
   }
+  // 15.53: przegląd z protokołem trafia na te same listy co oznaczenia ręczne („Umówione”, „Zakończone”), także gdy
+  // klient nie dostał SMS-a. Wizyta i protokół są już zapisane — nieudane oznaczenie ich nie cofa ani nie blokuje.
+  async function syncFollowup(contractorId, next) {
+    try { await saveSmsFollowup({supabase,contractorId,...next}); } catch (_err) { /* lista pokaże stan po odświeżeniu */ }
+  }
+  // Protokół klienta bez oznaczenia = „Umówiony” na dziś: klient jest na liście od razu, a po podpisaniu przechodzi do
+  // „Zakończone” z protokołem (baza porównuje dzień przeglądu z dniem oznaczenia).
+  async function ensureBooked(contractorId) {
+    try {
+      const row=(await loadSmsFollowups({supabase})).find(r=>r.contractor_id===contractorId);
+      if (!row?.followup_status) await syncFollowup(contractorId,{status:'umowiony',date:TODAY()});
+    } catch (_err) { /* jw. */ }
+  }
+  async function releaseBooking(contractorId) {
+    try {
+      const row=(await loadSmsFollowups({supabase})).find(r=>r.contractor_id===contractorId);
+      if (row?.followup_status==='umowiony' && !row.visit_id) await syncFollowup(contractorId,{status:'otwarty'});
+    } catch (_err) { /* jw. */ }
+  }
+  // 15.53: „Wystaw protokół” bez planowania wizyty. Zaczęty lub umówiony protokół otwieramy dalej, nie tworzymy drugiego.
+  async function startProtocol(client, from) {
+    if (busy) return;
+    setBusy(true);setError('');setMessage('');
+    try {
+      const [devices,history]=await Promise.all([
+        loadServiceCustomerDevices({supabase,contractorId:client.id}),
+        loadAdminServiceVisits({supabase,contractorId:client.id}),
+      ]);
+      setCustomer(client);setCustomerDevices(devices);setVisits(history);setProtocolFrom(from);
+      const open=history.filter(v=>v.status!=='wykonany'&&v.status!=='odwolany')
+        .sort((a,b)=>String(a.scheduled_date).localeCompare(String(b.scheduled_date)))[0];
+      if (open) { setCurrentVisit(open);setScreen('execution');return; }
+      if (!devices.length) throw new Error('Ten klient nie ma urządzenia w katalogu, a protokół dotyczy urządzenia. Najpierw dodaj je w katalogu urządzeń.');
+      refreshDeviceStickers(devices);
+      setSelectedIds(devices.map(d=>d.id));setCreateOperationId(crypto.randomUUID());setScreen('protocol');
+    } catch(err) {setError(friendlyError(err));}
+    finally {setBusy(false);}
+  }
+  async function createProtocol() {
+    if (busy) return;
+    if (!selectedIds.length) {setError('Zaznacz urządzenie, które było serwisowane.');return;}
+    if (typeof navigator !== 'undefined' && navigator.onLine===false) {setError('Brak internetu. Protokół wystawisz po odzyskaniu połączenia.');return;}
+    setBusy(true);setError('');
+    try {
+      const visitId=await createAdminServiceVisit({supabase,contractorId:customer.id,deviceIds:selectedIds,date:TODAY(),time:null,notes:'',technicianId:null,operationId:createOperationId});
+      await ensureBooked(customer.id);
+      const visit=(await loadVisits(customer.id)).find(v=>v.id===visitId);
+      if (!visit) throw new Error('Protokół utworzony, ale nie udało się go otworzyć. Naciśnij „Wypełnij protokół” jeszcze raz — otworzy się ten sam.');
+      setCurrentVisit(visit);setScreen('execution');
+    } catch(err) {setError(friendlyError(err));}
+    finally {setBusy(false);}
+  }
+  async function openDoneProtocol(client) {
+    setBusy(true);setError('');setMessage('');
+    try {
+      const visit=completedServiceVisits(await loadVisits(client.id))[0];
+      if (!visit) throw new Error('Nie znaleziono protokołu. Odśwież listę.');
+      setCustomer(client);setProtocolFrom('followups');setCurrentVisit(visit);setScreen('execution');
+    } catch(err) {setError(friendlyError(err));}
+    finally {setBusy(false);}
+  }
   async function showVisits() {
     setBusy(true);setError('');setMessage('');
     try { await loadVisits(null);setScreen('visits'); }
@@ -267,6 +309,7 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
     setBusy(true);setError('');setMessage('');
     try {
       await trashAdminServiceVisit({supabase,visitId:currentVisit.id});
+      await releaseBooking(currentVisit.contractor_id);
       setCurrentVisit(null);
       await loadVisits(null);
       setScreen('visits');
@@ -333,6 +376,7 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
         try { await onRequestPlanned(requestId, visitId); }
         catch(err) { setMessage('Przegląd zapisany, ale nie udało się oznaczyć zgłoszenia jako załatwionego: '+friendlyError(err)); }
       }
+      await syncFollowup(customer.id,{status:'umowiony',date});
       const rows=await loadVisits(customer.id);
       const newVisit=rows.find(v=>v.id===visitId);
       if(newVisit) {setCurrentVisit(newVisit);setScreen('detail');}
@@ -379,6 +423,7 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
       if(writeError || data!==true) throw writeError || new Error('Nie potwierdzono odwołania.');
       const rows=await loadVisits(currentVisit.contractor_id);
       setCurrentVisit(rows.find(v=>v.id===currentVisit.id) || {...currentVisit,status:'odwolany'});
+      await releaseBooking(currentVisit.contractor_id);
       setMessage('Wizyta została odwołana.');
       refreshVisitHistory(currentVisit.id);
     } catch(err){setError(friendlyError(err));}
@@ -392,7 +437,13 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
   if (screen==='execution' && currentVisit) return <ServiceExecutionPanel
     supabase={supabase} userId={userId} visitId={currentVisit.id} isAdmin={isAdmin} allowQrOverride={allowQrOverride}
     staffNames={[staffName(currentVisit.primary_technician_id),...(currentVisit.additional_technician_ids||[]).map(staffName)].filter(s=>s && s!=='Bez przydziału')}
-    onBack={()=>{setScreen('detail');setMessage('');}}
+    backLabel={protocolFrom==='followups'?'← Wróć do listy':protocolFrom==='customer'?'← Wróć do klienta':'← Wróć do wizyty'}
+    onBack={()=>{
+      setMessage('');
+      if (protocolFrom==='customer' && customer) openCustomer(customer);
+      else setScreen(protocolFrom || 'detail');
+      setProtocolFrom('');
+    }}
     onFinalized={async (finished)=>{
       const rows=await loadVisits(currentVisit.contractor_id);
       setCurrentVisit(rows.find(v=>v.id===finished.id)||currentVisit);
@@ -401,11 +452,10 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
   return <section className="serviceAdminPage" aria-label="Serwisy — administrator">
     <header className="serviceAdminHeader">
       <h2>Serwisy</h2>
-      <p>Klienci po SMS, przeglądy i naklejki QR.</p>
+      <p>Umawianie przeglądów, protokoły i naklejki QR.</p>
     </header>
     <nav className="serviceAdminNav" aria-label="Widoki serwisu">
-      <button type="button" className={screen==='followups'?'btn primary':'btn'} onClick={()=>{setScreen('followups');setError('');setMessage('');}}>Po SMS</button>
-      <button type="button" className={screen==='search'?'btn primary':'btn'} onClick={()=>{setScreen('search');setError('');setMessage('');}}>Szukaj</button>
+      <button type="button" className={screen==='followups'?'btn primary':'btn'} onClick={()=>{setScreen('followups');setSearch('');setError('');setMessage('');}}>Klienci</button>
       <button type="button" className={screen==='visits'?'btn primary':'btn'} disabled={busy} onClick={showVisits}>Zaplanowane</button>
       <button type="button" className={screen==='done'?'btn primary':'btn'} disabled={busy} onClick={showDone}>Wykonane</button>
       <button type="button" className={screen==='trash'?'btn primary':'btn'} disabled={busy} onClick={showTrash}>Kosz</button>
@@ -413,32 +463,18 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
     {error ? <div className="errorBox" role="alert">{error}</div> : null}
     {message ? <div className="serviceAdminNotice" role="status">{message}</div> : null}
     {screen==='followups' ? <SmsFollowupsPanel supabase={supabase} list={followupList} onListChange={setFollowupList} refreshKey={followupsKey} disabled={busy}
-      onOpenCustomer={client=>openCustomer(client,'followups')} onOpenVisit={openFollowupVisit}
-      onSearchAll={text=>{setSearch(text);setScreen('search');setError('');setMessage('');}}
+      query={search} onQueryChange={setSearch} onScan={()=>{setError('');setMessage('');setQrScan({mode:'find'});}}
+      onOpenCustomer={openCustomer} onOpenVisit={openFollowupVisit}
+      onStartProtocol={client=>startProtocol(client,'followups')} onOpenProtocol={openDoneProtocol}
       onAssignSticker={device=>{setError('');setMessage('');setQrScan({mode:'assign',device:{...device,currentCode:''}});}}/> : null}
-    {screen==='search' ? <div className="card serviceAdminCard">
-      <button type="button" className="btn serviceAdminWide" onClick={()=>{setError('');setMessage('');setQrScan({mode:'find'});}} disabled={busy}>Skanuj naklejkę QR</button>
-      <label htmlFor="service-device-search">Wyszukaj urządzenie lub klienta</label>
-      <input id="service-device-search" className="input" type="search" autoComplete="off"
-        value={search} onChange={e=>setSearch(e.target.value)}
-        placeholder="Nazwisko, adres, telefon, model, numer seryjny…"/>
-      {search.trim().length<2 ? <p className="serviceAdminMuted">Wpisz przynajmniej dwa znaki. Lista pozostaje ukryta, dopóki nie wyszukasz klienta.</p>
-        : loading ? <p className="serviceAdminMuted">Wyszukiwanie…</p>
-        : !groups.length ? <p className="serviceAdminMuted">Brak pasujących urządzeń.</p>
-        : <div className="serviceAdminStack" aria-live="polite">
-            {groups.map(group=><button type="button" className="serviceAdminClientRow" key={group.id} onClick={()=>openCustomer(group)} disabled={busy}>
-              <strong>{group.name}</strong><span>{[group.street,group.city].filter(Boolean).join(', ')}</span>
-              <small>{group.phone} · Pasujące urządzenia: {group.devices.length}</small>
-            </button>)}
-          </div>}
-    </div> : null}
     {screen==='customer' && customer ? <>
-      <button type="button" className="btn" onClick={()=>{setScreen(customerFrom);setError('');setMessage('');}}>{customerFrom==='followups'?'← Wróć do listy po SMS':'← Wróć do wyszukiwarki'}</button>
+      <button type="button" className="btn" onClick={()=>{setScreen('followups');setError('');setMessage('');}}>{search.trim()?'← Wróć do wyników':'← Wróć do listy'}</button>
       <div className="card serviceAdminCard">
         <h3>{customer.name}</h3><CustomerAddress client={customer}/>
         {customer.phone ? <a href={`tel:${customer.phone.replace(/[^\d+]/g,'')}`}>{customer.phone}</a> : null}
         <CustomerFollowup key={customer.id} supabase={supabase} client={customer} disabled={busy}
-          onShowList={list=>{setFollowupList(list);setScreen('followups');setError('');setMessage('');}}/>
+          onStartProtocol={()=>startProtocol(customer,'customer')}
+          onShowList={list=>{setFollowupList(list);setSearch('');setScreen('followups');setError('');setMessage('');}}/>
         <div className="serviceAdminSectionTitle">Urządzenia klienta ({customerDevices.length})</div>
         <div className="serviceAdminStack">{customerDevices.map(d=><DeviceItem key={d.id} device={d}
           history={<>
@@ -456,12 +492,25 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
               </span>
             </div>
           </>}/>)}</div>
-        <button className="btn primary serviceAdminWide" type="button" onClick={startPlan} disabled={busy||customerDevices.length===0}>Zaplanuj przegląd z protokołem</button>
+        <button className="btn primary serviceAdminWide" type="button" onClick={startPlan} disabled={busy||customerDevices.length===0}>Zaplanuj przegląd dla pracownika</button>
         <div className="serviceAdminSectionTitle">Historia i umówione wizyty</div>
         {visits.length ? visits.map(v=><button className="serviceAdminVisitRow" type="button" key={v.id} onClick={()=>openVisit(v)}>
           <strong>{formatServiceDate(v.scheduled_date)} {v.scheduled_time?.slice(0,5)||''}</strong>
           <span>{v.items?.length||0} urządzeń · {serviceVisitStatusLabel(v)}</span>
         </button>) : <p className="serviceAdminMuted">Nie ma jeszcze umówionych ani wykonanych przeglądów z protokołem.</p>}
+      </div>
+    </> : null}
+    {screen==='protocol' && customer ? <>
+      <button type="button" className="btn" disabled={busy} onClick={()=>{setProtocolFrom('');setError('');setMessage('');setScreen(protocolFrom||'followups');}}>{protocolFrom==='customer'?'← Wróć do klienta':'← Wróć do listy'}</button>
+      <div className="card serviceAdminCard" data-testid="service-protocol-start">
+        <h3>Protokół przeglądu</h3><strong>{customer.name}</strong><CustomerAddress client={customer}/>
+        <div className="serviceAdminSectionTitle">Co było serwisowane?</div>
+        <div className="serviceAdminStack">{customerDevices.map(d=><label className="serviceAdminCheck" key={d.id}>
+          <input type="checkbox" checked={selectedIds.includes(d.id)} disabled={busy} onChange={()=>toggleId(d.id)}/>
+          <DeviceItem device={d}><small>Naklejka QR: {deviceStickers[d.id]?formatQrStickerCode(deviceStickers[d.id]):'brak'}</small></DeviceItem>
+        </label>)}</div>
+        <button type="button" className="btn primary serviceAdminWide" disabled={busy||!selectedIds.length} onClick={createProtocol}>{busy?'Otwieram…':'Wypełnij protokół'}</button>
+        <p className="serviceAdminMuted">Zaznaczysz wykonane czynności, klient podpisze się na ekranie i powstanie PDF. Potem możesz go wysłać e-mailem albo wydrukować.{!allowQrOverride&&selectedIds.some(id=>!deviceStickers[id])?' Na telefonie urządzenie w protokole musi mieć naklejkę QR — przypiszesz ją w następnym kroku.':''}</p>
       </div>
     </> : null}
     {screen==='plan' && customer ? <>
@@ -525,7 +574,7 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
         <span className="serviceAdminMuted">Status: {serviceVisitStatusLabel(currentVisit)}{currentVisit.deleted_at?' · w koszu':''}</span>
         <div className="serviceAdminSectionTitle">Urządzenia ({currentVisit.items?.length||0})</div>
         {currentVisit.items?.map(d=><DeviceItem device={d} key={d.id}/>)}
-        {!currentVisit.deleted_at&&currentVisit.status!=='odwolany'?<button className="btn primary serviceAdminWide" type="button" onClick={()=>{setScreen('execution');setError('');setMessage('');}}>
+        {!currentVisit.deleted_at&&currentVisit.status!=='odwolany'?<button className="btn primary serviceAdminWide" type="button" onClick={()=>{setProtocolFrom('');setScreen('execution');setError('');setMessage('');}}>
           {currentVisit.status==='wykonany'?'Zobacz podpisany protokół':'Wykonaj przegląd'}
         </button>:null}
         <div className="serviceAdminSectionTitle">Termin i przydział</div>

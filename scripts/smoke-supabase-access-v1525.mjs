@@ -143,6 +143,13 @@ for (const path of ['src/lib/mockSupabaseClient.js', 'src/mobile791/lib/mockSupa
   ok(/handleSharedMockRpc\(\{ name, payload, store/.test(read(path)), `${path}: atrapa woła wspólne funkcje bazy`);
 }
 for (const name of SHARED_MOCK_RPC_NAMES) { desktopMock.add(name); mobileMock.add(name); }
+// 15.53: wizyty serwisowe wspólne dla obu atrap (src/lib/mockServiceVisits.js) — tylko funkcje obsłużone porównaniem nazwy.
+for (const path of ['src/lib/mockSupabaseClient.js', 'src/mobile791/lib/mockSupabaseClient.js']) {
+  ok(/if \(isServiceVisitRpc\(name\)\)[\s\S]{0,400}mockServiceVisitRpc\(\{ name, payload, store/.test(read(path)), `${path}: atrapa woła wspólne wizyty serwisowe`);
+}
+for (const match of read('src/lib/mockServiceVisits.js').split('export function mockServiceVisitRpc')[1].matchAll(/\bname\s*===\s*['"]([a-z][a-z0-9_]+)['"]/g)) {
+  desktopMock.add(match[1]); mobileMock.add(match[1]);
+}
 // Część kodu jest wspólna (np. naklejki QR, wizyty serwisowe), więc wystarczy, że funkcję zna któraś z atrap.
 const missingInMocks = [...new Set(rpcUses.filter((use) => !desktopMock.has(use.name) && !mobileMock.has(use.name)
   && !RPC_NOT_IN_MOCKS.has(use.name) && !RPC_TOLERATED_MISSING.has(use.name)).map((use) => use.name))].sort();

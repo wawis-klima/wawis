@@ -3,6 +3,7 @@ import { createMockMfa } from '../../lib/mockMfa.js';
 import { productionTableAccessError } from '../../lib/supabaseProductionAccess.js';
 // 15.28: funkcje bazy wspólne dla obu atrap (wzorowane na definicjach produkcji).
 import { handleSharedMockRpc, recordMobileChange } from '../../lib/mockSharedRpc.js';
+import { attachEmbeddedTables, isServiceVisitRpc, mockServiceProtocolEmail, mockServiceVisitRpc } from '../../lib/mockServiceVisits.js';
 const MOCK_SESSION_KEY = 'klima-mock-supabase-session';
 const MOCK_STORE_KEY = 'klima-mock-supabase-store-v3';
 const MOCK_RESET_EVENT = 'klima:mock-reset';
@@ -304,7 +305,13 @@ class MockQueryBuilder {
     this.onMutation = onMutation;
   }
 
-  select() {
+  select(columns) {
+    if (typeof columns === 'string') this.selectSpec = columns; // 15.53: dołączane tabele wizyt serwisowych
+    return this;
+  }
+
+  not(field, operator, value) {
+    if (operator === 'is') this.filters.push((item) => (item?.[field] ?? null) !== value);
     return this;
   }
 
@@ -458,6 +465,7 @@ class MockQueryBuilder {
       const filtered = this.applyFilters(table);
       for (const item of filtered) Object.assign(item, this.pendingMutation.payload, { updated_at: nowIso() });
       this.onMutation?.({ table: this.tableName, event: 'UPDATE', newRows: filtered, oldRows: [] });
+      if (this.maybeSingleMode) return { data: clone(filtered[0] || null), error: null }; // jak Supabase i atrapa komputera (14.39)
       return { data: clone(filtered), error: null };
     }
 
@@ -476,7 +484,12 @@ class MockQueryBuilder {
 
     let rows = this.applyWindow(this.applySort(this.applyFilters(table)));
     if (this.maybeSingleMode) rows = rows[0] || null;
-    return { data: clone(rows), error: null };
+    const result = clone(rows);
+    if (/^service_visit/.test(this.tableName)) {
+      const embedError = attachEmbeddedTables({ rows: result, spec: this.selectSpec, tableName: this.tableName, store: this.store });
+      if (embedError) return { data: null, error: { ...embedError } };
+    }
+    return { data: result, error: null };
   }
 }
 
@@ -745,6 +758,17 @@ export function createMockSupabaseClient() {
         }
           return mutated;
         }
+      }
+      // 15.53: wizyty serwisowe i protokół — wspólne z atrapą komputera.
+      if (isServiceVisitRpc(name)) {
+        const meId = restoreSession(store.users)?.user?.id || '';
+        const meRole = String((store.profiles || []).find((item) => String(item.id) === String(meId))?.role || '');
+        const result = mockServiceVisitRpc({ name, payload, store, meId, meRole, nowIso, storedFile: (path) => {
+          const file = storageObjects.get(`service-visit-files/${path}`);
+          return file ? { size: file.size ?? file.byteLength ?? 0 } : null;
+        } });
+        if (!result.error) persistSharedStore(null);
+        return result;
       }
       // 14.76: Diagnostyka — logowania kont i blokada (jak admin_list_user_logins_v1476 / admin_set_user_blocked_v1476).
       if (name === 'admin_list_user_logins_v1476' || name === 'admin_set_user_blocked_v1476') {
@@ -1185,6 +1209,10 @@ export function createMockSupabaseClient() {
     },
     functions: {
       async invoke(name, options = {}) {
+        if (name === 'send-service-visit-protocol-email') {
+          const meId = restoreSession(store.users)?.user?.id || '';
+          return mockServiceProtocolEmail({ body: options?.body, store, meId, meRole: (store.profiles || []).find((item) => String(item.id) === String(meId))?.role || '', nowIso });
+        }
         // 14.46: wcześniej „body.nip” przed deklaracją body (błąd TDZ w atrapie 14.40).
         if (name === 'gus-bir-lookup') return { data: { found: true, nip: options?.body?.nip, name: 'FIRMA Z GUS SP. Z O.O.', street: 'Siedzibowa 1', city: 'Warszawa', postalCode: '00-001', source: 'GUS REGON BIR' }, error: null };
         if (name === 'fakturownia-client' && options?.body?.action === 'invoice_pdf') {

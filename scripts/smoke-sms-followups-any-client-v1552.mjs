@@ -140,5 +140,5 @@ eq(mock('admin_set_sms_followup_v1551', { p_contractor_id: 'brak', p_status: 'zr
 
 eq([bookedLabel(null, false), bookedLabel('2026-12-27', true), bookedLabel('2026-12-30', false)], ['umówiony, bez terminu', 'umówiony w tym tygodniu', 'umówiony na 30.12.2026'], 'opis zapisu');
 const panel = read('src/mobile791/components/devices/ServiceAdminPanel.jsx');
-ok(/<CustomerFollowup /.test(panel) && /Zaplanuj przegląd z protokołem/.test(panel), 'karta klienta: umówienie bez protokołu i z protokołem');
+ok(/<CustomerFollowup /.test(panel) && /Zaplanuj przegląd dla pracownika/.test(panel), 'karta klienta: umówienie i planowanie z przydziałem');
 console.log(`PASS: WAWIS 15.52 „Umówiony” i „Zrobiony” bez SMS-a — SQL, listy, atrapa (${checks} sprawdzeń)`);

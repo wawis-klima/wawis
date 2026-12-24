@@ -5,6 +5,17 @@ export function validServiceProtocolEmail(value) {
  const email=normalizeServiceProtocolEmail(value);
  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254;
 }
+/** 15.53: adres wpisany przy protokole zapisujemy w danych klienta (serwer wysyła tylko na adres zapisany w WAWIS). */
+export async function saveServiceClientEmail({supabase,contractorId,email}) {
+ const value=normalizeServiceProtocolEmail(email);
+ if(!contractorId)throw new Error('Nie wskazano klienta.');
+ if(!validServiceProtocolEmail(value))throw new Error('Wpisz prawidłowy adres e-mail klienta.');
+ if(typeof navigator!=='undefined'&&navigator.onLine===false)throw new Error('Brak internetu. Adres nie został zapisany.');
+ const {data,error}=await supabase.from('contractors').update({email:value}).eq('id',contractorId).select('id,email').single();
+ if(error)throw error;
+ if(normalizeServiceProtocolEmail(data?.email)!==value)throw new Error('Serwer nie potwierdził zapisu adresu e-mail.');
+ return value;
+}
 function storageKey(visitId,protocolId) {
  return 'wawis-service-email:'+visitId+':'+protocolId;
 }

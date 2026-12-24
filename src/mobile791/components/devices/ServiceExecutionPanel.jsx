@@ -6,7 +6,10 @@ import {
   openServiceProtocolPdf,printServiceProtocol,deleteServiceVisitPhoto,
   loadServicePhotoUrls,servicePhotoUrlIsFresh,loadServicePhotoUploaders
 } from '../../modules/service-visit-execution.js';
-import { sendServiceProtocolEmail, hasUncertainServiceEmailAttempt } from '../../modules/service-visit-email.js';
+import {
+  sendServiceProtocolEmail, hasUncertainServiceEmailAttempt, normalizeServiceProtocolEmail,
+  saveServiceClientEmail, validServiceProtocolEmail,
+} from '../../modules/service-visit-email.js';
 import { loadServiceVisitHistory } from '../../modules/service-visits.js';
 import './ServiceAdminPanel.css';
 import './mobile-device-wizard.css';
@@ -24,7 +27,7 @@ import {
 function newDraft(item) {
  return {checklist:normalizeServiceChecklist(item.checklist),result:item.result||'',notes:item.notes||''};
 }
-export default function ServiceExecutionPanel({supabase,userId,visitId,staffNames,onBack,onFinalized,isAdmin=false,allowQrOverride=false}) {
+export default function ServiceExecutionPanel({supabase,userId,visitId,staffNames,onBack,onFinalized,isAdmin=false,allowQrOverride=false,backLabel='← Wróć do wizyty'}) {
  // 14.25: brak naklejki QR może ominąć tylko administrator w wersji na komputerze (na iPhonie wymagana od każdego).
  const canOverrideQr=isAdmin&&allowQrOverride;
  const [visit,setVisit]=useState(null);
@@ -38,6 +41,8 @@ export default function ServiceExecutionPanel({supabase,userId,visitId,staffName
  const [signatureOpen,setSignatureOpen]=useState(false);
  const [signatureDataUrl,setSignatureDataUrl]=useState('');
  const [emailHistory,setEmailHistory]=useState(null);
+ // 15.53: adres e-mail wpisywany przy protokole; null = jeszcze nie zmieniany (pokazujemy zapisany u klienta).
+ const [emailDraft,setEmailDraft]=useState(null);
  const [photoUrls,setPhotoUrls]=useState({});
  const [photoUrlError,setPhotoUrlError]=useState(false);
  const [preview,setPreview]=useState(null);
@@ -294,20 +299,29 @@ export default function ServiceExecutionPanel({supabase,userId,visitId,staffName
  }
  async function protocolAction(action) {
    if(!protocol)return;
-   setBusy(action);setError('');
+   setBusy(action);setError('');setMessage('');
    try {
      if(action==='open') await openServiceProtocolPdf({supabase,record:protocol});
      if(action==='print') await printServiceProtocol({supabase,record:protocol});
      if(action==='email') {
-       const recipient=visit.client?.email||'';
+       const saved=normalizeServiceProtocolEmail(visit.client?.email);
+       const recipient=emailDraft===null?saved:normalizeServiceProtocolEmail(emailDraft);
+       const changed=recipient!==saved;
+       if(!validServiceProtocolEmail(recipient))throw new Error(recipient?'Popraw adres e-mail klienta — ten jest nieprawidłowy.':'Wpisz adres e-mail klienta.');
        const uncertain=hasUncertainServiceEmailAttempt({visitId:visit.id,protocolId:protocol.id});
        // Po niepewnym wyniku: jedno wyraźne pytanie i dopiero wtedy nowa, kontrolowana próba.
        const question=uncertain
          ?'Poprzednia wysyłka do '+recipient+' ma nieustalony wynik — klient mógł już otrzymać e-mail. Sprawdź historię wysyłek poniżej.\n\nWysłać protokół ponownie?'
-         :'Wyślij podpisany protokół e-mailem do '+recipient+'?';
+         :'Wyślij podpisany protokół e-mailem do '+recipient+'?'+(changed?'\n\nAdres zostanie zapisany w danych klienta.':'');
        if(!window.confirm(question))return;
+       let target=visit;
+       if(changed){
+         await saveServiceClientEmail({supabase,contractorId:visit.contractor_id,email:recipient});
+         target={...visit,client:{...visit.client,email:recipient}};
+         setVisit(target);setEmailDraft(null);
+       }
        try {
-         const result=await sendServiceProtocolEmail({supabase,visit,protocol,forceNewAttempt:uncertain});
+         const result=await sendServiceProtocolEmail({supabase,visit:target,protocol,forceNewAttempt:uncertain});
          setMessage(result.alreadySent?'Ta wiadomość była już wcześniej potwierdzona.':'Wysłano protokół na '+result.recipient+'.');
        } finally {
          await refreshEmailHistory();
@@ -332,7 +346,7 @@ export default function ServiceExecutionPanel({supabase,userId,visitId,staffName
    ?'Nie udało się sprawdzić naklejek QR. Sprawdź internet i naciśnij „Sprawdź ponownie” przy urządzeniu.'
    :'Przypisz naklejkę QR: '+qrMissingNames+'. Bez niej nie można zakończyć przeglądu.';
  return <section className="serviceAdminPage" aria-label="Wykonanie przeglądu">
-   <button className="btn" type="button" onClick={onBack} disabled={Boolean(busy)}>← Wróć do wizyty</button>
+   <button className="btn" type="button" onClick={onBack} disabled={Boolean(busy)}>{backLabel}</button>
    <header className="serviceAdminHeader"><h2>Przegląd klimatyzacji</h2>
      <p>{visit.client?.company_name||'Klient'} · {visit.client?.city||''}</p>
      <p>Zapisano wyniki: {doneCount} z {visit.items?.length||0} urządzeń</p>
@@ -432,8 +446,13 @@ export default function ServiceExecutionPanel({supabase,userId,visitId,staffName
        <button type="button" className="btn primary" disabled={Boolean(busy)} onClick={()=>protocolAction('open')}>Otwórz PDF</button>
        <button type="button" className="btn" disabled={Boolean(busy)} onClick={()=>protocolAction('print')}>Drukuj</button>
      </div>
+     {isAdmin?<label className="serviceProtocolEmail">E-mail klienta
+       <input type="email" className="input" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false}
+         placeholder="Wpisz adres, aby wysłać protokół" disabled={Boolean(busy)}
+         value={emailDraft===null?(visit.client?.email||''):emailDraft} onChange={e=>setEmailDraft(e.target.value)}/>
+     </label>:null}
      <button type="button" className="btn serviceAdminWide" disabled={Boolean(busy)} onClick={()=>protocolAction('email')}>
-       Wyślij e-mail klientowi {visit.client?.email?'('+visit.client.email+')':''}
+       {busy==='email'?'Wysyłam…':'Wyślij protokół e-mailem'}
      </button>
      <p className="serviceAdminMuted">Wysyłka wyłącznie ręczna. Wysłane dokumenty są zapisywane w historii wysyłek.</p>
      <div className="serviceAdminSectionTitle">Historia wysyłek e-mail</div>

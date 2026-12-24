@@ -1,3 +1,12 @@
+## 15.53
+- **Jedno wyszukiwanie w „Serwisach”** (uwaga właściciela 24.12.2026: „żeby było tylko jedno wyszukiwanie”): pole na górze szuka wśród wszystkich klientów z urządzeniem. Na wyniku od razu widać stan (świeży SMS, umówiony, zrobiony…) i są przyciski „Umówiony” i „Zrobiony”. Słowa w dowolnej kolejności, telefon ze spacjami lub bez. Zakładka „Szukaj” zniknęła, „Po SMS” nazywa się „Klienci”, „Skanuj QR” jest obok pola.
+- **„Wystaw protokół” bez planowania wizyty**: po „Zrobiony”, z „Umówionych”, z „Zakończonych” (także później) i z karty klienta. Protokół jest dobrowolny. Zaczęty protokół otwiera się dalej, bez tworzenia drugiego; podpisany otwiera przycisk „Otwórz protokół”. Zasady protokołu bez zmian (podpis klienta, zdjęcie przy usterce, naklejka QR na telefonie).
+- **E-mail z protokołem**: adres widać i można go wpisać przy wysyłce; po potwierdzeniu zapisuje się w danych klienta.
+- Przegląd z protokołem trafia na te same listy „Umówione” i „Zakończone” także u klienta bez SMS-a; odwołanie lub usunięcie wizyty zdejmuje „Umówiony”.
+- „Zaplanuj przegląd z protokołem” → „Zaplanuj przegląd dla pracownika” (termin, godzina, przydział i powiadomienie — bez zmian działania).
+- Baza bez zmian.
+- Testy: `smoke-service-one-search-v1553`, E2E `mobile-one-search-protocol-v1553` (cały protokół na telefonie z podpisem, PDF i e-mailem); wizyty serwisowe w atrapie telefonu (`mockServiceVisits.js`, wspólne z komputerem).
+
 ## 15.52
 - **„Umówiony” i „Zrobiony” na karcie klienta, także gdy nie dostał SMS-a** (prośba właściciela 24.12.2026): Serwisy → Szukaj → klient. Data nieobowiązkowa, klient trafia na te same listy „Umówione” i „Zakończone” z opisem „Dodany ręcznie”. Oznaczenie można cofnąć — klient bez SMS-a znika wtedy z list, nie wpada do „Nieumówionych”.
 - Gdy klienta nie ma na listach po SMS, przycisk „Szukaj wśród wszystkich klientów” przenosi wpisaną frazę do wyszukiwarki.

@@ -10,15 +10,13 @@ const card = (page, name) => page.getByTestId('sms-followup-card').filter({ hasT
 const tile = (page, name) => page.locator('.smsFollowupTile').filter({ has: page.getByText(name, { exact: true }) });
 
 test.describe('@mobile 15.52: umówienie klienta bez SMS-a', () => {
-  test('z listy po SMS do wszystkich klientów: umówiony bez terminu, zmiana terminu, zrobiony, cofnięcie', async ({ page }) => {
+  test('klient z wyszukiwarki: umówiony bez terminu, zmiana terminu, zrobiony, cofnięcie', async ({ page }) => {
     await login(page, ADMIN);
     await openServices(page);
     await expect(tile(page, 'Umówione')).toContainText('0');
-    // Klienta nie ma na listach po SMS → jednym kliknięciem ta sama fraza w wyszukiwarce wszystkich klientów.
-    await page.getByLabel('Szukaj klienta na listach po SMS').fill('Testowy A');
-    await page.getByRole('button', { name: 'Szukaj wśród wszystkich klientów' }).click();
-    await expect(page.locator('#service-device-search')).toHaveValue('Testowy A');
-    await page.locator('.serviceAdminClientRow').filter({ hasText: 'Klient Testowy A' }).click();
+    // 15.53: jedno wyszukiwanie — klient bez SMS-a jest od razu w wynikach.
+    await page.getByLabel('Szukaj klienta').fill('Testowy A');
+    await card(page, 'Klient Testowy A').locator('.smsFollowupClient').click();
 
     const box = page.getByTestId('customer-followup');
     await box.getByRole('button', { name: 'Umówiony' }).click();
@@ -52,9 +50,8 @@ test.describe('@mobile 15.52: umówienie klienta bez SMS-a', () => {
   test('„Zrobiony” od razu z karty klienta, bez internetu nic nie udaje, układ bez przewijania w bok', async ({ page }) => {
     await login(page, ADMIN);
     await openServices(page);
-    await page.locator('.serviceAdminNav').getByRole('button', { name: 'Szukaj', exact: true }).click();
-    await page.locator('#service-device-search').fill('Testowy B');
-    await page.locator('.serviceAdminClientRow').filter({ hasText: 'Klient Testowy B' }).click();
+    await page.getByLabel('Szukaj klienta').fill('Testowy B');
+    await card(page, 'Klient Testowy B').locator('.smsFollowupClient').click();
     const box = page.getByTestId('customer-followup');
     await expect(box.getByRole('button', { name: 'Umówiony' })).toBeEnabled();
 
@@ -76,6 +73,6 @@ test.describe('@mobile 15.52: umówienie klienta bez SMS-a', () => {
       expect(layout, `szerokość ${width}`).toEqual({ overflow: 0, small: [], clipped: [] });
     }
     // Zwykłe umawianie przeglądu z protokołem bez zmian.
-    await expect(page.getByRole('button', { name: 'Zaplanuj przegląd z protokołem' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Zaplanuj przegląd dla pracownika' })).toBeEnabled();
   });
 });
