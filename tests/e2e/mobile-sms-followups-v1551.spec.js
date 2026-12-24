@@ -69,6 +69,7 @@ test.describe('@mobile 15.51: przeglądy po SMS', () => {
     await expect(card(page, 'Klient Testowy B')).toBeVisible();
     await card(page, 'Klient Testowy B').getByRole('button', { name: 'Nie chce' }).click();
     await page.getByRole('button', { name: /Nie chcą przeglądu: 1/ }).click();
+    await expect(page.getByText('SMS z przypomnieniem dostaną też za rok — wtedy wrócą na listę.')).toBeVisible();
     await card(page, 'Klient Testowy B').getByRole('button', { name: 'Przywróć na listę' }).click();
     await expect(tile(page, 'Nieumówione')).toContainText('1');
 

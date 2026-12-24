@@ -1,5 +1,5 @@
 // WAWIS 15.51 — „Przeglądy po SMS” w atrapach bazy (telefon i komputer), te same zasady co funkcje
-// admin_sms_followups_v1551 i admin_set_sms_followup_v1551 (supabase/migrations/20261223200000_… i 20261224110000_…). Tylko dane fikcyjne.
+// admin_sms_followups_v1551 i admin_set_sms_followup_v1551 (supabase/migrations/20261223200000_…, 20261224110000_… i 20261224164000_…). Tylko dane fikcyjne.
 // Prawdziwy SQL sprawdza scripts/smoke-sms-followups-v1551.mjs.
 const START = Date.parse('2026-11-01T00:00:00+01:00');
 const DAY = 86400000;
@@ -17,6 +17,15 @@ export function mockSmsFollowupRpc({ store, name, payload = {}, isAdmin, userId 
     if (log.sms_type !== 'service_reminder' || !['sent', 'provider_sent', 'delivered'].includes(log.status) || !(at >= START)) return;
     const device = (store.devices || []).find((item) => (log.device_id ? item.id === log.device_id : log.job_id && item.source_job_id === log.job_id));
     if (device?.contractor_id && at > (lastSms.get(device.contractor_id) || 0)) lastSms.set(device.contractor_id, at);
+  });
+  // 15.54: „Nie chce” obowiązuje do SMS-a za następny rok (kolejne przypomnienie dla urządzenia, które dostało już wcześniejsze).
+  const sentFor = (device) => (store.sms_log || []).filter((log) => log.sms_type === 'service_reminder' && ['sent', 'provider_sent', 'delivered'].includes(log.status)
+    && log.sent_at && (log.device_id ? log.device_id === device.id : log.job_id && log.job_id === device.source_job_id));
+  const nextYearSms = (contractorId, decidedAt) => (store.devices || []).filter((item) => item.contractor_id === contractorId).some((device) => {
+    const logs = sentFor(device);
+    const at = Date.parse(decidedAt);
+    return logs.some((next) => Date.parse(next.sent_at) > at && logs.some((past) => Date.parse(past.sent_at) <= at
+      && (!next.reminder_due_date || !past.reminder_due_date || next.reminder_due_date > past.reminder_due_date)));
   });
   const latest = (contractorId) => store.sms_service_followups.filter((item) => item.contractor_id === contractorId).at(-1) || null;
 
@@ -40,7 +49,8 @@ export function mockSmsFollowupRpc({ store, name, payload = {}, isAdmin, userId 
     const client = (store.contractors || []).find((item) => item.id === contractorId);
     if (!client) return [];
     const mark = latest(contractorId);
-    const active = mark && mark.status !== 'otwarty' && covers(mark.status, mark.decided_at, at, now) ? mark : null;
+    const active = mark && mark.status !== 'otwarty' && covers(mark.status, mark.decided_at, at, now)
+      && !(mark.status === 'nie_chce' && nextYearSms(contractorId, mark.decided_at)) ? mark : null;
     if (!at && !active) return [];
     const visits = (store.service_visits || []).filter((item) => item.contractor_id === contractorId && !item.deleted_at);
     const planned = visits.filter((item) => !['wykonany', 'odwolany'].includes(item.status))

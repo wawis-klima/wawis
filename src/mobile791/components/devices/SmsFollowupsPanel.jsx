@@ -187,7 +187,10 @@ export default function SmsFollowupsPanel({ supabase, list, onListChange, refres
         <button type="button" className="btn smsFollowupQuiet" aria-expanded={showDeclined} onClick={() => setShowDeclined((value) => !value)}>
           Nie chcą przeglądu: {lists.nie_chce.length} — {showDeclined ? 'ukryj' : 'pokaż'}
         </button>
-        {showDeclined ? <div className="smsFollowupList">{lists.nie_chce.map(renderCard)}</div> : null}
+        {showDeclined ? <>
+          <p className="serviceAdminMuted">SMS z przypomnieniem dostaną też za rok — wtedy wrócą na listę.</p>
+          <div className="smsFollowupList">{lists.nie_chce.map(renderCard)}</div>
+        </> : null}
       </div> : null}
       <p className="serviceAdminMuted">Listy obejmują klientów, którzy dostali SMS od 1 listopada 2026, i tych, których sam oznaczysz. Pozostałych znajdziesz w wyszukiwarce na górze.</p>
     </>}
