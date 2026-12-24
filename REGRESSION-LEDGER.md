@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.54 — „Nie chce” do SMS-a za następny rok (24.12.2026)
+
+- Przyczyna: stała liczba dni od kliknięcia (300) zamiast rocznego cyklu przypomnień. SMS-y potrafią wyjść z dużym opóźnieniem, więc odstęp do następnego bywa krótszy niż 300 dni.
+- Zasada: „Nie chce” kończy się, gdy urządzenie, które dostało już przypomnienie, dostanie następne (późniejszy `reminder_due_date`). Ponowiona wysyłka tego samego przypomnienia i pierwszy SMS dla innego urządzenia nie otwierają sprawy.
+- Dowód: `smoke-sms-followups-declined-v1554`.
+
 ## 15.53 — jedno wyszukiwanie i dobrowolny protokół (decyzje właściciela 24.12.2026)
 
 - W „Serwisach” jest dokładnie jedno pole wyszukiwania i obejmuje wszystkich klientów z urządzeniem. Nie dodawać drugiego.

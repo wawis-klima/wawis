@@ -1,3 +1,10 @@
+## 15.54
+- **„Nie chce” do SMS-a za następny rok** (zgoda właściciela 24.12.2026): klient wraca na listę, gdy jego urządzenie dostanie kolejne przypomnienie. Wcześniej liczyło się 300 dni od kliknięcia, a tegoroczne SMS-y wychodziły z opóźnieniem — co najmniej 9 z 26 klientów dostałoby SMS i nie wróciłoby na listę (pierwszy w czerwcu 2027).
+- Pierwszy SMS dla innego urządzenia tego samego klienta niczego nie otwiera. „Umówiony” i „Zrobiony” bez zmian.
+- Przy rozwiniętej liście „Nie chcą przeglądu” jest informacja, że SMS za rok i tak przyjdzie.
+- Baza: zmieniona wyłącznie funkcja listy `admin_sms_followups_v1551` (odczyt). Tabele, oznaczenia, klienci i SMS-y bez zmian. Wycofanie: `docs/sms-followups-declined-next-year-rollback-v1554.sql`.
+- Testy: `smoke-sms-followups-declined-v1554` (błąd odtworzony na funkcji z 15.52, potem poprawka; te same przypadki w atrapie).
+
 ## 15.53
 - **Jedno wyszukiwanie w „Serwisach”** (uwaga właściciela 24.12.2026: „żeby było tylko jedno wyszukiwanie”): pole na górze szuka wśród wszystkich klientów z urządzeniem. Na wyniku od razu widać stan (świeży SMS, umówiony, zrobiony…) i są przyciski „Umówiony” i „Zrobiony”. Słowa w dowolnej kolejności, telefon ze spacjami lub bez. Zakładka „Szukaj” zniknęła, „Po SMS” nazywa się „Klienci”, „Skanuj QR” jest obok pola.
 - **„Wystaw protokół” bez planowania wizyty**: po „Zrobiony”, z „Umówionych”, z „Zakończonych” (także później) i z karty klienta. Protokół jest dobrowolny. Zaczęty protokół otwiera się dalej, bez tworzenia drugiego; podpisany otwiera przycisk „Otwórz protokół”. Zasady protokołu bez zmian (podpis klienta, zdjęcie przy usterce, naklejka QR na telefonie).
