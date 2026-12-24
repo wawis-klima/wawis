@@ -9,7 +9,7 @@ import {
 } from '../../modules/service-visits.js';
 import { openNativePickerOnDesktop } from '../../modules/native-picker.js';
 import './ServiceAdminPanel.css';
-import SmsFollowupsPanel from './SmsFollowupsPanel.jsx';
+import SmsFollowupsPanel, { CustomerFollowup } from './SmsFollowupsPanel.jsx';
 import './SmsFollowupsPanel.css';
 import ServiceExecutionPanel from './ServiceExecutionPanel.jsx';
 import { refreshServicePushContext } from '../../modules/service-visit-push-health.js';
@@ -414,6 +414,7 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
     {message ? <div className="serviceAdminNotice" role="status">{message}</div> : null}
     {screen==='followups' ? <SmsFollowupsPanel supabase={supabase} list={followupList} onListChange={setFollowupList} refreshKey={followupsKey} disabled={busy}
       onOpenCustomer={client=>openCustomer(client,'followups')} onOpenVisit={openFollowupVisit}
+      onSearchAll={text=>{setSearch(text);setScreen('search');setError('');setMessage('');}}
       onAssignSticker={device=>{setError('');setMessage('');setQrScan({mode:'assign',device:{...device,currentCode:''}});}}/> : null}
     {screen==='search' ? <div className="card serviceAdminCard">
       <button type="button" className="btn serviceAdminWide" onClick={()=>{setError('');setMessage('');setQrScan({mode:'find'});}} disabled={busy}>Skanuj naklejkę QR</button>
@@ -436,6 +437,8 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
       <div className="card serviceAdminCard">
         <h3>{customer.name}</h3><CustomerAddress client={customer}/>
         {customer.phone ? <a href={`tel:${customer.phone.replace(/[^\d+]/g,'')}`}>{customer.phone}</a> : null}
+        <CustomerFollowup key={customer.id} supabase={supabase} client={customer} disabled={busy}
+          onShowList={list=>{setFollowupList(list);setScreen('followups');setError('');setMessage('');}}/>
         <div className="serviceAdminSectionTitle">Urządzenia klienta ({customerDevices.length})</div>
         <div className="serviceAdminStack">{customerDevices.map(d=><DeviceItem key={d.id} device={d}
           history={<>
@@ -453,12 +456,12 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
               </span>
             </div>
           </>}/>)}</div>
-        <button className="btn primary serviceAdminWide" type="button" onClick={startPlan} disabled={busy||customerDevices.length===0}>Zaplanuj przegląd</button>
+        <button className="btn primary serviceAdminWide" type="button" onClick={startPlan} disabled={busy||customerDevices.length===0}>Zaplanuj przegląd z protokołem</button>
         <div className="serviceAdminSectionTitle">Historia i umówione wizyty</div>
         {visits.length ? visits.map(v=><button className="serviceAdminVisitRow" type="button" key={v.id} onClick={()=>openVisit(v)}>
           <strong>{formatServiceDate(v.scheduled_date)} {v.scheduled_time?.slice(0,5)||''}</strong>
           <span>{v.items?.length||0} urządzeń · {serviceVisitStatusLabel(v)}</span>
-        </button>) : <p className="serviceAdminMuted">Nie ma jeszcze umówionych ani wykonanych przeglądów.</p>}
+        </button>) : <p className="serviceAdminMuted">Nie ma jeszcze umówionych ani wykonanych przeglądów z protokołem.</p>}
       </div>
     </> : null}
     {screen==='plan' && customer ? <>

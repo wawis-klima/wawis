@@ -177,7 +177,8 @@
     "supabase/migrations/20261219180000_fuel_market_prices_ec_bulletin_v1539.sql",
     "supabase/migrations/20261221150000_job_recycle_bin_purge_v1541.sql",
     "supabase/migrations/20261221180000_job_recycle_bin_preview_v1542.sql",
-    "supabase/migrations/20261223200000_sms_service_followups_v1551.sql"
+    "supabase/migrations/20261223200000_sms_service_followups_v1551.sql",
+    "supabase/migrations/20261224110000_sms_followups_any_client_v1552.sql"
   ],
   "migrationCoverageFrom": "20260917000000"
 }

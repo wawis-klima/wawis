@@ -14,6 +14,8 @@ export const SHARED_MOCK_RPC_NAMES = Object.freeze([
   'get_mobile_change_head', 'get_mobile_change_batch',
   // 15.51: „Przeglądy po SMS” (./mockSmsFollowups.js).
   'admin_sms_followups_v1551', 'admin_set_sms_followup_v1551',
+  // 15.52: wyszukiwarka „Serwisy → Szukaj” (wcześniej tylko w atrapie komputera).
+  'service_visit_admin_search',
 ]);
 
 const fail = (message, code) => ({ data: null, error: { message, ...(code ? { code } : {}) } });
@@ -282,6 +284,21 @@ export function recordMobileChange(store, change, now = new Date().toISOString()
  * `mobileChangeFeed` — synchronizacja przyrostowa tylko na życzenie testu (store.mockIncrementalSync = true);
  * bez tego jak dotąd błąd „funkcja nie istnieje” → aplikacja odświeża całość.
  */
+function searchServiceDevices({ store, isAdmin, payload }) {
+  if (!isAdmin) return fail('Brak uprawnień administratora', '42501');
+  const q = String(payload.p_query || '').trim().toLowerCase();
+  if (q.length < 2) return { data: [], error: null };
+  const rows = (store.devices || []).flatMap((device) => {
+    const c = (store.contractors || []).find((item) => String(item.id) === String(device.contractor_id));
+    if (!c) return [];
+    const haystack = [c.company_name, c.contact_person, c.city, c.street, c.phone, c.email, device.model, device.serial_number, device.notes].filter(Boolean).join(' ').toLowerCase();
+    if (!haystack.includes(q)) return [];
+    return [{ device_id: device.id, contractor_id: c.id, contractor_name: c.company_name, contractor_contact: c.contact_person || null, contractor_city: c.city || null, contractor_street: c.street || null, contractor_phone: c.phone || null, contractor_email: c.email || null, model: device.model, serial_number: device.serial_number, installation_date: device.installation_date || null }];
+  });
+  const limit = Math.min(Math.max(Number(payload.p_limit) || 60, 1), 100);
+  return { data: rows.sort((a, b) => String(a.contractor_name).localeCompare(String(b.contractor_name)) || String(a.model).localeCompare(String(b.model))).slice(0, limit), error: null };
+}
+
 export function handleSharedMockRpc({ name, payload = {}, store, meId = '', meRole = '', now = new Date().toISOString() }) {
   if (!SHARED_MOCK_RPC_NAMES.includes(name)) return undefined;
   const isAdmin = /^(admin|administrator)$/i.test(text(meRole).trim());
@@ -289,6 +306,7 @@ export function handleSharedMockRpc({ name, payload = {}, store, meId = '', meRo
   switch (name) {
     case 'admin_sms_followups_v1551':
     case 'admin_set_sms_followup_v1551': return mockSmsFollowupRpc({ store, name, payload, isAdmin, userId: meId, now });
+    case 'service_visit_admin_search': return searchServiceDevices({ store, isAdmin, payload });
     case 'admin_delete_job_device': return deleteJobDevice({ store, isAdmin, meId, payload });
     case 'admin_delete_job_indoor_unit': return deleteJobIndoorUnit({ store, isAdmin, meId, payload });
     case 'admin_set_job_vat_invoice_issued': {

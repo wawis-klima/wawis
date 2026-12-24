@@ -1261,19 +1261,6 @@ export function createMockSupabaseClient() {
           return { data: { ok: true, code, device_id: item.device_id }, error: null };
         }
         if (!isAdmin) return fail('Brak uprawnień', '42501');
-        if (name === 'service_visit_admin_search') {
-          const q = String(payload.p_query || '').trim().toLowerCase();
-          if (q.length < 2) return { data: [], error: null };
-          const rows = (store.devices || []).flatMap((device) => {
-            const c = (store.contractors || []).find((item) => String(item.id) === String(device.contractor_id));
-            if (!c) return [];
-            const haystack = [c.company_name, c.contact_person, c.city, c.street, c.phone, c.email, device.model, device.serial_number, device.notes].filter(Boolean).join(' ').toLowerCase();
-            if (!haystack.includes(q)) return [];
-            return [{ device_id: device.id, contractor_id: c.id, contractor_name: c.company_name, contractor_contact: c.contact_person || null, contractor_city: c.city || null, contractor_street: c.street || null, contractor_phone: c.phone || null, contractor_email: c.email || null, model: device.model, serial_number: device.serial_number, installation_date: device.installation_date || null }];
-          });
-          const limit = Math.min(Math.max(Number(payload.p_limit) || 60, 1), 100);
-          return { data: rows.sort((a, b) => String(a.contractor_name).localeCompare(String(b.contractor_name)) || String(a.model).localeCompare(String(b.model))).slice(0, limit), error: null };
-        }
         if (name === 'service_visit_admin_create') {
           if (!payload.p_operation_id) return fail('Brak identyfikatora bezpiecznego zapisu');
           if (!payload.p_contractor_id || !(store.contractors || []).some((c) => String(c.id) === String(payload.p_contractor_id))) return fail('Nie znaleziono klienta');
