@@ -3,6 +3,7 @@ import { createMockMfa } from '../../lib/mockMfa.js';
 import { productionTableAccessError } from '../../lib/supabaseProductionAccess.js';
 // 15.28: funkcje bazy wspólne dla obu atrap (wzorowane na definicjach produkcji).
 import { handleSharedMockRpc, recordMobileChange } from '../../lib/mockSharedRpc.js';
+import { mockContractorDuplicateError, mockDeviceUniqueError } from '../../lib/mockClientDeviceRules.js';
 import { attachEmbeddedTables, isServiceVisitRpc, mockServiceProtocolEmail, mockServiceVisitRpc } from '../../lib/mockServiceVisits.js';
 const MOCK_SESSION_KEY = 'klima-mock-supabase-session';
 const MOCK_STORE_KEY = 'klima-mock-supabase-store-v3';
@@ -376,6 +377,8 @@ class MockQueryBuilder {
   insert(payload) {
     if (this.denyLikeProduction('insert')) return this;
     const rows = Array.isArray(payload) ? payload : [payload];
+    const uniqueError = this.tableName === 'devices' ? mockDeviceUniqueError(this.store, rows) : null; // 15.55
+    if (uniqueError) { this.accessError = uniqueError; return this; }
     const table = this.getTable();
     const inserted = rows.map((row) => ({
       id: row.id || `mock-${this.tableName}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -479,13 +482,14 @@ class MockQueryBuilder {
 
     if (this.pendingMutation) {
       this.onMutation?.({ table: this.tableName, event: 'INSERT', newRows: this.pendingMutation, oldRows: [] });
+      if (this.maybeSingleMode) return { data: clone(this.pendingMutation[0] || null), error: null }; // 15.55: jak Supabase
       return { data: clone(this.pendingMutation), error: null };
     }
 
     let rows = this.applyWindow(this.applySort(this.applyFilters(table)));
     if (this.maybeSingleMode) rows = rows[0] || null;
     const result = clone(rows);
-    if (/^service_visit/.test(this.tableName)) {
+    if (/^(service_visit|contractors$|devices$)/.test(this.tableName)) { // 15.55: + klienci z urządzeniami
       const embedError = attachEmbeddedTables({ rows: result, spec: this.selectSpec, tableName: this.tableName, store: this.store });
       if (embedError) return { data: null, error: { ...embedError } };
     }
@@ -1019,6 +1023,8 @@ export function createMockSupabaseClient() {
         return { data: clone(contractor), error: null };
       }
       if (name === 'admin_upsert_contractor') {
+        const duplicate = mockContractorDuplicateError(store, payload); // 15.55: jak wyzwalacz na produkcji
+        if (duplicate) return { data: null, error: duplicate };
         const addresses = Array.isArray(payload.p_addresses)
           ? payload.p_addresses.map((address, index) => ({
             id: address?.id || `mock-address-${index + 1}`,

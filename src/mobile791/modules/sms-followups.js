@@ -134,7 +134,9 @@ export function mergeClientSearch({ groups = [], rows = [], query = '' }) {
     contractor_id: group.id, contractor_name: group.name, phone: group.phone, city: group.city, street: group.street,
     last_sms_at: null, devices: group.devices, followup_status: null, visit_id: null, visit_done_at: null, outside: true,
   }));
-  return [...results.values()].sort(byName);
+  // 15.55: klienci bez urządzenia w katalogu na końcu — najpierw ci, u których jest co serwisować.
+  const withoutDevice = (row) => (row.devices || []).length === 0;
+  return [...results.values()].sort((a, b) => withoutDevice(a) - withoutDevice(b) || byName(a, b));
 }
 
 export function daysLabel(count) { return count === 1 ? '1 dzień' : `${count} dni`; }

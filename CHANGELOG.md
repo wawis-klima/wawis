@@ -1,3 +1,12 @@
+## 15.55
+- **Klimatyzacje, których firma nie montowała** (właściciel 25.12.2026: „serwisuję także czasem zewnętrzne urządzenia, nie montowane przeze mnie”): urządzenie i nowego klienta dodaje się prosto w „Serwisach”, na telefonie i na komputerze. Od razu można go umówić, przypisać naklejkę QR i wystawić protokół.
+- **Jedno wyszukiwanie znajduje teraz każdego klienta**, także bez urządzenia w katalogu (dotąd był niewidoczny). Ma dopisek „Bez urządzenia w katalogu” i przycisk „Dodaj urządzenie”; na wynikach jest za klientami z urządzeniem.
+- **Nowy klient może być zapisany bez urządzenia** — dzwoni, umawiasz go, a model spisujesz na miejscu. „Wystaw protokół” u klienta bez urządzenia pokazuje krótki formularz i prowadzi prosto do protokołu (wcześniej: komunikat o błędzie).
+- Bez duplikatów: ten sam telefon, e-mail lub nazwa wskazuje klienta z bazy i pozwala dodać urządzenie jemu; zajęty numer seryjny pokazuje, u kogo jest. Ponowna próba po zerwanym połączeniu nie tworzy drugiego urządzenia.
+- Takie urządzenie nie dostaje automatycznych SMS-ów z przypomnieniem.
+- Baza bez zmian.
+- Testy: `smoke-service-client-add-v1555` (prawdziwy PostgreSQL z regułami z repozytorium), E2E `mobile-service-client-add-v1555` i `desktop-service-client-add-v1555`; atrapy odrzucają duplikaty tak jak baza (`mockClientDeviceRules.js`).
+
 ## 15.54
 - **„Nie chce” do SMS-a za następny rok** (zgoda właściciela 24.12.2026): klient wraca na listę, gdy jego urządzenie dostanie kolejne przypomnienie. Wcześniej liczyło się 300 dni od kliknięcia, a tegoroczne SMS-y wychodziły z opóźnieniem — co najmniej 9 z 26 klientów dostałoby SMS i nie wróciłoby na listę (pierwszy w czerwcu 2027).
 - Pierwszy SMS dla innego urządzenia tego samego klienta niczego nie otwiera. „Umówiony” i „Zrobiony” bez zmian.

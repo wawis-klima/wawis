@@ -3,6 +3,7 @@ import { createMockMfa } from './mockMfa.js';
 import { productionTableAccessError } from './supabaseProductionAccess.js';
 // 15.28: funkcje bazy wspólne dla obu atrap (wzorowane na definicjach produkcji).
 import { handleSharedMockRpc } from './mockSharedRpc.js';
+import { mockContractorDuplicateError, mockDeviceUniqueError } from './mockClientDeviceRules.js';
 import { attachEmbeddedTables, isServiceVisitRpc, mockServiceProtocolEmail, mockServiceVisitRpc } from './mockServiceVisits.js';
 const MOCK_SESSION_KEY = 'klima-mock-supabase-session';
 const MOCK_RESET_EVENT = 'klima:mock-reset';
@@ -352,6 +353,17 @@ class MockQueryBuilder {
     return this;
   }
 
+  // 14.14: ILIKE jak w PostgREST — % i * dowolny ciąg, _ jeden znak, bez rozróżniania wielkości liter.
+  ilike(field, pattern) {
+    const source = String(pattern ?? '')
+      .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/[%*]/g, '.*')
+      .replace(/_/g, '.');
+    const matcher = new RegExp(`^${source}$`, 'is');
+    this.filters.push((item) => matcher.test(String(item?.[field] ?? '')));
+    return this;
+  }
+
   in(field, values = []) {
     const normalized = new Set(values.map((value) => String(value)));
     this.filters.push((item) => normalized.has(String(item?.[field] ?? '')));
@@ -387,6 +399,8 @@ class MockQueryBuilder {
   insert(payload) {
     if (this.denyLikeProduction('insert')) return this;
     const rows = Array.isArray(payload) ? payload : [payload];
+    const uniqueError = this.tableName === 'devices' ? mockDeviceUniqueError(this.store, rows) : null; // 15.55
+    if (uniqueError) { this.accessError = uniqueError; return this; }
     const table = this.getTable();
     const inserted = rows.map((row) => ({
       id: row.id || `mock-${this.tableName}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -492,6 +506,7 @@ class MockQueryBuilder {
     }
 
     if (this.pendingMutation) {
+      if (this.maybeSingleMode) return { data: clone(this.pendingMutation[0] || null), error: null }; // 15.55: jak Supabase
       return { data: clone(this.pendingMutation), error: null };
     }
 
@@ -1137,6 +1152,8 @@ export function createMockSupabaseClient() {
         return { data: clone(index >= 0 ? store.devices[index] : device), error: null };
       }
       if (name === 'admin_upsert_contractor') {
+        const duplicate = mockContractorDuplicateError(store, payload); // 15.55: jak wyzwalacz na produkcji
+        if (duplicate) return { data: null, error: duplicate };
         const addresses = Array.isArray(payload.p_addresses)
           ? payload.p_addresses.map((address, index) => ({
             id: address?.id || `mock-address-${index + 1}`,
