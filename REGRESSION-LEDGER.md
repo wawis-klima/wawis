@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.55 — klient i urządzenie spoza montaży (właściciel 25.12.2026)
+
+- Urządzenie dodane w „Serwisach” zapisujemy jednym zapisem z jawnym `sms_consent=false` i `sms_reminder_enabled=false`. Baza domyślnie włącza obie zgody, a `admin_upsert_device` ich nie przyjmuje — nie używać go do tego formularza. Bez nowej decyzji właściciela nie włączać im SMS-ów (treść mówi o gwarancji i liczy się od daty montażu).
+- Identyfikator urządzenia nadaje ekran i nie zmienia go przy ponownej próbie — zerwane połączenie nie tworzy drugiego urządzenia.
+- Numer seryjny sprawdzamy przed zapisem klienta (także każdy z numerów „JW: … | JZ: …”). Duplikat klienta nigdy nie tworzy nowego wpisu, tylko wskazuje istniejący.
+- Nadal dokładnie jedno pole wyszukiwania. Błąd szukania klientów bez urządzenia nie zabiera pozostałych wyników i nie wygląda jak „nie ma takiego klienta”.
+- Dowód: `smoke-service-client-add-v1555`, E2E `mobile-service-client-add-v1555`, `desktop-service-client-add-v1555`.
+
 ## 15.54 — „Nie chce” do SMS-a za następny rok (24.12.2026)
 
 - Przyczyna: stała liczba dni od kliknięcia (300) zamiast rocznego cyklu przypomnień. SMS-y potrafią wyjść z dużym opóźnieniem, więc odstęp do następnego bywa krótszy niż 300 dni.

@@ -65,7 +65,7 @@ test.describe('@mobile 15.53: jedno wyszukiwanie i protokół', () => {
     await expect(tile(page, 'Umówione')).toContainText('1');
 
     await search(page).fill('nie ma takiego');
-    await expect(page.getByText('Nie ma takiego klienta z urządzeniem w katalogu.')).toBeVisible();
+    await expect(page.getByText('Nie ma takiego klienta w bazie.')).toBeVisible();
     await page.context().setOffline(true);
     await search(page).fill('x');
     await expect(page.getByText('Wpisz przynajmniej dwa znaki.')).toBeVisible();

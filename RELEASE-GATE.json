@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.54",
+  "version": "15.55",
   "scope": "full",
-  "release_branch": "release/v15.54",
+  "release_branch": "release/v15.55",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "„Nie chce” obowiązuje do SMS-a za następny rok. Zmiana jednej funkcji bazy (lista, tylko odczyt) za zgodą właściciela 24.12.2026, wykonywana po zielonym CI i przed scaleniem. Tabele, oznaczenia, dane klientów, montaży i SMS-ów bez zmian."
+    "notes": "W „Serwisach” można dodać klienta i urządzenie spoza montaży (zakres potwierdzony przez właściciela 25.12.2026). Bez zmian w bazie, funkcjach serwera i uprawnieniach: klient przez admin_upsert_contractor, urządzenie zwykłym zapisem administratora do devices (RLS bez zmian), bez SMS-ów. Reguły bazy sprawdzone odczytem produkcji."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.54",
+    "source_branch": "release/v15.55",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.54.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.55.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.54: „Nie chce” do SMS-a za następny rok",
-    "release_ci": "WAWIS PR checks + smoke-sms-followups-declined-v1554",
-    "postdeploy": "Vercel READY/15.54; funkcja listy na produkcji identyczna z repo; oznaczenia właściciela bez zmian."
+    "code": "15.55: klient i urządzenie spoza montaży w „Serwisach”",
+    "release_ci": "WAWIS PR checks + smoke-service-client-add-v1555",
+    "postdeploy": "Vercel READY/15.55; liczba klientów i urządzeń na produkcji bez zmian po wdrożeniu."
   }
 }

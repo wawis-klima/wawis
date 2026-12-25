@@ -40,10 +40,10 @@ calls = 0; eq([await find(' '), calls], [[], 0], 'puste pole nie pyta bazy');
 await assert.rejects(searchServiceClients({ supabase: { rpc: async () => ({ data: null, error: new Error('brak') }) }, query: 'abc' }), /brak/); checks += 1;
 
 // Stan klienta na wyniku.
-const rows = [{ contractor_id: 'b', contractor_name: 'Testowski Adam', last_sms_at: '2026-12-01T06:30:00Z', followup_status: 'umowiony', devices: [] }, { contractor_id: 'c', contractor_name: 'Bez Urządzenia Testowski', last_sms_at: '2026-12-01T06:30:00Z', devices: [] }];
+const rows = [{ contractor_id: 'b', contractor_name: 'Testowski Adam', last_sms_at: '2026-12-01T06:30:00Z', followup_status: 'umowiony', devices: [{ id: 'd3' }] }, { contractor_id: 'c', contractor_name: 'Bez Urządzenia Testowski', last_sms_at: '2026-12-01T06:30:00Z', devices: [] }];
 const merged = mergeClientSearch({ groups: await searchServiceClients({ supabase, query: 'Testowski' }), rows, query: 'Testowski' });
 eq(merged.map((row) => [row.contractor_id, smsFollowupState(row, new Date('2026-12-24T12:00:00+01:00')), Boolean(row.outside)]),
-  [['c', 'nieumowione', false], ['b', 'umowione', false], ['a', 'poza', true]], 'jeden wynik na klienta: z list ze stanem, pozostali bez');
+  [['b', 'umowione', false], ['a', 'poza', true], ['c', 'nieumowione', false]], 'jeden wynik na klienta: z list ze stanem, pozostali bez; bez urządzenia na końcu (15.55)');
 eq(smsFollowupDoneLabel({ followup_at: '2026-12-24T09:00:00Z' }), 'Zrobiony 24.12.2026 · bez protokołu', 'bez protokołu');
 eq(smsFollowupDoneLabel({ followup_at: '2026-12-20T09:00:00Z', visit_done_at: '2026-12-24T09:00:00Z' }), 'Zrobiony 24.12.2026 · z protokołem', 'z protokołem');
 

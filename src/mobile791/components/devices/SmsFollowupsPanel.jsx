@@ -5,11 +5,13 @@ import {
   todayKey, tomorrowKey, weekEndKey,
 } from '../../modules/sms-followups.js';
 import { formatServiceDate } from '../../modules/service-visits.js';
+import { searchClientsWithoutDevice } from '../../modules/service-client-add.js';
 import { openNativePickerOnDesktop } from '../../modules/native-picker.js';
 
 // WAWIS 15.51 — „Przeglądy po SMS” (telefon i komputer, tylko administrator). Jedno kliknięcie zamiast protokołu:
 // Umówiony (termin nieobowiązkowy) → Zrobiony. Protokół jest osobnym, dobrowolnym krokiem („Wystaw protokół”).
-// 15.53 (uwaga właściciela 24.12.2026): jedno wyszukiwanie — pole na górze szuka wśród wszystkich klientów z urządzeniem.
+// 15.53 (uwaga właściciela 24.12.2026): jedno wyszukiwanie — pole na górze szuka wśród wszystkich klientów.
+// 15.55: także tych bez urządzenia w katalogu; urządzenie i nowego klienta dodaje się od razu stąd.
 const LIST_LABELS = Object.fromEntries([...FOLLOWUP_LISTS.map((list) => [list.key, list.label]), ['nie_chce', 'Nie chce']]);
 
 function friendlyError(error) {
@@ -43,13 +45,13 @@ function TermPicker({ row, busy, onPick, onCancel }) {
 }
 
 export default function SmsFollowupsPanel({ supabase, list, onListChange, refreshKey = 0, disabled = false, query = '', onQueryChange, onScan,
-  onOpenCustomer, onOpenVisit, onAssignSticker, onStartProtocol, onOpenProtocol }) {
+  onOpenCustomer, onOpenVisit, onAssignSticker, onStartProtocol, onOpenProtocol, onAddDevice, onAddClient }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null); // { text, undo, protocol }
   const [savingId, setSavingId] = useState('');
   const [termFor, setTermFor] = useState('');
-  const [found, setFound] = useState({ query: '', groups: [] });
+  const [found, setFound] = useState({ query: '', groups: [], partial: false });
   const [searchError, setSearchError] = useState('');
   const [showDeclined, setShowDeclined] = useState(false);
 
@@ -70,8 +72,9 @@ export default function SmsFollowupsPanel({ supabase, list, onListChange, refres
     if (text.length < MIN_CLIENT_QUERY) return undefined;
     let live = true;
     const timer = window.setTimeout(() => {
-      searchServiceClients({ supabase, query: text })
-        .then((groups) => { if (live) setFound({ query: text, groups }); })
+      // Nieudane szukanie klientów bez urządzenia nie zabiera pozostałych wyników — mówimy o nim osobno.
+      Promise.all([searchServiceClients({ supabase, query: text }), searchClientsWithoutDevice({ supabase, query: text }).catch(() => null)])
+        .then(([groups, withoutDevice]) => { if (live) setFound({ query: text, groups: [...groups, ...(withoutDevice || [])], partial: withoutDevice === null }); })
         .catch((err) => { if (live) setSearchError(friendlyError(err)); });
     }, 300);
     return () => { live = false; window.clearTimeout(timer); };
@@ -110,7 +113,9 @@ export default function SmsFollowupsPanel({ supabase, list, onListChange, refres
     const waiting = state === 'nieumowione' || state === 'swieze';
     const open = waiting || state === 'poza'; // można umówić: czeka po SMS-ie albo znaleziony w wyszukiwarce
     const client = customerOf(row);
-    const addSticker = stickers.missing.length ? <button type="button" className="btn" disabled={busy}
+    const noDevice = !(row.devices || []).length;
+    const addDevice = <button type="button" className="btn" disabled={busy} onClick={() => onAddDevice(client)}>Dodaj urządzenie</button>;
+    const addSticker = noDevice ? addDevice : stickers.missing.length ? <button type="button" className="btn" disabled={busy}
       onClick={() => (row.devices.length === 1 ? onAssignSticker(row.devices[0]) : onOpenCustomer(customerOf(row)))}>Dodaj naklejkę QR</button> : null;
     return <article className="smsFollowupCard" key={row.contractor_id} data-testid="sms-followup-card" aria-label={row.contractor_name}>
       <button type="button" className="smsFollowupClient" disabled={busy} onClick={() => onOpenCustomer(customerOf(row))}>
@@ -120,8 +125,9 @@ export default function SmsFollowupsPanel({ supabase, list, onListChange, refres
       {searching && LIST_LABELS[state] ? <span className="smsFollowupState">{LIST_LABELS[state]}</span> : null}
       {term ? <span className={term.late ? 'smsFollowupTermText isLate' : 'smsFollowupTermText'}>{term.text}</span> : null}
       {state === 'zakonczone' ? <span className="smsFollowupTermText">{smsFollowupDoneLabel(row)}</span> : null}
-      {row.outside ? <span className="smsFollowupMeta">Bez SMS-a od listopada, nieoznaczony</span> : <>
-        <span className="smsFollowupMeta">{smsAgeLabel(row)} · {devicesLabel((row.devices || []).length)}</span>
+      {noDevice ? <span className="smsFollowupMeta isMissing">Bez urządzenia w katalogu</span>
+        : row.outside ? <span className="smsFollowupMeta">Bez SMS-a od listopada, nieoznaczony</span> : <>
+        <span className="smsFollowupMeta">{smsAgeLabel(row)} · {devicesLabel(row.devices.length)}</span>
         <span className={stickers.complete ? 'smsFollowupMeta' : 'smsFollowupMeta isMissing'}>{stickers.text}</span>
       </>}
       {state === 'zakonczone' && row.visit_id && !row.visit_done_at ? <span className="smsFollowupMeta isMissing">Protokół zaczęty, niepodpisany</span> : null}
@@ -143,7 +149,7 @@ export default function SmsFollowupsPanel({ supabase, list, onListChange, refres
               : null}
             {waiting ? <button type="button" className="btn" disabled={busy} onClick={() => mark(row, { status: 'nie_chce' }, 'nie chce — wróci na listę po SMS-ie w następnym roku')}>Nie chce</button> : null}
             {state === 'umowione' && !row.visit_id ? <button type="button" className="btn" disabled={busy} onClick={() => setTermFor(row.contractor_id)}>Zmień termin</button> : null}
-            {state === 'umowione' || state === 'zakonczone' ? addSticker : null}
+            {state === 'umowione' || state === 'zakonczone' ? addSticker : noDevice ? addDevice : null}
             {(state === 'zakonczone' && !row.visit_done_at) || state === 'nie_chce' || (state === 'umowione' && !row.visit_id)
               ? <button type="button" className="btn smsFollowupQuiet" disabled={busy}
                   onClick={() => mark(row, { status: 'otwarty' }, 'oznaczenie cofnięte')}>{state === 'nie_chce' ? 'Przywróć na listę' : 'Cofnij'}</button>
@@ -176,8 +182,12 @@ export default function SmsFollowupsPanel({ supabase, list, onListChange, refres
       {searchError ? <div className="errorBox" role="alert">{searchError}</div> : null}
       <p className="serviceAdminMuted" aria-live="polite">{!ready ? 'Wpisz przynajmniej dwa znaki.'
         : visible.length ? `Znaleziono: ${visible.length}${loadingSearch ? ' — szukam dalej…' : ''}`
-        : loadingSearch ? 'Wyszukiwanie…' : searchError ? 'Nie udało się przeszukać wszystkich klientów.' : 'Nie ma takiego klienta z urządzeniem w katalogu.'}</p>
+        : loadingSearch ? 'Wyszukiwanie…' : searchError ? 'Nie udało się przeszukać wszystkich klientów.' : found.partial ? 'Nie udało się sprawdzić klientów bez urządzenia. Sprawdź internet i wpisz jeszcze raz.' : 'Nie ma takiego klienta w bazie.'}</p>
       {visible.length ? <div className="smsFollowupList">{visible.map(renderCard)}</div> : null}
+      {ready && !loadingSearch ? <div className="smsFollowupAddClient">
+        <span>{visible.length ? 'Nie ma go na liście?' : 'Klient dzwoni pierwszy raz?'}</span>
+        <button type="button" className={visible.length ? 'btn' : 'btn primary'} disabled={busy} onClick={() => onAddClient(text)}>Dodaj nowego klienta</button>
+      </div> : null}
       <button type="button" className="btn smsFollowupBack" onClick={() => { onQueryChange(''); setTermFor(''); }}>← Wróć do list</button>
     </> : rows === null ? (error ? null : <p className="serviceAdminMuted">Wczytuję listę…</p>) : <>
       <p className="serviceAdminMuted">{active.hint}</p>
@@ -192,7 +202,7 @@ export default function SmsFollowupsPanel({ supabase, list, onListChange, refres
           <div className="smsFollowupList">{lists.nie_chce.map(renderCard)}</div>
         </> : null}
       </div> : null}
-      <p className="serviceAdminMuted">Listy obejmują klientów, którzy dostali SMS od 1 listopada 2026, i tych, których sam oznaczysz. Pozostałych znajdziesz w wyszukiwarce na górze.</p>
+      <p className="serviceAdminMuted">Listy obejmują klientów, którzy dostali SMS od 1 listopada 2026, i tych, których sam oznaczysz. Pozostałych znajdziesz w wyszukiwarce na górze — tam też dodasz nowego.</p>
     </>}
   </div>;
 }

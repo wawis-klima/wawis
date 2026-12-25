@@ -13,6 +13,7 @@ import SmsFollowupsPanel, { CustomerFollowup } from './SmsFollowupsPanel.jsx';
 import './SmsFollowupsPanel.css';
 import { loadSmsFollowups, saveSmsFollowup } from '../../modules/sms-followups.js';
 import ServiceExecutionPanel from './ServiceExecutionPanel.jsx';
+import ServiceClientDeviceForm from './ServiceClientDeviceForm.jsx';
 import { refreshServicePushContext } from '../../modules/service-visit-push-health.js';
 import QrStickerScanner from '../qr/QrStickerScanner.jsx';
 import '../qr/QrStickerScanner.css';
@@ -96,6 +97,8 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
   const [followupsKey,setFollowupsKey] = useState(0);
   // 15.53: skąd otwarto protokół („Wystaw protokół” z listy albo z karty klienta) — tam wraca „Wróć”.
   const [protocolFrom,setProtocolFrom] = useState('');
+  // 15.55: dodawanie klienta i urządzenia, którego firma nie montowała. from: 'list' | 'customer' | 'protocol'.
+  const [addForm,setAddForm] = useState({client:null,query:'',from:'list'});
   const [search,setSearch] = useState('');
   const [customer,setCustomer] = useState(null);
   const [customerDevices,setCustomerDevices] = useState([]);
@@ -252,11 +255,26 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
       const open=history.filter(v=>v.status!=='wykonany'&&v.status!=='odwolany')
         .sort((a,b)=>String(a.scheduled_date).localeCompare(String(b.scheduled_date)))[0];
       if (open) { setCurrentVisit(open);setScreen('execution');return; }
-      if (!devices.length) throw new Error('Ten klient nie ma urządzenia w katalogu, a protokół dotyczy urządzenia. Najpierw dodaj je w katalogu urządzeń.');
+      // 15.55: klient bez urządzenia — najpierw krótki formularz urządzenia, potem od razu protokół.
+      if (!devices.length) { openAddForm({client,from:'protocol'});return; }
       refreshDeviceStickers(devices);
       setSelectedIds(devices.map(d=>d.id));setCreateOperationId(crypto.randomUUID());setScreen('protocol');
     } catch(err) {setError(friendlyError(err));}
     finally {setBusy(false);}
+  }
+  function openAddForm({client=null,query='',from}) {
+    setError('');setMessage('');setAddForm({client,query,from});setScreen('add');
+  }
+  function closeAddForm() {
+    setError('');setMessage('');
+    setScreen(addForm.from==='customer'||(addForm.from==='protocol'&&protocolFrom==='customer')?'customer':'followups');
+    if (addForm.from==='protocol') setProtocolFrom('');
+  }
+  async function finishAddForm({client,device,isNew}) {
+    if (addForm.from==='protocol' && device) { await startProtocol(client,protocolFrom||'followups');return; }
+    await openCustomer(client);
+    const added=device?`Dodano urządzenie: ${device.model}.`:'';
+    setMessage(isNew?`Klient zapisany. ${added||'Urządzenie dopiszesz przyciskiem „Dodaj urządzenie”.'}`:added);
   }
   async function createProtocol() {
     if (busy) return;
@@ -466,7 +484,11 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
       query={search} onQueryChange={setSearch} onScan={()=>{setError('');setMessage('');setQrScan({mode:'find'});}}
       onOpenCustomer={openCustomer} onOpenVisit={openFollowupVisit}
       onStartProtocol={client=>startProtocol(client,'followups')} onOpenProtocol={openDoneProtocol}
+      onAddDevice={client=>openAddForm({client,from:'list'})} onAddClient={query=>openAddForm({query,from:'list'})}
       onAssignSticker={device=>{setError('');setMessage('');setQrScan({mode:'assign',device:{...device,currentCode:''}});}}/> : null}
+    {screen==='add' ? <ServiceClientDeviceForm key={addForm.client?.id||'nowy'} supabase={supabase} client={addForm.client} query={addForm.query}
+      forProtocol={addForm.from==='protocol'} backLabel={addForm.from==='list'&&search.trim()?'← Wróć do wyników':addForm.from==='list'||protocolFrom==='followups'?'← Wróć do listy':'← Wróć do klienta'}
+      onBack={closeAddForm} onOpenClient={openCustomer} onSaved={finishAddForm}/> : null}
     {screen==='customer' && customer ? <>
       <button type="button" className="btn" onClick={()=>{setScreen('followups');setError('');setMessage('');}}>{search.trim()?'← Wróć do wyników':'← Wróć do listy'}</button>
       <div className="card serviceAdminCard">
@@ -492,6 +514,8 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
               </span>
             </div>
           </>}/>)}</div>
+        {customerDevices.length ? null : <p className="serviceAdminMuted">Ten klient nie ma jeszcze urządzenia w katalogu. Protokół i naklejka QR dotyczą konkretnego urządzenia.</p>}
+        <button className="btn serviceAdminWide" type="button" disabled={busy} onClick={()=>openAddForm({client:customer,from:'customer'})}>Dodaj urządzenie</button>
         <button className="btn primary serviceAdminWide" type="button" onClick={startPlan} disabled={busy||customerDevices.length===0}>Zaplanuj przegląd dla pracownika</button>
         <div className="serviceAdminSectionTitle">Historia i umówione wizyty</div>
         {visits.length ? visits.map(v=><button className="serviceAdminVisitRow" type="button" key={v.id} onClick={()=>openVisit(v)}>
