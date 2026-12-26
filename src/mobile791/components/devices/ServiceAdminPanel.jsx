@@ -14,6 +14,8 @@ import './SmsFollowupsPanel.css';
 import { loadSmsFollowups, saveSmsFollowup } from '../../modules/sms-followups.js';
 import ServiceExecutionPanel from './ServiceExecutionPanel.jsx';
 import ServiceClientDeviceForm from './ServiceClientDeviceForm.jsx';
+import DeviceSmsPlan from './DeviceSmsPlan.jsx';
+import { isExternalDevice } from '../../modules/device-sms-plan.js';
 import { refreshServicePushContext } from '../../modules/service-visit-push-health.js';
 import QrStickerScanner from '../qr/QrStickerScanner.jsx';
 import '../qr/QrStickerScanner.css';
@@ -270,10 +272,10 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
     setScreen(addForm.from==='customer'||(addForm.from==='protocol'&&protocolFrom==='customer')?'customer':'followups');
     if (addForm.from==='protocol') setProtocolFrom('');
   }
-  async function finishAddForm({client,device,isNew}) {
-    if (addForm.from==='protocol' && device) { await startProtocol(client,protocolFrom||'followups');return; }
+  async function finishAddForm({client,device,isNew,smsNote=''}) {
+    if (addForm.from==='protocol' && device) { await startProtocol(client,protocolFrom||'followups');if(smsNote)setMessage(smsNote);return; }
     await openCustomer(client);
-    const added=device?`Dodano urządzenie: ${device.model}.`:'';
+    const added=device?[`Dodano urządzenie: ${device.model}.`,smsNote].filter(Boolean).join(' '):'';
     setMessage(isNew?`Klient zapisany. ${added||'Urządzenie dopiszesz przyciskiem „Dodaj urządzenie”.'}`:added);
   }
   async function createProtocol() {
@@ -513,6 +515,8 @@ export default function ServiceAdminPanel({ supabase, isAdmin, userId, openCusto
                 {deviceStickers[d.id] ? <>{' '}<button type="button" className="btn" disabled={busy} onClick={()=>releaseSticker(deviceStickers[d.id])}>Zwolnij</button></> : null}
               </span>
             </div>
+            {isExternalDevice(d) ? <DeviceSmsPlan supabase={supabase} device={d} disabled={busy}
+              onSaved={plan=>setCustomerDevices(items=>items.map(item=>item.id===d.id?{...item,...plan}:item))}/> : null}
           </>}/>)}</div>
         {customerDevices.length ? null : <p className="serviceAdminMuted">Ten klient nie ma jeszcze urządzenia w katalogu. Protokół i naklejka QR dotyczą konkretnego urządzenia.</p>}
         <button className="btn serviceAdminWide" type="button" disabled={busy} onClick={()=>openAddForm({client:customer,from:'customer'})}>Dodaj urządzenie</button>

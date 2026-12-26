@@ -62,6 +62,9 @@ export function normalizeDeviceRecord(device = {}) {
     service_reminder_years: normalizeReminderYears(device.service_reminder_years),
     sms_consent: device.sms_consent !== false,
     sms_reminder_enabled: device.sms_reminder_enabled !== false,
+    sms_plan_base_date: device.sms_plan_base_date || null,
+    sms_plan_first_cycle: device.sms_plan_first_cycle ?? null,
+    sms_plan_years: device.sms_plan_years ?? null,
     id: device.id || '',
     contractor_id: device.contractor_id || '',
     contractor_name: normalizeText(device.contractor_name),
@@ -220,6 +223,19 @@ async function fetchAllRpcRows({ supabase, rpcName, pageSize = 500 }) {
   }
 }
 
+// 15.56: plan SMS-ów urządzeń spoza montaży (admin_list_devices_with_contractor_v2 go nie zwraca). Pytamy tylko o te
+// z włączonymi SMS-ami; przy błędzie wyłączamy je z listy, zamiast liczyć je od daty montażu z treścią o gwarancji.
+async function fetchDeviceSmsPlans({ supabase, devices }) {
+  const ids = (Array.isArray(devices) ? devices : [])
+    .filter((item) => item.source_kind === 'manual' && !item.source_job_id && item.sms_consent === true && item.sms_reminder_enabled === true)
+    .map((item) => String(item.id));
+  const off = { sms_consent: false, sms_reminder_enabled: false };
+  if (!ids.length) return { byId: new Map(), error: null };
+  const { data, error } = await supabase.from('devices').select('id,sms_plan_base_date,sms_plan_first_cycle,sms_plan_years').in('id', ids).limit(1000);
+  const plans = new Map((data || []).filter((item) => item.sms_plan_base_date).map((item) => [String(item.id), item]));
+  return { byId: new Map(ids.map((id) => [id, error ? off : plans.get(id) || {}])), error };
+}
+
 export async function fetchAdminDevices({ supabase, isAdmin, jobs = [], trySync = true }) {
   const fallbackDevices = buildFallbackDevicesFromJobs(jobs);
   if (!supabase || !isAdmin) {
@@ -262,10 +278,11 @@ export async function fetchAdminDevices({ supabase, isAdmin, jobs = [], trySync 
     throw error;
   }
 
+  const smsPlans = await fetchDeviceSmsPlans({ supabase, devices: data });
   return {
-    devices: enrichDevicesWithJobFallback((Array.isArray(data) ? data : []).map((item) => normalizeDeviceRecord(item)), jobs),
+    devices: enrichDevicesWithJobFallback((Array.isArray(data) ? data : []).map((item) => normalizeDeviceRecord({ ...item, ...smsPlans.byId.get(String(item.id)) })), jobs),
     source,
-    staleReason: '',
+    staleReason: smsPlans.error ? 'Nie udało się odczytać SMS-ów urządzeń spoza montaży. Odśwież listę.' : '',
   };
 }
 

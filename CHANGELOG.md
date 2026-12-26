@@ -1,3 +1,11 @@
+## 15.56
+- **SMS z przypomnieniem dla klimatyzacji, których firma nie montowała** (właściciel 26.12.2026: „nie automatycznie, ale powinienem móc decydować odnośnie czy chcą te smsy i na ile czasu”). Przy urządzeniu wybiera się „Bez SMS” albo 1–5 lat — przy dodawaniu i później na karcie klienta w „Serwisach” (telefon i komputer). Bez wyboru SMS-ów nie ma.
+- SMS trafia do kolejki 11 miesięcy po ostatnim serwisie, potem co rok, i jak każdy czeka na zatwierdzenie. Datę ostatniego serwisu można zmienić; wyłączenie od razu zdejmuje niewysłany SMS z kolejki.
+- Osobna treść bez gwarancji i ceny: „Zbliża się przegląd klimatyzacji. Umów termin: (telefon). (firma)”.
+- Dotychczasowi klienci bez zmian: te same terminy, treść i zgody.
+- Baza (za zgodą właściciela): trzy puste kolumny w `devices`, nowa funkcja `admin_set_device_sms_plan_v1556`, gałąź dla takich urządzeń w `claim_service_sms_group_v2`, `claim_service_sms_not_sent_retry` i liczniku kolejki; funkcje serwera `generate-service-sms-queue` i `send-service-sms`. Wycofanie: `docs/device-sms-plan-rollback-v1556.sql`.
+- Testy: `smoke-device-sms-plan-v1556` (cała baza odtworzona z repozytorium, porównanie dotychczasowych klientów przed i po, uruchomione funkcje serwera, wycofanie), E2E `mobile-device-sms-plan-v1556`, `desktop-device-sms-plan-v1556`.
+
 ## 15.55
 - **Klimatyzacje, których firma nie montowała** (właściciel 25.12.2026: „serwisuję także czasem zewnętrzne urządzenia, nie montowane przeze mnie”): urządzenie i nowego klienta dodaje się prosto w „Serwisach”, na telefonie i na komputerze. Od razu można go umówić, przypisać naklejkę QR i wystawić protokół.
 - **Jedno wyszukiwanie znajduje teraz każdego klienta**, także bez urządzenia w katalogu (dotąd był niewidoczny). Ma dopisek „Bez urządzenia w katalogu” i przycisk „Dodaj urządzenie”; na wynikach jest za klientami z urządzeniem.

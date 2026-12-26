@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.55",
+  "version": "15.56",
   "scope": "full",
-  "release_branch": "release/v15.55",
+  "release_branch": "release/v15.56",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "W „Serwisach” można dodać klienta i urządzenie spoza montaży (zakres potwierdzony przez właściciela 25.12.2026). Bez zmian w bazie, funkcjach serwera i uprawnieniach: klient przez admin_upsert_contractor, urządzenie zwykłym zapisem administratora do devices (RLS bez zmian), bez SMS-ów. Reguły bazy sprawdzone odczytem produkcji."
+    "notes": "SMS-y z przypomnieniem dla urządzeń spoza montaży: administrator wybiera, czy i ile lat (prośba właściciela 26.12.2026). Zmiana bazy (trzy puste kolumny w devices, nowa funkcja, gałąź w trzech funkcjach SMS) i dwóch funkcji serwera SMS wyłącznie za osobną zgodą właściciela, po zielonym CI i przed scaleniem. Dane klientów, montaży, SMS-ów i zgody bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.55",
+    "source_branch": "release/v15.56",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.55.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.56.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.55: klient i urządzenie spoza montaży w „Serwisach”",
-    "release_ci": "WAWIS PR checks + smoke-service-client-add-v1555",
-    "postdeploy": "Vercel READY/15.55; liczba klientów i urządzeń na produkcji bez zmian po wdrożeniu."
+    "code": "15.56: SMS-y urządzeń spoza montaży na wybór administratora",
+    "release_ci": "WAWIS PR checks + smoke-device-sms-plan-v1556",
+    "postdeploy": "Vercel READY/15.56; funkcje bazy i serwera na produkcji identyczne z repo; licznik kolejki SMS bez zmian."
   }
 }

@@ -128,6 +128,9 @@ async function loadSettings(adminClient: ReturnType<typeof createClient>): Promi
   return resolveSmsSettingsResult(result) as SmsSettings;
 }
 
+// WAWIS 15.56: urządzenie, którego firma nie montowała — treść bez gwarancji i ceny (ta sama w generate-service-sms-queue i w podglądzie).
+const EXTERNAL_DEVICE_TEMPLATE = "Zbliża się przegląd klimatyzacji. Umów termin: {service_phone}. {company_name}";
+
 const TEST_SMS_MESSAGE = "WAWIS - test SMS. Jesli otrzymales te wiadomosc, produkcyjna wysylka SMS dziala prawidlowo.";
 
 function normalizeTestPhone(value: string) {
@@ -210,6 +213,7 @@ async function handleApprovalSend({ adminClient, callerId, settings, sender, tok
             service_due_date: prepared.currentDueDate,
             reminder_due_date: prepared.currentDueDate,
             phone: prepared.recipientPhone,
+            external_device: prepared.externalDevice,
           }, settings);
 
           return {
@@ -268,6 +272,7 @@ async function handleRetryNotSentSend({ adminClient, callerId, settings, sender,
             service_due_date: prepared.currentDueDate,
             reminder_due_date: prepared.currentDueDate,
             phone: prepared.recipientPhone,
+            external_device: prepared.externalDevice,
           }, settings);
 
           return {
@@ -416,6 +421,7 @@ async function handleManualJobSend({ adminClient, callerId, settings, sender, to
           service_due_date: prepared.currentDueDate,
           reminder_due_date: prepared.currentDueDate,
           phone: prepared.recipientPhone,
+          external_device: prepared.externalDevice,
         }, settings);
 
         return {
@@ -465,6 +471,7 @@ async function handleManualDeviceSend({ adminClient, callerId, settings, sender,
           service_due_date: prepared.currentDueDate,
           reminder_due_date: prepared.currentDueDate,
           phone: prepared.recipientPhone,
+          external_device: prepared.externalDevice,
         }, settings);
 
         return {
@@ -555,7 +562,7 @@ function isAdminRole(role: string | null | undefined) {
 }
 
 function buildMessage(target: Record<string, unknown>, settings: SmsSettings) {
-  const template = settings.template_service_reminder;
+  const template = target.external_device === true ? EXTERNAL_DEVICE_TEMPLATE : settings.template_service_reminder;
   const client = String(target.client || target.title || "Kliencie");
   const installationDate = formatDate(String(target.installation_date || ""));
   const serviceDueDate = formatDate(String(target.service_due_date || ""));

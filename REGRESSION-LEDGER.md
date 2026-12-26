@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.56 — SMS-y urządzeń spoza montaży na wybór administratora (właściciel 26.12.2026)
+
+- Domyślnie bez SMS-ów. Włącza je tylko administrator, na 1–5 lat, przy konkretnym urządzeniu (`source_kind='manual'`, bez montażu). Zgód starej bazy (`manual_import`) i montaży ten wybór nie dotyka.
+- Plan liczy się od ostatniego serwisu, nie od daty montażu. Po zmianie daty numer pierwszego SMS-a rośnie (`sms_plan_first_cycle`) — inaczej trafiłby na SMS już wysłany albo pojawiłby się drugi raz w kolejce.
+- Terminy liczą cztery miejsca: baza (`private.device_sms_plan_due_date_v1556`), kolejka (`generate-service-sms-queue`), moduł SMS (`src/modules/sms.js`) i ekran (`device-sms-plan.js`). Zmieniać razem; test porównuje je ze sobą.
+- Treść bez słowa o gwarancji jest w trzech miejscach (obie funkcje serwera i `EXTERNAL_DEVICE_TEMPLATE`) i musi być identyczna.
+- Dowód: `smoke-device-sms-plan-v1556`, E2E `mobile-device-sms-plan-v1556`, `desktop-device-sms-plan-v1556`.
+
 ## 15.55 — klient i urządzenie spoza montaży (właściciel 25.12.2026)
 
 - Urządzenie dodane w „Serwisach” zapisujemy jednym zapisem z jawnym `sms_consent=false` i `sms_reminder_enabled=false`. Baza domyślnie włącza obie zgody, a `admin_upsert_device` ich nie przyjmuje — nie używać go do tego formularza. Bez nowej decyzji właściciela nie włączać im SMS-ów (treść mówi o gwarancji i liczy się od daty montażu).

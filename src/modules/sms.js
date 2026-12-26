@@ -1,6 +1,8 @@
 import { getDeviceIndoorSerials, getJobDeviceRows } from './job-devices.js';
 
 const DEFAULT_TEMPLATE = 'Dzień dobry {client}, przypominamy o obowiązkowym przeglądzie klimatyzacji po 11 miesiącach od montażu. Aby utrzymać gwarancję, prosimy o kontakt: {service_phone}. {company_name}';
+// WAWIS 15.56: urządzenie, którego firma nie montowała — ta sama treść co w funkcjach serwera SMS (bez gwarancji i ceny).
+export const EXTERNAL_DEVICE_TEMPLATE = 'Zbliża się przegląd klimatyzacji. Umów termin: {service_phone}. {company_name}';
 const DEFAULT_REMINDER_YEARS = 5;
 const ACTIVE_WINDOW_DAYS = 62;
 
@@ -105,8 +107,13 @@ export function getReminderSchedule(installationDate, reminderYears = DEFAULT_RE
   return schedule;
 }
 
-export function getCurrentReminderCycle(installationDate, reminderYears = DEFAULT_REMINDER_YEARS, today = new Date()) {
-  const schedule = getReminderSchedule(installationDate, reminderYears);
+/** 15.56: plan urządzenia spoza montaży — terminy od ostatniego serwisu, numery SMS-ów od sms_plan_first_cycle. */
+function getDevicePlanSchedule(plan) {
+  return getReminderSchedule(plan.base_date, plan.years).map((item) => ({ ...item, cycle: item.cycle + plan.first_cycle - 1 }));
+}
+
+export function getCurrentReminderCycle(installationDate, reminderYears = DEFAULT_REMINDER_YEARS, today = new Date(), smsPlan = null) {
+  const schedule = smsPlan ? getDevicePlanSchedule(smsPlan) : getReminderSchedule(installationDate, reminderYears);
   const todayDay = isoDateToDay(getWarsawIsoDate(today));
   if (!todayDay) return null;
 
@@ -137,7 +144,7 @@ export function getDefaultSmsSettings() {
 export function buildReminderMessage(job, settings) {
   const safeSettings = settings || getDefaultSmsSettings();
   const dueDate = job.reminder_due_date || job.service_due_date || calculateServiceDueDate(job.installation_date) || '';
-  return (safeSettings.template_service_reminder || DEFAULT_TEMPLATE)
+  return (job.sms_plan ? EXTERNAL_DEVICE_TEMPLATE : safeSettings.template_service_reminder || DEFAULT_TEMPLATE)
     .replaceAll('{client}', job.client || job.contractor_name || job.title || 'Kliencie')
     .replaceAll('{service_phone}', safeSettings.service_phone || job.sms_recipient_phone || job.phone || '')
     .replaceAll('{company_name}', safeSettings.company_name || 'Wawis Klimatyzacja')
@@ -599,6 +606,9 @@ export function buildSmsTargets({ jobs = [], devices = [] } = {}) {
     const isLegacyDevice = !sourceJobId && Boolean(device.contractor_id);
     const deviceSmsConsent = isLegacyDevice && device.sms_consent === true;
     const deviceSmsReminderEnabled = isLegacyDevice && device.sms_reminder_enabled === true;
+    const smsPlan = isLegacyDevice && device.sms_plan_base_date && Number(device.sms_plan_years) > 0
+      ? { base_date: device.sms_plan_base_date, first_cycle: Number(device.sms_plan_first_cycle) || 1, years: Number(device.sms_plan_years) }
+      : null;
 
     targets.push({
       id: deviceId,
@@ -617,6 +627,7 @@ export function buildSmsTargets({ jobs = [], devices = [] } = {}) {
       service_reminder_years: normalizePositiveInteger(device.service_reminder_years || linkedJob?.service_reminder_years || DEFAULT_REMINDER_YEARS),
       sms_consent: hasAuthoritativeConsent ? linkedJob?.sms_consent === true : deviceSmsConsent,
       sms_reminder_enabled: hasAuthoritativeConsent ? linkedJob?.sms_reminder_enabled === true : deviceSmsReminderEnabled,
+      sms_plan: smsPlan,
       sms_eligibility: hasAuthoritativeConsent ? 'linked_job' : (isLegacyDevice ? 'legacy_device' : 'missing_linked_job_consent'),
       source_job_id: sourceJobId,
       contractor_id: device.contractor_id || linkedJob?.contractor_id || '',
@@ -680,7 +691,7 @@ export function countSmsDueToday(records = []) {
   return records.filter((record) => {
     if (!record.sms_consent || !record.sms_reminder_enabled) return false;
     if (!normalizeSmsPhone(record.sms_recipient_phone || record.phone)) return false;
-    const current = getCurrentReminderCycle(record.installation_date, record.service_reminder_years, new Date(todayTs));
+    const current = getCurrentReminderCycle(record.installation_date, record.service_reminder_years, new Date(todayTs), record.sms_plan);
     return Boolean(current?.activeCycle && current.activeCycle.dueTs <= todayTs);
   }).length;
 }
@@ -730,7 +741,7 @@ export function deriveSmsQueue(records = [], logs = []) {
   const candidateRows = [...records]
     .map((record) => {
       const identities = getRecordLogIdentities(record);
-      const reminder = getCurrentReminderCycle(record.installation_date, record.service_reminder_years, now);
+      const reminder = getCurrentReminderCycle(record.installation_date, record.service_reminder_years, now, record.sms_plan);
       const activeCycle = reminder?.activeCycle || null;
       if (!activeCycle) return null;
       if (!record.sms_consent || !record.sms_reminder_enabled) return null;

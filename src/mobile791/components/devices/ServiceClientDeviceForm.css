@@ -1,6 +1,8 @@
 /* WAWIS 15.55 — formularz klienta i urządzenia w „Serwisach”. Wygląd pól z ServiceAdminPanel.css. */
 .serviceAddForm{gap:11px}
 .serviceAddForm .input{margin:0}
+.serviceAddSms{display:grid;gap:7px;min-width:0}
+.serviceAddSms strong{font-size:13px}
 .serviceAddForm .errorBox{overflow-wrap:anywhere}
 .serviceAddForm .serviceAddExisting{white-space:normal;overflow-wrap:anywhere;height:auto}
 .smsFollowupAddClient{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px dashed var(--wr-line-c-dbe6f2);border-radius:14px}

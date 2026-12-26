@@ -179,7 +179,8 @@
     "supabase/migrations/20261221180000_job_recycle_bin_preview_v1542.sql",
     "supabase/migrations/20261223200000_sms_service_followups_v1551.sql",
     "supabase/migrations/20261224110000_sms_followups_any_client_v1552.sql",
-    "supabase/migrations/20261224164000_sms_followups_declined_next_year_v1554.sql"
+    "supabase/migrations/20261224164000_sms_followups_declined_next_year_v1554.sql",
+    "supabase/migrations/20261226120000_device_sms_plan_v1556.sql"
   ],
   "migrationCoverageFrom": "20260917000000"
 }

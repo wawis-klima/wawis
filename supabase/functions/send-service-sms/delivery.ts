@@ -74,6 +74,8 @@ export type PreparedSms = {
   installationDate: string;
   client: string;
   cycle: number;
+  /** 15.56: urządzenie spoza montaży — SMS bez słowa o gwarancji. */
+  externalDevice: boolean;
 };
 
 type ClaimResult = {
@@ -90,6 +92,7 @@ type ClaimResult = {
   installation_date?: string | null;
   client?: string | null;
   cycle?: number | string | null;
+  consent_source?: string | null;
 };
 
 type StageResult = {
@@ -223,6 +226,7 @@ export async function sendServiceSmsOnce<T extends { providerMessageId: string |
     installationDate: String(claimData.installation_date || '').trim(),
     client: String(claimData.client || 'Kliencie').trim() || 'Kliencie',
     cycle: Number.parseInt(String(claimData.cycle ?? cycle), 10) || cycle,
+    externalDevice: claimData.consent_source === 'external_device',
   };
 
   if (!prepared.claimId || !prepared.reminderGroupId || !prepared.recipientPhone || !prepared.currentDueDate) {
