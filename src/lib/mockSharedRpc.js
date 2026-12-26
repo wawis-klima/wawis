@@ -4,6 +4,7 @@
 // przyrostowa iPhone'a. Plik używany tylko przez atrapy (nie trafia do paczki aplikacji).
 
 import { mockSmsFollowupRpc } from './mockSmsFollowups.js';
+import { mockSetDeviceSmsPlan } from './mockDeviceSmsPlan.js';
 
 export const SHARED_MOCK_RPC_NAMES = Object.freeze([
   'admin_delete_job_device', 'admin_delete_job_indoor_unit',
@@ -16,6 +17,8 @@ export const SHARED_MOCK_RPC_NAMES = Object.freeze([
   'admin_sms_followups_v1551', 'admin_set_sms_followup_v1551',
   // 15.52: wyszukiwarka „Serwisy → Szukaj” (wcześniej tylko w atrapie komputera).
   'service_visit_admin_search',
+  // 15.56: SMS-y dla urządzeń spoza montaży (./mockDeviceSmsPlan.js).
+  'admin_set_device_sms_plan_v1556',
 ]);
 
 const fail = (message, code) => ({ data: null, error: { message, ...(code ? { code } : {}) } });
@@ -304,6 +307,7 @@ export function handleSharedMockRpc({ name, payload = {}, store, meId = '', meRo
   const isAdmin = /^(admin|administrator)$/i.test(text(meRole).trim());
   const isStaff = isAdmin || /^(pracownik|employee)$/i.test(text(meRole).trim());
   switch (name) {
+    case 'admin_set_device_sms_plan_v1556': return mockSetDeviceSmsPlan({ store, payload, isAdmin, now });
     case 'admin_sms_followups_v1551':
     case 'admin_set_sms_followup_v1551': return mockSmsFollowupRpc({ store, name, payload, isAdmin, userId: meId, now });
     case 'service_visit_admin_search': return searchServiceDevices({ store, isAdmin, payload });

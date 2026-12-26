@@ -5,6 +5,8 @@ import {
   AlreadyInDatabaseError, addServiceClient, addServiceDevice, assertSerialIsFree, hasDeviceData, validateServiceClient, validateServiceDevice,
 } from '../../modules/service-client-add.js';
 import { todayKey } from '../../modules/sms-followups.js';
+import { saveDeviceSmsPlan } from '../../modules/device-sms-plan.js';
+import { SmsYearsChoice, smsPlanText } from './DeviceSmsPlan.jsx';
 import './ServiceClientDeviceForm.css';
 
 // WAWIS 15.55 — klient i urządzenie niemontowane przez firmę (telefon i komputer, tylko administrator).
@@ -24,6 +26,7 @@ export default function ServiceClientDeviceForm({ supabase, client = null, query
   const [target, setTarget] = useState(client); // klient zapisany albo wybrany z bazy; null = nowy
   const [form, setForm] = useState({ name: isNumber(typed) ? '' : typed, phone: isPhone(typed) ? typed : '', street: '', city: '', email: '' });
   const [device, setDevice] = useState({ model: '', serial: '', installationDate: '' });
+  const [smsYears, setSmsYears] = useState(0); // 15.56: domyślnie bez SMS-ów — decyduje administrator
   const [deviceId] = useState(() => crypto.randomUUID());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -46,7 +49,10 @@ export default function ServiceClientDeviceForm({ supabase, client = null, query
       if (withDevice) await assertSerialIsFree({ supabase, serial: device.serial });
       if (!saved) { saved = await addServiceClient({ supabase, client: form }); setTarget(saved); }
       const savedDevice = withDevice ? await addServiceDevice({ supabase, contractorId: saved.id, deviceId, device, today: todayKey() }) : null;
-      await onSaved({ client: saved, device: savedDevice, isNew: !target });
+      // Urządzenie jest już zapisane: nieudane włączenie SMS-ów nie cofa go, tylko mówimy, gdzie to poprawić.
+      const smsNote = savedDevice && smsYears ? await saveDeviceSmsPlan({ supabase, deviceId, years: smsYears, lastService: todayKey() })
+        .then(() => '', (err) => `SMS-y nie zostały włączone (${friendlyError(err)}) Włącz je przy urządzeniu na karcie klienta.`) : '';
+      await onSaved({ client: saved, device: savedDevice, isNew: !target, smsNote });
     } catch (err) {
       setError(friendlyError(err));
       if (err instanceof AlreadyInDatabaseError && err.client) setExisting({ client: err.client, kind: err.kind });
@@ -84,7 +90,11 @@ export default function ServiceClientDeviceForm({ supabase, client = null, query
             onClick={openNativePickerOnDesktop} onChange={setDeviceField('installationDate')}/>
         </span>
       </label>
-      <p className="serviceAdminMuted">Do tego urządzenia nie wysyłamy automatycznych SMS-ów z przypomnieniem.</p>
+      {withDevice ? <div className="serviceAddSms">
+        <strong>Czy klient chce SMS-y z przypomnieniem?</strong>
+        <SmsYearsChoice years={smsYears} disabled={saving} onChange={setSmsYears}/>
+        <p className="serviceAdminMuted">{smsYears ? `${smsPlanText(todayKey(), smsYears)} Datę zmienisz na karcie klienta.` : 'Bez wyboru klient nie dostanie żadnych SMS-ów.'}</p>
+      </div> : null}
       {info ? <div className="serviceAdminNotice" role="status">{info}</div> : null}
       {error ? <div className="errorBox" role="alert">{error}</div> : null}
       {existing ? <button type="button" className="btn serviceAdminWide serviceAddExisting" disabled={saving} onClick={useExisting}>

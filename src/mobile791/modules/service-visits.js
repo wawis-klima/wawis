@@ -36,7 +36,7 @@ export function groupServiceSearchResults(rows = []) {
 
 export async function loadServiceCustomerDevices({ supabase, contractorId }) {
   const { data, error } = await supabase.from('devices')
-    .select('id,model,serial_number,installation_date,status')
+    .select('id,model,serial_number,installation_date,status,source_kind,source_job_id,sms_consent,sms_reminder_enabled,sms_plan_base_date,sms_plan_first_cycle,sms_plan_years')
     .eq('contractor_id', contractorId).order('model').limit(100);
   if (error) throw error;
   return data || [];

@@ -12,7 +12,9 @@ const DEFAULT_REMINDER_YEARS = 5;
 const DEVICE_PAGE_SIZE = 1000;
 const JOB_ID_BATCH_SIZE = 100;
 const SMS_LOG_PAGE_SIZE = 1000;
-const DEVICE_SELECT = "id, contractor_id, source_job_id, model, serial_number, installation_date, service_reminder_years, sms_consent, sms_reminder_enabled, contractor:contractors(company_name, phone)";
+// WAWIS 15.56: urządzenie, którego firma nie montowała — treść bez gwarancji i ceny (ta sama w send-service-sms i w podglądzie).
+const EXTERNAL_DEVICE_TEMPLATE = "Zbliża się przegląd klimatyzacji. Umów termin: {service_phone}. {company_name}";
+const DEVICE_SELECT = "id, contractor_id, source_job_id, model, serial_number, installation_date, service_reminder_years, sms_consent, sms_reminder_enabled, sms_plan_base_date, sms_plan_first_cycle, sms_plan_years, contractor:contractors(company_name, phone)";
 const JOB_SELECT = "id, client, title, phone, sms_recipient_phone, sms_consent, sms_reminder_enabled, service_reminder_years";
 const SMS_LOG_SELECT = "id, job_id, device_id, client, phone, message, status, provider, provider_message_id, sent_at, delivered_at, error_message, reminder_cycle, reminder_due_date, reminder_group_id, reminder_group_primary, created_at";
 
@@ -201,7 +203,11 @@ Deno.serve(async (request) => {
             ?? DEFAULT_REMINDER_YEARS
         ), 10) || DEFAULT_REMINDER_YEARS,
       );
-      const schedule = getReminderSchedule(String(device.installation_date || ""), reminderYears);
+      // 15.56: plan (administrator wybrał SMS-y przy urządzeniu spoza montaży) liczy się od ostatniego serwisu.
+      const hasPlan = isLegacyDevice && Boolean(device.sms_plan_base_date);
+      const schedule = hasPlan
+        ? getDevicePlanSchedule(device)
+        : getReminderSchedule(String(device.installation_date || ""), reminderYears);
 
       if (!schedule.length || !phone || !smsConsent || !smsReminderEnabled) continue;
       if (isLegacyDevice && !device.contractor_id) {
@@ -224,6 +230,7 @@ Deno.serve(async (request) => {
             installationDate: String(device.installation_date || ""),
             client: linkedJob?.client || linkedJob?.title || contractor?.company_name || null,
             phone,
+            externalDevice: hasPlan,
           },
           identities: [`device:${device.id}`],
         });
@@ -248,6 +255,7 @@ Deno.serve(async (request) => {
         phone,
         installation_date: String(item.installationDate || ""),
         service_due_date: dueDate,
+        external_device: item.externalDevice === true,
       }, settings);
 
       const targetStatus = todayDay <= Number(item.expiresDay || 0) ? "pending_approval" : "not_sent";
@@ -474,7 +482,6 @@ async function fetchAllServiceReminderDevices(
     const { data, error } = await adminClient
       .from("devices")
       .select(DEVICE_SELECT)
-      .not("installation_date", "is", null)
       .order("id", { ascending: true })
       .range(from, from + DEVICE_PAGE_SIZE - 1);
 
@@ -546,7 +553,7 @@ function isAdminRole(role: string | null | undefined) {
 }
 
 function buildMessage(target: Record<string, unknown>, settings: Record<string, unknown>) {
-  const template = String(settings.template_service_reminder || "");
+  const template = target.external_device === true ? EXTERNAL_DEVICE_TEMPLATE : String(settings.template_service_reminder || "");
   const client = String(target.client || target.title || "Kliencie");
   const installationDate = formatDate(String(target.installation_date || ""));
   const serviceDueDate = formatDate(String(target.service_due_date || ""));
@@ -643,6 +650,15 @@ function getReminderSchedule(installationDate: string, reminderYears = DEFAULT_R
     });
   }
   return schedule;
+}
+
+// WAWIS 15.56: jak private.device_sms_plan_due_date_v1556 — numery SMS-ów od sms_plan_first_cycle, terminy od ostatniego serwisu.
+function getDevicePlanSchedule(device: Record<string, any>) {
+  const firstCycle = Number.parseInt(String(device.sms_plan_first_cycle ?? ""), 10) || 1;
+  const years = Number.parseInt(String(device.sms_plan_years ?? ""), 10) || 0;
+  if (years < 1) return [];
+  return getReminderSchedule(String(device.sms_plan_base_date || ""), years)
+    .map((item) => ({ ...item, cycle: item.cycle + firstCycle - 1 }));
 }
 
 function isUuid(value: string) {

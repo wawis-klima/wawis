@@ -37,6 +37,8 @@ export function buildEndedReminderRows(targets = [], now = new Date(), dismissed
   for (const target of targets || []) {
     // 15.14: pozycje zamknięte przyciskiem „Usuń” nie wracają na listę.
     if (dismissed && isDismissedTarget(target, dismissed)) continue;
+    // 15.56: przy urządzeniu spoza montaży o kolejnych latach decyduje się na karcie klienta w „Serwisach”.
+    if (target.sms_plan) continue;
     const installationDate = text(target.installation_date);
     const years = Math.max(1, Number.parseInt(String(target.service_reminder_years ?? ''), 10) || 5);
     const schedule = getReminderSchedule(installationDate, years);
