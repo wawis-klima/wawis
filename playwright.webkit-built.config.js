@@ -46,6 +46,8 @@ export default defineConfig({
     'mobile-invoice-pdf-v1446.spec.js',
     // 14.33: baner do podpisu usunięty — wzór podpisu w Diagnostyce (palec na iPhonie, WebKit).
     'signature-pattern-v1433.spec.js',
+    // 15.57: rysowanie po zdjęciu — płótno, zapis JPG i układ w silniku Safari.
+    'mobile-photo-draw-v1557.spec.js',
   ],
   timeout: 240_000,
   expect: { timeout: 15_000 },

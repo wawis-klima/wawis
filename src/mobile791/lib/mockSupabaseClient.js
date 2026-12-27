@@ -1288,6 +1288,8 @@ export function createMockSupabaseClient() {
           async download(path) {
             const stored = storageObjects.get(`${bucket}/${path}`);
             if (stored instanceof Blob) return { data: stored, error: null };
+            // 15.57: zdjęcia montażu wysyłane są jako bajty — zwracamy plik jak Supabase, a brakujące zdjęcie to błąd, nie PDF.
+            if (bucket === 'job-photos') return stored ? { data: new Blob([stored], { type: 'image/jpeg' }), error: null } : { data: null, error: { message: 'Object not found' } };
             return { data: new Blob(['%PDF-1.4 mock protocol'], { type: 'application/pdf' }), error: null };
           },
           async remove(paths = []) {

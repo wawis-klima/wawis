@@ -34,6 +34,8 @@ export function usePhotoPreview(selectedJob, resolvePhotoUrl = null) {
   const [previewImage, setPreviewImage] = useState(null);
   const [previewIndex, setPreviewIndex] = useState(0);
   const [previewPhotos, setPreviewPhotos] = useState([]);
+  // 15.57: które zdjęcie widać w podglądzie (rysowanie po zdjęciu).
+  const [previewPhoto, setPreviewPhoto] = useState(null);
   const resolvedUrlsRef = useRef(new Map());
   const resolveRequestIdRef = useRef(0);
 
@@ -43,6 +45,7 @@ export function usePhotoPreview(selectedJob, resolvePhotoUrl = null) {
     setPreviewImage(null);
     setPreviewIndex(0);
     setPreviewPhotos([]);
+    setPreviewPhoto(null);
   }, [selectedJob?.id]);
 
   async function resolveOne(photoOrUrl) {
@@ -83,7 +86,10 @@ export function usePhotoPreview(selectedJob, resolvePhotoUrl = null) {
     try {
       const resolvedUrl = await resolveOne(targetPhoto);
       if (resolveRequestIdRef.current !== requestId) return;
-      if (resolvedUrl) setPreviewImage(resolvedUrl);
+      if (resolvedUrl) {
+        setPreviewImage(resolvedUrl);
+        setPreviewPhoto(targetPhoto && typeof targetPhoto === 'object' ? targetPhoto : null);
+      }
     } catch (error) {
       console.warn('Nie udało się wczytać pełnego zdjęcia do podglądu.', error?.message || error);
     }
@@ -99,7 +105,10 @@ export function usePhotoPreview(selectedJob, resolvePhotoUrl = null) {
     try {
       const resolvedUrl = await resolveOne(gallery[normalizedIndex]);
       if (resolveRequestIdRef.current !== requestId) return;
-      if (resolvedUrl) setPreviewImage(resolvedUrl);
+      if (resolvedUrl) {
+        setPreviewImage(resolvedUrl);
+        setPreviewPhoto(gallery[normalizedIndex]);
+      }
     } catch (error) {
       console.warn('Nie udało się wczytać pełnego zdjęcia do podglądu.', error?.message || error);
     }
@@ -115,6 +124,7 @@ export function usePhotoPreview(selectedJob, resolvePhotoUrl = null) {
 
   return {
     previewImage,
+    previewPhoto,
     setPreviewImage,
     openPreview,
     previewPrev,

@@ -10,7 +10,7 @@ import { createJobAccessors } from "./utils/jobAccessors.js";
 import { countSmsDueToday } from "./modules/sms.js";
 import { fetchAdminDevices } from "./modules/devices-fetch.js";
 import { loadDashboardMetrics } from "./modules/dashboard-metrics.js";
-import { normalizeStatus, STATUSES } from "./utils/jobPermissions.js";
+import { canModifyJobPhotos, normalizeStatus, STATUSES } from "./utils/jobPermissions.js";
 import { supabase, supabaseUrl, LOGOUT_FLAG_KEY, isSupabaseConfigured } from "./lib/supabase.js";
 import { useMfaGate } from "./hooks/useMfaGate.js";
 import MfaChallengeScreen from "./components/auth/MfaChallengeScreen.jsx";
@@ -27,6 +27,7 @@ import { createNotification } from "./modules/notifications.js";
 import { getPhotoStoragePath, getSignedPhotoUrl } from "./modules/photos.js";
 import { sendAssignmentPush, sendJobCompletionPush } from "./modules/jobs-assignment.js";
 import { usePhotoPreview } from "./hooks/usePhotoPreview.js";
+import { canDrawOnPhoto } from "./modules/photo-draw.js";
 import { useJobFormModal } from "./hooks/useJobFormModal.js";
 import { useConfirmDialog } from "./hooks/useConfirmDialog.js";
 import { useRealtimeRefresh } from "./hooks/useRealtimeRefresh.js";
@@ -50,6 +51,8 @@ const CalendarPanel = lazy(() => import("./components/calendar/CalendarPanel.jsx
 const Centrum360Panel = lazy(() => import("./components/dashboard/Centrum360Panel.jsx"));
 const JobDetailsPanel = lazy(() => import("./components/JobDetailsPanel.jsx"));
 const JobFormModal = lazy(() => import("./components/modals/JobFormModal.jsx"));
+// 15.57: rysowanie po zdjęciu montażu (ten sam ekran co na telefonie).
+const PhotoDrawEditor = lazy(() => import("./mobile791/components/photo-draw/PhotoDrawEditor.jsx"));
 const DiagnosticsPanel = lazy(() => import("./components/diagnostics/DiagnosticsPanel.jsx"));
 const FuelPanel = lazy(() => import("./components/fuel/FuelPanel.jsx"));
 const ServiceRequestsPanel = lazy(() => import("./components/service-requests/ServiceRequestsPanel.jsx"));
@@ -281,7 +284,13 @@ export default function App() {
     setDesktopNavKey(navKey);
   }
 
-  const { previewImage, setPreviewImage, openPreview, previewPrev, previewNext } = usePhotoPreview(selectedJob, resolveFullPhotoUrl);
+  const { previewImage, previewPhoto, setPreviewImage, openPreview, previewPrev, previewNext } = usePhotoPreview(selectedJob, resolveFullPhotoUrl);
+  // 15.57: rysowanie po zdjęciu montażu — przycisk „Rysuj” w podglądzie, tylko gdy wolno dodawać zdjęcia do tego montażu.
+  const [drawTarget, setDrawTarget] = useState(null);
+  const previewStoragePath = previewImage && previewPhoto ? getPhotoStoragePath({ photo: previewPhoto, supabaseUrl }) : "";
+  const canDrawOnPreview = Boolean(selectedJob?.id) && canDrawOnPhoto({
+    photo: previewPhoto, storagePath: previewStoragePath, canModify: canModifyJobPhotos(selectedJob, isAdmin),
+  });
 
   const {
     confirmModalProps,
@@ -1295,7 +1304,19 @@ export default function App() {
         ) : null}
       />
 
-      <PreviewModal previewImage={previewImage} setPreviewImage={setPreviewImage} previewNext={previewNext} previewPrev={previewPrev} />
+      <PreviewModal previewImage={previewImage} setPreviewImage={setPreviewImage} previewNext={previewNext} previewPrev={previewPrev}
+        onDraw={canDrawOnPreview ? () => { setDrawTarget({ jobId: selectedJob.id, storagePath: previewStoragePath }); setPreviewImage(null); } : null} />
+      {drawTarget ? (
+        <Suspense fallback={null}>
+          <PhotoDrawEditor
+            key={drawTarget.storagePath}
+            supabase={supabase}
+            storagePath={drawTarget.storagePath}
+            onSave={(file) => handlePhotoUpload(drawTarget.jobId, { target: { files: [file], value: "" } })}
+            onClose={() => setDrawTarget(null)}
+          />
+        </Suspense>
+      ) : null}
       <ConfirmActionModal {...confirmModalProps} />
       <Suspense fallback={showModal ? jobFormModalFallback : null}>
         <JobFormModal

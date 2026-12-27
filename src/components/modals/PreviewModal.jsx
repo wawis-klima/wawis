@@ -1,7 +1,8 @@
 import React from "react";
 import AppModal from "./AppModal.jsx";
+import "../../mobile791/components/photo-draw/photo-draw-button.css";
 
-export default function PreviewModal({ previewImage, setPreviewImage, previewNext, previewPrev }) {
+export default function PreviewModal({ previewImage, setPreviewImage, previewNext, previewPrev, onDraw = null }) {
   return (
     <AppModal
       open={Boolean(previewImage)}
@@ -21,6 +22,7 @@ export default function PreviewModal({ previewImage, setPreviewImage, previewNex
         <div className="previewClickZone left" onClick={previewPrev}></div>
         {previewImage ? <img src={previewImage} className="fullPreview" /> : null}
         <div className="previewClickZone right" onClick={previewNext}></div>
+        {onDraw ? <button type="button" className="btn previewDrawBtn" onClick={onDraw}>Rysuj</button> : null}
       </div>
     </AppModal>
   );

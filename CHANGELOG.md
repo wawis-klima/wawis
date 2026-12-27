@@ -1,3 +1,11 @@
+## 15.57
+- **Rysowanie po zdjęciu montażu** (właściciel 27.12.2026: „Tylko rysowanie”): w podglądzie zdjęcia jest przycisk „Rysuj”. Palcem (na komputerze myszą) zaznacza się trasę rury, skroplin i prądu, otwór, jednostkę, agregat i krótki napis — zamiast opisywać „tam gdzie zegar, do boku i 2 metry w dół”.
+- Rysunek zapisuje się jako nowe zdjęcie montażu obok oryginału, z objaśnieniem kolorów w rogu. Oryginał bez zmian.
+- Drżąca linia sama się wyrównuje, zakręty zostają. „Cofnij” usuwa ostatni element; wyjście z niezapisanym rysunkiem wymaga potwierdzenia.
+- Rysuje ten, kto może dodawać zdjęcia do montażu (pracownik do zakończenia, administrator zawsze). Tabliczki znamionowe i zdjęcia jeszcze niewysłane nie mają „Rysuj”. Bez internetu rysunek czeka na ekranie i zapisuje się po odzyskaniu zasięgu.
+- Zapis idzie zwykłą drogą dodawania zdjęć. Baza, uprawnienia i funkcje serwera bez zmian. Na komputerze wysyłka zdjęć zwraca teraz wynik, żeby nieudany zapis nie zamknął rysunku.
+- Testy: `smoke-photo-draw-v1557`, E2E `mobile-photo-draw-v1557` (także silnik Safari), `mobile-photo-draw-edges-v1557` (prawdziwy dotyk), `desktop-photo-draw-v1557` — kolory sprawdzane w zapisanym pliku JPG. Atrapa telefonu oddaje wysłane zdjęcia tak jak Supabase.
+
 ## 15.56
 - **SMS z przypomnieniem dla klimatyzacji, których firma nie montowała** (właściciel 26.12.2026: „nie automatycznie, ale powinienem móc decydować odnośnie czy chcą te smsy i na ile czasu”). Przy urządzeniu wybiera się „Bez SMS” albo 1–5 lat — przy dodawaniu i później na karcie klienta w „Serwisach” (telefon i komputer). Bez wyboru SMS-ów nie ma.
 - SMS trafia do kolejki 11 miesięcy po ostatnim serwisie, potem co rok, i jak każdy czeka na zatwierdzenie. Datę ostatniego serwisu można zmienić; wyłączenie od razu zdejmuje niewysłany SMS z kolejki.

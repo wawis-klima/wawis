@@ -1,0 +1,3 @@
+/* WAWIS 15.57 — przycisk „Rysuj” w podglądzie zdjęcia: na telefonie obok powiększania, na komputerze na dole zdjęcia. */
+.mobilePhotoZoomControls .mobilePhotoDrawBtn{padding:0 16px;font-size:15px;background:var(--wr-bg-blue-600)}
+.previewImageWrap .previewDrawBtn{position:absolute;left:50%;bottom:14px;z-index:20;transform:translateX(-50%);min-height:44px;font-weight:700}

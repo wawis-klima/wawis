@@ -561,12 +561,15 @@ export function createMockSupabaseClient() {
   }
 
   const mockFiles = new Map();
+  let uploadFailure = null;
   if (typeof window !== 'undefined') {
     registerMockSupabaseApi({
       reset: resetMockData,
       // 14.39: pliki Storage w pamięci (testy E2E: prawdziwy PDF protokołu, odczyt nowych wersji).
       putFile: (bucket, path, blob) => { mockFiles.set(`${bucket}/${path}`, blob); return true; },
       getFile: (bucket, path) => mockFiles.get(`${bucket}/${path}`) || null,
+      // 15.57: następna wysyłka pliku kończy się błędem serwera (jednorazowo).
+      failNextUpload: (bucket, message) => { uploadFailure = { bucket, message }; return true; },
       getStore: () => clone(store),
       // 13.97: testy E2E mogą dopisać dane do bieżącej (nieutrwalanej) bazy bez przeładowania strony.
       mutate: (updater) => { if (typeof updater === 'function') updater(store); return clone(store); },
@@ -1359,6 +1362,7 @@ export function createMockSupabaseClient() {
             return { data: (paths || []).map((path) => ({ path, signedUrl: `mock-signed://${bucket}/${path}`, error: null })), error: null };
           },
           async upload(path, body) {
+            if (uploadFailure?.bucket === bucket) { const { message } = uploadFailure; uploadFailure = null; return { data: null, error: { message } }; }
             // 15.27: także bajty (podpis wizyty serwisowej to Uint8Array), nie tylko Blob.
             if (body instanceof Blob) mockFiles.set(`${bucket}/${path}`, body);
             else if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) mockFiles.set(`${bucket}/${path}`, new Blob([body]));
