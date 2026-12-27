@@ -344,6 +344,7 @@ export async function uploadJobPhotos({
   if (!supabase || !profile) return;
   const files = Array.from(event.target.files || []);
   if (!files.length) return;
+  let failedCount = 0; // 15.57: ekran rysowania musi wiedzieć, czy zdjęcie zostało zapisane.
 
   for (const file of files) {
     try {
@@ -352,6 +353,7 @@ export async function uploadJobPhotos({
       const path = `${jobId}/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
       const { error: uploadError } = await supabase.storage.from(PHOTO_BUCKET).upload(path, compressedFile, { cacheControl: '3600', upsert: false });
       if (uploadError) {
+        failedCount += 1;
         alert(uploadError.message);
         continue;
       }
@@ -362,6 +364,7 @@ export async function uploadJobPhotos({
         uploaded_by: profile.id,
       });
       if (photoError) {
+        failedCount += 1;
         if (isZeroBytePhotoError(photoError)) {
           await supabase.storage.from(PHOTO_BUCKET).remove([path]).catch(() => null);
           alert('Zdjęcie dotarło do serwera jako pusty plik 0 B. Zrób zdjęcie ponownie.');
@@ -370,12 +373,14 @@ export async function uploadJobPhotos({
         }
       }
     } catch (error) {
+      failedCount += 1;
       alert(error.message || 'Błąd kompresji zdjęcia.');
     }
   }
 
   event.target.value = '';
   await reloadJobDetails?.(jobId, { force: true });
+  return { uploadedCount: files.length - failedCount, failedCount };
 }
 
 

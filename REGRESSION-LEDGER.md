@@ -1,5 +1,14 @@
 # WAWIS — Regression Ledger
 
+## 15.57 — rysowanie po zdjęciu montażu (właściciel 27.12.2026)
+
+- Rysunek to zawsze NOWE zdjęcie zapisane przez `handlePhotoUpload`. Ekran rysowania nie zapisuje niczego sam i nie rusza oryginału.
+- Podgląd i plik rysuje ta sama funkcja (`paintDrawing`), a kształty mają współrzędne 0–1. Nie dodawać rysowania „tylko na ekranie”.
+- Zaplanowana klatka musi rysować aktualny stan (`redrawRef`), nie stan z chwili dotknięcia — inaczej po szybkim dotknięciu znak znika z ekranu, choć jest w pliku.
+- „Rysuj” tylko przy zwykłym zdjęciu z serwera i tylko gdy `canModifyJobPhotos` pozwala dodawać zdjęcia. Tabliczki znamionowe wykluczone.
+- Pole napisu dostaje fokus w trakcie dotknięcia (`flushSync`), bo inaczej iPhone nie otworzy klawiatury.
+- Dowód: `smoke-photo-draw-v1557`, E2E `mobile-photo-draw-v1557`, `mobile-photo-draw-edges-v1557`, `desktop-photo-draw-v1557`.
+
 ## 15.56 — SMS-y urządzeń spoza montaży na wybór administratora (właściciel 26.12.2026)
 
 - Domyślnie bez SMS-ów. Włącza je tylko administrator, na 1–5 lat, przy konkretnym urządzeniu (`source_kind='manual'`, bez montażu). Zgód starej bazy (`manual_import`) i montaży ten wybór nie dotyka.

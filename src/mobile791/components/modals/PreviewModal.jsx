@@ -15,7 +15,7 @@ function getPointerDistance(points) {
   return Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
 }
 
-export default function PreviewModal({ previewImage, setPreviewImage, previewNext, previewPrev }) {
+export default function PreviewModal({ previewImage, setPreviewImage, previewNext, previewPrev, onDraw = null }) {
   const [mobileZoomEnabled, setMobileZoomEnabled] = useState(() => (
     typeof window !== "undefined"
       ? window.matchMedia("(max-width: 700px)").matches
@@ -187,6 +187,7 @@ export default function PreviewModal({ previewImage, setPreviewImage, previewNex
           <div className="previewClickZone left" onClick={previewPrev}></div>
           {previewImage ? <img src={previewImage} className="fullPreview" alt="Podgląd zdjęcia" /> : null}
           <div className="previewClickZone right" onClick={previewNext}></div>
+          {onDraw ? <button type="button" className="btn previewDrawBtn" onClick={onDraw}>Rysuj</button> : null}
         </div>
       </AppModal>
     );
@@ -270,6 +271,11 @@ export default function PreviewModal({ previewImage, setPreviewImage, previewNex
           >
             +
           </button>
+          {onDraw ? (
+            <button type="button" className="mobilePhotoZoomBtn mobilePhotoDrawBtn" onClick={onDraw}>
+              Rysuj
+            </button>
+          ) : null}
         </div>
 
         <div className="mobilePhotoZoomHint" aria-hidden="true">

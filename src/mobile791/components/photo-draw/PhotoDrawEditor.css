@@ -1,0 +1,27 @@
+/* WAWIS 15.57 — rysowanie po zdjęciu (telefon i komputer). Kolory tylko z ról; kolory linii są w photo-draw.js, bo trafiają do pliku. */
+.overlay.photoDrawOverlay{padding:0!important;align-items:stretch!important;overflow:hidden!important;overscroll-behavior:none;background:var(--wr-bg-slate-900)}
+.photoDrawEditor{box-sizing:border-box;display:flex;flex-direction:column;gap:6px;width:100%;height:100%;min-height:0;padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--wr-bg-white);color:var(--wr-text-c-10203a);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.photoDrawEditor .btn{box-sizing:border-box;min-width:0;min-height:44px;margin:0;touch-action:manipulation}
+.photoDrawHeader{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;text-align:center}
+.photoDrawHint{flex:none;display:flex;align-items:center;justify-content:center;min-height:44px;text-align:center;font-size:14px}
+.photoDrawHint .input{box-sizing:border-box;height:44px;margin:0;user-select:text;-webkit-user-select:text}
+.photoDrawHint .isWarning{color:var(--wr-text-red-700);font-weight:700}
+.photoDrawStage{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;background:var(--wr-bg-slate-900);touch-action:none}
+.photoDrawPhoto{position:relative;flex:none}
+.photoDrawPhoto img,.photoDrawPhoto canvas{position:absolute;inset:0;display:block;width:100%;height:100%;-webkit-touch-callout:none}
+.photoDrawPhoto img{pointer-events:none}
+.photoDrawPhoto canvas{touch-action:none;cursor:crosshair}
+.photoDrawNotice{margin:0;padding:16px;text-align:center;color:var(--wr-text-white)}
+.photoDrawTools{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.photoDrawTools .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:5px 2px;border-radius:12px;font-size:13px;font-weight:600;line-height:1.1;white-space:nowrap}
+.photoDrawTools .btn.active{border-color:var(--wr-line-blue-600);box-shadow:inset 0 0 0 1px var(--wr-shadow-blue-600);font-weight:800}
+.photoDrawTools .btn:disabled{opacity:.45}
+.photoDrawTools svg{width:20px;height:20px}
+.photoDrawSwatch{display:block;width:26px;height:7px;margin:6px 0 7px;border-radius:4px}
+.photoDrawLeave{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-height:110px;align-content:center;text-align:center}
+.photoDrawLeave strong{grid-column:1/-1}
+@media (min-width:701px){
+  .overlay.photoDrawOverlay{padding:20px!important;align-items:center!important;background:var(--wr-bg-a-000000-350)}
+  .photoDrawEditor{width:min(1100px,100%);padding:14px;border-radius:20px}
+  .photoDrawTools{grid-template-columns:repeat(8,minmax(0,1fr))}
+}

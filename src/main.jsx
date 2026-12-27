@@ -232,6 +232,8 @@ async function boot() {
     // 14.30: okno podpisu protokołów szczelności. CSS importowany przez komponenty z mobile791/App.jsx nie
     // dociera do telefonu po buildzie (wspólna lista zależności z App komputera) — style telefonu tylko tutaj.
     await import('./mobile791/components/leak-tests/leak-test-sign.css')
+    // 15.57: przycisk „Rysuj” w podglądzie zdjęcia.
+    await import('./mobile791/components/photo-draw/photo-draw-button.css')
   }
 
   window.__wawisBootTrace?.mark?.('styles-ready')

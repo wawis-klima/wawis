@@ -511,10 +511,10 @@ export function useSelectedJobActions({
     if (!canModifyResolvedJobPhotos(jobId)) {
       if (event?.target) event.target.value = "";
       alert(WORKER_COMPLETED_JOB_LOCK_MESSAGE);
-      return;
+      return { uploadedCount: 0, failedCount: 1 };
     }
 
-    await uploadJobPhotos({
+    return uploadJobPhotos({
       supabase,
       profile,
       jobId,
