@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.58 — przesuwanie elementów rysunku (zgłoszenie właściciela z iPhone'a 28.12.2026)
+
+- Dotknięcie istniejącej jednostki/agregatu zawsze ją chwyta, nigdy nie stawia drugiej na niej. Po postawieniu elementu narzędzie przechodzi w „Przesuń”.
+- Narzędzia linii nie chwytają niczego (rura zaczyna się na jednostce). Otwór wolno postawić na jednostce.
+- Przeciągnięcie przy stawianiu NIE ustala rozmiaru ramki — to robiło przypadkowe, wąskie ramki. Rozmiar zmienia tylko uchwyt w rogu.
+- Zaznaczenie i uchwyt (`paintSelection`) tylko na ekranie; `createDrawingFile` ich nie maluje.
+- Dowód: `smoke-photo-draw-move-v1558`, E2E `mobile-photo-draw-move-v1558`.
+
 ## 15.57 — rysowanie po zdjęciu montażu (właściciel 27.12.2026)
 
 - Rysunek to zawsze NOWE zdjęcie zapisane przez `handlePhotoUpload`. Ekran rysowania nie zapisuje niczego sam i nie rusza oryginału.

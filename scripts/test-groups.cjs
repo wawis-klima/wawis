@@ -94,6 +94,7 @@ const GROUPS = {
     'node scripts/smoke-service-client-add-v1555.mjs',
     'node scripts/smoke-device-sms-plan-v1556.mjs',
     'node scripts/smoke-photo-draw-v1557.mjs',
+    'node scripts/smoke-photo-draw-move-v1558.mjs',
     'node scripts/smoke-login-notice-block-v1476.mjs',
     'node scripts/smoke-diagnostics-collapsible-v1477.mjs',
     'node scripts/smoke-sms-nav-badge-v1478.mjs',

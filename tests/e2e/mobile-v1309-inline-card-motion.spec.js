@@ -17,30 +17,38 @@ test.describe('@mobile WAWIS 13.09 — płynne szczegóły całej karty', () => 
   test('pracownik: naprawdę animuje wysokość otwierania i zamykania całych szczegółów', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const card = await openList(page);
+    // 15.58: wysokość mierzona w każdej klatce w samej przeglądarce. Wcześniej test czekał 150 ms i pytał o wysokość z zewnątrz —
+    // na obciążonym serwerze CI odpowiedź przychodziła pod koniec animacji (837,5 z 838,2 px) i test losowo nie przechodził.
+    await page.evaluate(() => {
+      window.__cardMotion = [];
+      const sample = () => {
+        const panel = document.querySelector('.wawisInlineJobMotion');
+        window.__cardMotion.push(panel ? { height: panel.getBoundingClientRect().height, open: panel.classList.contains('isOpen'), details: Boolean(panel.querySelector('.mobileInlineJobDetails')) } : null);
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    // Klatki w trakcie ruchu: widać część wysokości, a szczegóły są w tym czasie zamontowane.
+    const framesInMotion = (open, full) => page.evaluate(([isOpen, height]) => new Set(window.__cardMotion
+      .filter((item) => item && item.open === isOpen && item.details && item.height > 1 && item.height < height - 2)
+      .map((item) => Math.round(item.height))).size, [open, full]);
     await card.locator('.mobileJobCardButton').click();
     const wrapper = page.locator('.wawisInlineJobMotion').first();
     await expect(wrapper).toBeVisible();
     await expect(wrapper).toHaveClass(/isOpen/);
     const duration = await wrapper.evaluate((el) => getComputedStyle(el).transitionDuration);
     expect(duration).toContain('0.52s');
-    await page.waitForTimeout(150);
-    const midOpen = await wrapper.evaluate((el) => el.getBoundingClientRect().height);
-    await page.waitForTimeout(490);
-    const fullyOpen = await wrapper.evaluate((el) => el.getBoundingClientRect().height);
-    expect(fullyOpen).toBeGreaterThan(midOpen + 2);
-    expect(midOpen).toBeGreaterThan(1);
     await expect(wrapper.locator('.mobileInlineJobDetails')).toBeVisible();
+    await wrapper.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished.catch(() => null))));
+    const fullyOpen = await wrapper.evaluate((el) => el.getBoundingClientRect().height);
+    expect(fullyOpen).toBeGreaterThan(100);
+    expect(await framesInMotion(true, fullyOpen), 'otwieranie: kilka pośrednich wysokości').toBeGreaterThanOrEqual(3);
 
     await card.locator('.mobileJobCardButton').click();
     await expect(card.locator('.mobileJobCardButton')).toHaveAttribute('aria-expanded', 'false');
-    await expect(wrapper).not.toHaveClass(/isOpen/);
-    // The panel stays mounted during closing instead of disappearing instantly.
-    await expect(wrapper.locator('.mobileInlineJobDetails')).toHaveCount(1);
-    await page.waitForTimeout(150);
-    const midClose = await wrapper.evaluate((el) => el.getBoundingClientRect().height);
-    expect(midClose).toBeLessThan(fullyOpen - 2);
-    expect(midClose).toBeGreaterThan(1);
+    // Panel znika dopiero po animacji: w trakcie zamykania szczegóły są nadal zamontowane i mają malejącą wysokość.
     await expect(page.locator('.mobileInlineJobDetails')).toHaveCount(0);
+    expect(await framesInMotion(false, fullyOpen), 'zamykanie: kilka pośrednich wysokości').toBeGreaterThanOrEqual(3);
     await card.locator('.mobileJobCardButton').click();
     await expect(page.locator('.mobileInlineJobDetails')).toBeVisible();
   });

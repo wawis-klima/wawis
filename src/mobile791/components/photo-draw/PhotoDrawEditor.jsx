@@ -2,19 +2,19 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import AppModal from '../modals/AppModal.jsx';
 import {
-  createDrawingFile, DRAW_TEXT_MAX, draftShape, finishShape, isLineTool, LINE_TOOLS, loadPhotoForDrawing, MARK_TOOLS,
-  normalizeDrawText, paintDrawing, pointFromClient,
+  createDrawingFile, DRAW_TEXT_MAX, draftShape, finishShape, hitShape, isLineTool, isOnResizeHandle, LINE_TOOLS, loadPhotoForDrawing,
+  MARK_TOOLS, MOVE_TOOL, moveShape, normalizeDrawText, paintDrawing, paintSelection, pointFromClient, resizeShape,
 } from '../../../modules/photo-draw.js';
 import './PhotoDrawEditor.css';
 
 // WAWIS 15.57 — rysowanie po zdjęciu montażu, wspólne dla telefonu i komputera. Zapis idzie zwykłą drogą dodawania zdjęć
 // (onSave → handlePhotoUpload), więc oryginał zostaje, a przy błędzie działają te same komunikaty i ponowienia.
 
-const HINTS = {
-  line: 'Przeciągnij po zdjęciu.',
-  otwor: 'Dotknij miejsca na zdjęciu.',
-  box: 'Dotknij miejsca albo zaznacz rozmiar.',
-};
+// 15.58: po postawieniu jednostki, agregatu, otworu albo napisu ekran sam przechodzi w „Przesuń”, więc następny ruch palca
+// przesuwa ten element, a nie dokłada drugi. Kolejny element: jeszcze raz przycisk narzędzia.
+
+const UNDO_LIMIT = 80;
+const IDLE = Object.freeze({ pointerId: null, mode: 'draw', points: [] });
 const EMPTY_FIT = { width: 0, height: 0 };
 
 function MarkIcon({ tool }) {
@@ -23,14 +23,30 @@ function MarkIcon({ tool }) {
   if (tool === 'jednostka') return <svg {...common}><rect x="2" y="8" width="20" height="8" rx="1.5" /></svg>;
   if (tool === 'agregat') return <svg {...common}><rect x="4" y="5" width="16" height="14" rx="1.5" /></svg>;
   if (tool === 'napis') return <svg {...common}><path d="M5 6h14M12 6v13" /></svg>;
-  return <svg {...common}><path d="m9 14-4-4 4-4M5 10h11a4 4 0 1 1 0 8h-1" /></svg>;
+  return <svg {...common}><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" /></svg>;
+}
+
+/** Element w trakcie przesuwania albo zmiany rozmiaru; null, gdy zniknął spod palca. */
+function changedShape(ctx, gesture, shapes, { width, height }) {
+  const shape = shapes[gesture.index];
+  if (!shape) return null;
+  const from = gesture.points[0], to = gesture.points[gesture.points.length - 1];
+  return gesture.mode === 'resize' ? resizeShape(shape, from, to, width, height) : moveShape(ctx, shape, from, to, width, height);
+}
+
+function hintFor(tool, picked, count) {
+  if (isLineTool(tool)) return 'Przeciągnij po zdjęciu.';
+  if (tool !== MOVE_TOOL) return 'Dotknij miejsca na zdjęciu.';
+  if (picked) return picked.type === 'box' ? 'Przeciągnij, żeby przesunąć. Róg zmienia rozmiar.' : 'Przeciągnij, żeby przesunąć.';
+  return count ? 'Dotknij elementu, żeby go przesunąć.' : 'Najpierw coś narysuj.';
 }
 
 export default function PhotoDrawEditor({ supabase, storagePath, onSave, onClose }) {
   const [photo, setPhoto] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [shapes, setShapes] = useState([]);
+  const [{ shapes, past }, setDrawing] = useState({ shapes: [], past: [] });
+  const [selected, setSelected] = useState(-1);
   const [tool, setTool] = useState('rura');
   const [text, setText] = useState('');
   const [textMissing, setTextMissing] = useState(false);
@@ -41,7 +57,7 @@ export default function PhotoDrawEditor({ supabase, storagePath, onSave, onClose
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const textRef = useRef(null);
-  const stroke = useRef({ pointerId: null, points: [] });
+  const stroke = useRef(IDLE);
   const frame = useRef(0);
   const redrawRef = useRef(() => {});
   const savingRef = useRef(false);
@@ -81,9 +97,15 @@ export default function PhotoDrawEditor({ supabase, storagePath, onSave, onClose
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     ctx.clearRect(0, 0, width, height);
-    const draft = stroke.current.pointerId === null ? null : draftShape({ tool, text, points: stroke.current.points, width: fit.width, height: fit.height });
-    paintDrawing(ctx, draft ? [...shapes, draft] : shapes, width, height);
-  }, [fit, shapes, tool, text]);
+    const gesture = stroke.current;
+    let visible = shapes;
+    if (gesture.pointerId !== null) {
+      const changed = gesture.mode === 'draw' ? draftShape({ tool, text, points: gesture.points, width: fit.width, height: fit.height }) : changedShape(ctx, gesture, shapes, fit);
+      if (changed) visible = gesture.mode === 'draw' ? [...shapes, changed] : shapes.map((shape, index) => (index === gesture.index ? changed : shape));
+    }
+    paintDrawing(ctx, visible, width, height);
+    if (visible[selected]) paintSelection(ctx, visible[selected], width, height, ratio);
+  }, [fit, shapes, selected, tool, text]);
 
   // Zaplanowana klatka rysuje zawsze aktualny stan — po szybkim dotknięciu nie może przywrócić rysunku sprzed niego.
   useEffect(() => { redrawRef.current = redraw; redraw(); }, [redraw]);
@@ -94,20 +116,47 @@ export default function PhotoDrawEditor({ supabase, storagePath, onSave, onClose
     frame.current = requestAnimationFrame(() => redrawRef.current());
   }
 
+  function commit(next) {
+    setDrawing((current) => ({ shapes: next, past: [...current.past, current.shapes].slice(-UNDO_LIMIT) }));
+  }
+
+  function undo() {
+    stroke.current = IDLE;
+    setDrawing((current) => (current.past.length ? { shapes: current.past[current.past.length - 1], past: current.past.slice(0, -1) } : current));
+    setSelected(-1); setMessage('');
+  }
+
+  function removeSelected() {
+    stroke.current = IDLE;
+    commit(shapes.filter((_, index) => index !== selected));
+    setSelected(-1); setMessage('');
+  }
+
   // Klawiatura na iPhonie otwiera się tylko wtedy, gdy pole dostaje fokus w trakcie dotknięcia — stąd flushSync.
   function chooseTool(key, missing = false) {
-    flushSync(() => { setTool(key); setMessage(''); setTextMissing(missing); });
+    stroke.current = IDLE;
+    flushSync(() => { setTool(key); setMessage(''); setTextMissing(missing); setSelected(-1); });
     if (key === 'napis') textRef.current?.focus();
   }
 
   function pointerDown(event) {
-    if (saving || stroke.current.pointerId !== null || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    // Drugi palec nic nie robi; nowe pierwsze dotknięcie zastępuje poprzednie, którego koniec nie dotarł.
+    if (saving || (stroke.current.pointerId !== null && !event.isPrimary) || (event.pointerType === 'mouse' && event.button !== 0)) return;
     event.preventDefault();
-    if (tool === 'napis' && !normalizeDrawText(text)) { chooseTool('napis', true); return; }
+    const point = pointFromClient(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect());
+    const { width, height } = fit;
+    let mode = 'draw', index = -1;
+    if (isOnResizeHandle(shapes[selected], point, width, height)) { mode = 'resize'; index = selected; } else if (!isLineTool(tool)) {
+      index = hitShape(event.currentTarget.getContext('2d'), shapes, point, { tool, selected, width, height });
+      if (index >= 0) mode = 'move'; else if (tool === MOVE_TOOL) { stroke.current = IDLE; setSelected(-1); setMessage(''); return; }
+    }
+    if (mode === 'draw' && tool === 'napis' && !normalizeDrawText(text)) { chooseTool('napis', true); return; }
     textRef.current?.blur();
     setMessage('');
+    setSelected(index);
+    if (index >= 0) setTool(MOVE_TOOL);
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Safari potrafi odrzucić przechwycenie szybkiego dotknięcia. */ }
-    stroke.current = { pointerId: event.pointerId, points: [pointFromClient(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect())] };
+    stroke.current = { pointerId: event.pointerId, mode, index, points: [point] };
     scheduleRedraw();
   }
 
@@ -122,17 +171,26 @@ export default function PhotoDrawEditor({ supabase, storagePath, onSave, onClose
 
   function pointerUp(event) {
     if (event.pointerId !== stroke.current.pointerId) return;
-    const { points } = stroke.current;
-    stroke.current = { pointerId: null, points: [] };
+    const gesture = stroke.current;
+    const { points } = gesture;
+    stroke.current = IDLE;
+    if (gesture.mode !== 'draw') {
+      // Samo dotknięcie tylko zaznacza — nie zostawia pustego kroku dla „Cofnij”.
+      const changed = points.length > 1 ? changedShape(event.currentTarget.getContext('2d'), gesture, shapes, fit) : null;
+      if (changed) commit(shapes.map((shape, index) => (index === gesture.index ? changed : shape))); else scheduleRedraw();
+      return;
+    }
     const shape = finishShape({ tool, text, points, width: fit.width, height: fit.height });
     if (!shape) { setMessage(isLineTool(tool) ? 'Przytrzymaj i przeciągnij, żeby narysować linię.' : ''); scheduleRedraw(); return; }
-    setShapes((current) => [...current, shape]);
+    commit([...shapes, shape]);
+    if (shape.type === 'line') return;
+    setTool(MOVE_TOOL); setSelected(shapes.length);
     if (shape.type === 'text') setText('');
   }
 
   function pointerCancel(event) {
     if (event.pointerId !== stroke.current.pointerId) return;
-    stroke.current = { pointerId: null, points: [] };
+    stroke.current = IDLE;
     scheduleRedraw();
   }
 
@@ -155,12 +213,13 @@ export default function PhotoDrawEditor({ supabase, storagePath, onSave, onClose
     if (shapes.length) setLeaving(true); else onClose();
   }
 
-  const hint = message || (isLineTool(tool) ? HINTS.line : HINTS[tool] || HINTS.box);
+  const picked = shapes[selected] || null;
+  const hint = message || hintFor(tool, picked, shapes.length);
   return (
     <AppModal open onClose={requestClose} overlayClassName="photoDrawOverlay" contentClassName="photoDrawEditor" closeOnOverlay={false} warnBeforeUnload={shapes.length > 0}>
       <div className="photoDrawHeader">
         <button type="button" className="btn" disabled={saving} onClick={requestClose}>Anuluj</button>
-        <strong>Rysunek</strong>
+        <button type="button" className="btn" disabled={saving || !past.length} onClick={undo}>Cofnij</button>
         <button type="button" className="btn primary" disabled={saving || !photo} onClick={save}>{saving ? 'Zapisuję…' : 'Zapisz'}</button>
       </div>
       <div className="photoDrawHint">
@@ -169,12 +228,13 @@ export default function PhotoDrawEditor({ supabase, storagePath, onSave, onClose
             placeholder={textMissing ? 'Najpierw wpisz napis' : 'Wpisz, potem dotknij zdjęcia'} enterKeyHint="done" onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
         ) : <span role="status" className={message ? 'isWarning' : ''}>{hint}</span>}
+        {picked && !leaving ? <button type="button" className="btn premiumActionBtn premiumDangerBtn" disabled={saving} onClick={removeSelected}>Usuń</button> : null}
       </div>
       <div className="photoDrawStage" ref={stageRef}>
         {photo ? (
           <div className="photoDrawPhoto" style={{ width: fit.width, height: fit.height }}>
             <img src={photo.url} alt="Zdjęcie montażu" draggable="false" />
-            <canvas ref={canvasRef} data-testid="photo-draw-canvas" data-shapes={shapes.length} aria-label={`Rysunek na zdjęciu, elementów: ${shapes.length}`} role="img"
+            <canvas ref={canvasRef} data-testid="photo-draw-canvas" data-shapes={shapes.length} data-selected={picked?.tool || picked?.type || ''} aria-label={`Rysunek na zdjęciu, elementów: ${shapes.length}`} role="img"
               onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerCancel} />
           </div>
         ) : loadError ? (
@@ -199,8 +259,8 @@ export default function PhotoDrawEditor({ supabase, storagePath, onSave, onClose
               <MarkIcon tool={item.key} /><span>{item.label}</span>
             </button>
           ))}
-          <button type="button" className="btn" disabled={saving || !shapes.length} onClick={() => { setShapes((current) => current.slice(0, -1)); setMessage(''); }}>
-            <MarkIcon tool="cofnij" /><span>Cofnij</span>
+          <button type="button" className={`btn${tool === MOVE_TOOL ? ' active' : ''}`} aria-pressed={tool === MOVE_TOOL} disabled={saving} onClick={() => chooseTool(MOVE_TOOL)}>
+            <MarkIcon tool={MOVE_TOOL} /><span>Przesuń</span>
           </button>
         </div>
       )}

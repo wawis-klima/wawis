@@ -1,3 +1,12 @@
+## 15.58
+- **Elementy rysunku można przesuwać** (właściciel 28.12.2026: „biorę jednostkę i chcę ją przesunąć, to się powielają”). Każde dotknięcie stawiało nową ramkę, bo ekran nie umiał chwycić istniejącej.
+- Po postawieniu jednostki, agregatu, otworu albo napisu ekran sam przechodzi w „Przesuń”: następny ruch palca przesuwa ten element. Drugi element dodaje się ponownym naciśnięciem narzędzia. Linie też można przesuwać.
+- Zaznaczona ramka ma uchwyt w rogu do zmiany rozmiaru, a obok podpowiedzi jest „Usuń”. „Cofnij” (teraz na górze) cofa też przesunięcie, zmianę rozmiaru i usunięcie.
+- Ramka staje od razu w zwykłym rozmiarze, a napis „Jednostka”/„Agregat” zawsze mieści się w środku.
+- Zaznaczenie widać tylko na ekranie, nie w zapisanym zdjęciu. Zapis zdjęcia, baza i uprawnienia bez zmian.
+- Testy: `smoke-photo-draw-move-v1558`, E2E `mobile-photo-draw-move-v1558` (także silnik Safari).
+- Niestabilny test animacji karty montażu (`mobile-v1309-inline-card-motion`) mierzy teraz każdą klatkę w przeglądarce zamiast czekać 150 ms z zewnątrz. Animacja w aplikacji bez zmian.
+
 ## 15.57
 - **Rysowanie po zdjęciu montażu** (właściciel 27.12.2026: „Tylko rysowanie”): w podglądzie zdjęcia jest przycisk „Rysuj”. Palcem (na komputerze myszą) zaznacza się trasę rury, skroplin i prądu, otwór, jednostkę, agregat i krótki napis — zamiast opisywać „tam gdzie zegar, do boku i 2 metry w dół”.
 - Rysunek zapisuje się jako nowe zdjęcie montażu obok oryginału, z objaśnieniem kolorów w rogu. Oryginał bez zmian.

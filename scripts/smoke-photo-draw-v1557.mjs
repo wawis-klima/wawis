@@ -45,9 +45,11 @@ for (const tool of ['jednostka', 'agregat']) {
     assert.ok(box.w * W > 40 && box.h * H > 40);
   }
 }
-const dragged = finishShape({ tool: 'agregat', points: [{ x: 0.8, y: 0.9 }, { x: 0.5, y: 0.6 }], width: W, height: H });
-assert.ok(near(dragged.x, 0.5, 1e-9) && near(dragged.y, 0.6, 1e-9) && near(dragged.w, 0.3, 1e-9) && near(dragged.h, 0.3, 1e-9), 'przeciągnięcie w dowolną stronę zaznacza rozmiar');
-assert.ok(finishShape({ tool: 'jednostka', points: [{ x: 0.1, y: 0.5 }, { x: 0.5, y: 0.5 }], width: W, height: H }).h > 0, 'płaskie przeciągnięcie nie daje ramki o wysokości 0');
+// 15.58: ramka jedzie za palcem w zwykłym rozmiarze (wcześniej przeciągnięcie robiło przypadkowe, wąskie ramki).
+assert.deepEqual(
+  finishShape({ tool: 'agregat', points: [{ x: 0.8, y: 0.9 }, { x: 0.5, y: 0.6 }], width: W, height: H }),
+  finishShape({ tool: 'agregat', points: [{ x: 0.5, y: 0.6 }], width: W, height: H }),
+);
 assert.equal(normalizeDrawText('  2 m \n w  dół '), '2 m w dół');
 assert.equal(normalizeDrawText('x'.repeat(90)).length, DRAW_TEXT_MAX);
 assert.equal(finishShape({ tool: 'napis', text: '   ', points: [{ x: 0.5, y: 0.5 }], width: W, height: H }), null);

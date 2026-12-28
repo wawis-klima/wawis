@@ -48,6 +48,8 @@ export default defineConfig({
     'signature-pattern-v1433.spec.js',
     // 15.57: rysowanie po zdjęciu — płótno, zapis JPG i układ w silniku Safari.
     'mobile-photo-draw-v1557.spec.js',
+    // 15.58: przesuwanie, zmiana rozmiaru i usuwanie elementów rysunku.
+    'mobile-photo-draw-move-v1558.spec.js',
   ],
   timeout: 240_000,
   expect: { timeout: 15_000 },

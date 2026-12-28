@@ -40,13 +40,13 @@ test.describe('@mobile 15.57: rysowanie po zdjęciu', () => {
     await tool(page, 'Otwór').click();
     await page.touchscreen.tap(...Object.values(await canvasPoint(canvas(page), 0.75, 0.7)));
     await tool(page, 'Agregat').click();
-    await drawWithFinger(page, canvas(page), [[0.6, 0.78], [0.7, 0.85], [0.82, 0.93]]);
+    await drawWithFinger(page, canvas(page), [[0.6, 0.78], [0.65, 0.8], [0.7, 0.85]]);
     await tool(page, 'Napis').click();
     await expect(page.getByLabel('Treść napisu')).toBeFocused();
     await page.getByLabel('Treść napisu').fill('2 m w dół');
     await page.touchscreen.tap(...Object.values(await canvasPoint(canvas(page), 0.5, 0.5)));
     await expect(canvas(page)).toHaveAttribute('data-shapes', '6');
-    await expect(page.getByLabel('Treść napisu')).toHaveValue('');
+    await expect(page.getByLabel('Treść napisu')).toHaveCount(0); // 15.58: po postawieniu ekran przechodzi w „Przesuń”
     // Każdy element widać od razu, także po krótkim dotknięciu.
     for (const [name, x, y] of [['rura', 0.3, 0.55], ['skropliny', 0.9, 0.5], ['jednostka', 0.3, 0.2], ['otwór', 0.75, 0.7], ['agregat', 0.7, 0.8], ['napis', 0.5, 0.5]]) {
       expect(await isDrawnAt(canvas(page), x, y), name).toBe(true);
@@ -75,7 +75,10 @@ test.describe('@mobile 15.57: rysowanie po zdjęciu', () => {
     await addWallPhoto(page, { width: 1600, height: 1200 });
     await openEditor(page);
     await drawWithFinger(page, canvas(page), [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]]);
-    await expect(canvas(page)).toHaveAttribute('data-shapes', '1');
+    await tool(page, 'Jednostka').click();
+    await page.touchscreen.tap(...Object.values(await canvasPoint(canvas(page), 0.3, 0.3)));
+    await expect(canvas(page)).toHaveAttribute('data-shapes', '2');
+    await expect(tool(page, 'Usuń')).toBeVisible(); // 15.58: podpowiedź i „Usuń” w jednym wierszu
     for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
       await page.setViewportSize({ width, height });
       await expect.poll(() => page.evaluate(() => {
