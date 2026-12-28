@@ -1,14 +1,25 @@
 # WAWIS — Regression Ledger
 
+## 15.61 — automatyczny mail z protokołem po zakończeniu montażu (właściciel 28.12.2026)
+
+- Zastępuje zasadę z 15.60 „aplikacja tylko pyta”. Mail wychodzi sam dopiero, gdy baza potwierdzi „Zakończone”; nigdy po samym podpisie.
+- Samo wychodzi tylko pierwsze wysłanie. Klient z wcześniejszą wersją → pytanie; niepotwierdzona wysyłka → nic; starsze protokoły → nic.
+- Każda droga zakończenia montażu musi wywołać `onJobCompleted` (telefon, komputer, „Edytuj”, synchronizacja bez internetu). Nowa droga bez tego wywołania = klient bez maila.
+- Kolejka (`useProtocolEmailQueue`) jest zapisana w telefonie osobno dla użytkownika. O tym, czy wysłać, decyduje zawsze dziennik serwera, nie kolejka.
+- `ProtocolEmailWindow` jest w głównym pliku aplikacji (nie `lazy`) — nieudane pobranie nie może zgubić maila. Okno czeka, aż ekran będzie wolny, żeby nie przerwać podpisu.
+- „Wyślij ponownie” używa nowego klucza próby (`forceNewAttempt`) i wymaga potwierdzenia. Zerwane połączenie zachowuje klucz.
+- Przed zakończeniem w oknie protokołu nie ma wysyłki, tylko „Drukuj”.
+- Dowód: `smoke-protocol-email-auto-v1561`, E2E `mobile-protocol-email-auto-v1561`, `mobile-protocol-email-offline-v1561`, `desktop-protocol-email-status-v1561`.
+
 ## 15.60 — pytanie o wysłanie protokołu i status wysyłki (właściciel 28.12.2026)
 
-- Aplikacja tylko pyta. Mail do klienta wychodzi wyłącznie po kliknięciu „Wyślij”; samo otwarcie okna niczego nie wysyła.
+- (Zastąpione w 15.61: mail wychodzi sam po zakończeniu.) W 15.60 aplikacja tylko pytała.
 - Pytanie żyje w `App.jsx`, nie w karcie montażu — po „Zakończ” karta znika z listy „W trakcie” razem ze wszystkim, co w niej jest.
 - Serwer przyjmuje wysyłkę tylko dla montażu „Zakończone”, dlatego pytanie jest po zakończeniu, a nie po samym podpisie. Zakończenie zapisane tylko na telefonie (bez internetu) nie pyta.
 - Źródłem statusu jest `job_protocol_email_log`. Nieudany odczyt = brak napisu, nigdy „niewysłany”. Niepotwierdzona wysyłka (`sending`) nie wywołuje pytania.
 - Próba jednoznacznie odrzucona dostaje nowy klucz przy następnym kliknięciu; niepotwierdzona zachowuje klucz, żeby mail nie poszedł dwa razy.
 - Nowe style w osobnych plikach (`protocol-email-status.css`), bo `styles.css` ma zamrożony wygląd (`smoke-css-tokens-v1451`).
-- Dowód: `smoke-protocol-email-prompt-v1560`, E2E `mobile-protocol-email-prompt-v1560`, `desktop-protocol-email-status-v1560`.
+- Dowód: testy przeniesione do 15.61.
 
 ## 15.59 — numer telefonu z niewidocznymi znakami (zgłoszenie właściciela z iPhone'a 28.12.2026)
 

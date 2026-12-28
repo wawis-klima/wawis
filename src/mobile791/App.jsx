@@ -5,6 +5,8 @@ import AuthScreen from "./components/AuthScreen";
 import AppAuthenticatedLayout from "./components/layout/AppAuthenticatedLayout.jsx";
 import JobsPanel from "./components/JobsPanel";
 import ConfirmActionModal from "./components/modals/ConfirmActionModal.jsx";
+import ProtocolEmailWindow from "./components/modals/ProtocolEmailWindow.jsx";
+import { useProtocolEmailQueue } from "../hooks/useProtocolEmailQueue.js";
 
 import PreviewModal from "./components/modals/PreviewModal";
 import { createJobAccessors } from "./utils/jobAccessors.js";
@@ -63,8 +65,6 @@ const JobFormModal = lazy(() => import("./components/modals/JobFormModal.jsx"));
 const FuelPanel = lazy(() => import("../components/fuel/FuelPanel.jsx"));
 // 15.57: rysowanie po zdjęciu montażu.
 const PhotoDrawEditor = lazy(() => import("./components/photo-draw/PhotoDrawEditor.jsx"));
-// 15.60: okno pokazuje się samo, więc przy nieudanym pobraniu pliku ma go po prostu nie być (bez komunikatu „Ten ekran…”).
-const ProtocolEmailPrompt = lazy(() => import("./components/modals/ProtocolEmailPrompt.jsx").catch(() => ({ default: () => null })));
 const PricelistPanel = lazy(() => import("./components/pricelist/PricelistPanel.jsx"));
 const QrStickerResolver = lazy(() => import("./components/qr/QrStickerResolver.jsx"));
 
@@ -429,10 +429,10 @@ export default function App() {
   const { previewImage, previewPhoto, setPreviewImage, openPreview, previewPrev, previewNext } = usePhotoPreview(selectedJob, resolveFullPhotoUrl);
   // 15.57: rysowanie po zdjęciu montażu — przycisk „Rysuj” w podglądzie, tylko gdy wolno dodawać zdjęcia do tego montażu.
   const [drawTarget, setDrawTarget] = useState(null);
-  // 15.60: pytanie o wysłanie protokołu żyje tutaj, a nie w karcie montażu — po „Zakończ” karta znika z listy „W trakcie”.
-  const [protocolEmailAskJobId, setProtocolEmailAskJobId] = useState("");
+  // 15.61: wysyłka protokołu po zakończeniu żyje tutaj, a nie w karcie montażu — po „Zakończ” karta znika z listy „W trakcie”.
+  const protocolEmailQueue = useProtocolEmailQueue(profile?.id);
+  const enqueueProtocolEmail = protocolEmailQueue.enqueue;
   const [protocolEmailVersion, setProtocolEmailVersion] = useState(0);
-  useEffect(() => { if (!profile?.id) setProtocolEmailAskJobId(""); }, [profile?.id]);
   const previewStoragePath = previewImage && previewPhoto ? getPhotoStoragePath({ photo: previewPhoto, supabaseUrl }) : "";
   const canDrawOnPreview = Boolean(selectedJob?.id) && canDrawOnPhoto({
     photo: previewPhoto, storagePath: previewStoragePath, canModify: canModifyJobPhotos(selectedJob, isAdmin), localPhoto: isLocalQueuedPhoto(previewPhoto),
@@ -906,6 +906,7 @@ export default function App() {
         jobs: syncContext.jobs,
         createNotification: createNotificationAction,
         sendCompletionPush: sendCompletionPushAction,
+        onJobCompleted: enqueueProtocolEmail,
       });
       if (result.synced > 0 || result.conflicts > 0) {
         const conflictJobIds = new Set((result.conflictJobIds || []).map((jobId) => String(jobId)));
@@ -944,7 +945,7 @@ export default function App() {
       await photoSyncStatus.refreshQueueSummary();
       return { processed: 0, synced: 0, conflicts: 0, errors: 1, changedJobIds: [], conflictJobIds: [], error };
     }
-  }, [isAdmin, reloadJobDetails, reloadJobSummary, supabase, photoSyncStatus.markPhotoSyncError, photoSyncStatus.markPhotoSynced, photoSyncStatus.markPhotoSyncing, photoSyncStatus.refreshQueueSummary]);
+  }, [enqueueProtocolEmail, isAdmin, reloadJobDetails, reloadJobSummary, supabase, photoSyncStatus.markPhotoSyncError, photoSyncStatus.markPhotoSynced, photoSyncStatus.markPhotoSyncing, photoSyncStatus.refreshQueueSummary]);
 
   useEffect(() => {
     const userId = offlineSyncUserId;
@@ -1065,7 +1066,7 @@ export default function App() {
     createNotification: createNotificationAction,
     sendAssignmentPush: sendAssignmentPushAction,
     sendCompletionPush: sendCompletionPushAction,
-    onJobCompleted: (jobId) => setProtocolEmailAskJobId(String(jobId || "")),
+    onJobCompleted: enqueueProtocolEmail,
     openConfirmDialog,
     runConfirmAction,
     previewImage,
@@ -1680,7 +1681,7 @@ export default function App() {
               requestRemoveComment={requestRemoveComment}
               updateStatus={updateStatus}
               protocolEmailVersion={protocolEmailVersion}
-              onAskProtocolEmail={setProtocolEmailAskJobId}
+              onProtocolReadyToSend={enqueueProtocolEmail}
               supabase={supabase}
               showReturnToCalendar={Boolean(calendarReturnContext?.jobId && selectedJob?.id && String(calendarReturnContext.jobId) === String(selectedJob.id))}
               calendarReturnDateKey={calendarReturnContext?.dateKey || ''}
@@ -1713,16 +1714,16 @@ export default function App() {
           />
         </Suspense>
       ) : null}
-      {profile && protocolEmailAskJobId ? (
-        <Suspense fallback={null}>
-          <ProtocolEmailPrompt
-            key={protocolEmailAskJobId}
-            supabase={supabase}
-            jobId={protocolEmailAskJobId}
-            onSent={() => setProtocolEmailVersion((value) => value + 1)}
-            onClose={() => setProtocolEmailAskJobId("")}
-          />
-        </Suspense>
+      {profile && protocolEmailQueue.current ? (
+        <ProtocolEmailWindow
+          key={protocolEmailQueue.current.jobId}
+          supabase={supabase}
+          jobId={protocolEmailQueue.current.jobId}
+          resumed={protocolEmailQueue.current.resumed}
+          onSettled={protocolEmailQueue.settle}
+          onSent={() => setProtocolEmailVersion((value) => value + 1)}
+          onClose={() => protocolEmailQueue.finish(protocolEmailQueue.current.jobId)}
+        />
       ) : null}
       <ConfirmActionModal {...confirmModalProps} />
       {profile && qrResolverCode ? (

@@ -15,13 +15,13 @@ import {
   sendJobProtocolEmail,
 } from "../../modules/job-protocol-email.js";
 import "./protocol-email-status.css";
-import { describeProtocolEmailState, getProtocolEmailState, loadProtocolEmailLog } from "../../modules/protocol-email-status.js";
+import { describeProtocolEmailState, describeProtocolResendQuestion, getProtocolEmailState, isProtocolResend, loadProtocolEmailLog } from "../../modules/protocol-email-status.js";
 
 function normalizeText(value) {
   return String(value || "").trim();
 }
 
-export default function DesktopJobProtocolCard({ job, supabase }) {
+export default function DesktopJobProtocolCard({ job, supabase, protocolEmailVersion = 0 }) {
   const [record, setRecord] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [backendAvailable, setBackendAvailable] = React.useState(true);
@@ -71,7 +71,7 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
       .then((entries) => { if (!cancelled) setEmailLog(entries); })
       .catch((error) => console.warn("Nie udało się sprawdzić wysyłki protokołu.", error?.message || error));
     return () => { cancelled = true; };
-  }, [emailLogVersion, jobId, record, supabase]);
+  }, [emailLogVersion, jobId, protocolEmailVersion, record, supabase]);
 
   React.useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -104,8 +104,14 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
     }
   }
 
+  const emailState = record && emailLog ? getProtocolEmailState({ entries: emailLog, record }) : null;
+  const emailInfo = emailState ? describeProtocolEmailState({ state: emailState, job }) : null;
+  const emailResend = isProtocolResend(emailState);
+  const sendLabel = emailResend ? "Wyślij ponownie" : "Wyślij klientowi";
+
   async function runAction(action) {
     if (!record || actionBusy) return;
+    if (action === "email" && emailResend && !window.confirm(describeProtocolResendQuestion({ state: emailState, job }))) return;
     setActionBusy(action);
     setMessage("");
     try {
@@ -113,7 +119,7 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
         await printStoredJobProtocol({ supabase, record });
         setMessage("Protokół został otwarty w oknie drukowania.");
       } else {
-        const result = await sendJobProtocolEmail({ supabase, job, record });
+        const result = await sendJobProtocolEmail({ supabase, job, record, forceNewAttempt: emailResend });
         setMessage(describeProtocolEmailResult(result));
         setEmailLogVersion((value) => value + 1);
       }
@@ -124,9 +130,6 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
     }
   }
 
-  const emailInfo = record && emailLog
-    ? describeProtocolEmailState({ state: getProtocolEmailState({ entries: emailLog, record }), job })
-    : null;
   const storedDate = record ? formatStoredProtocolDate(record.signed_at || record.created_at) : "";
 
   return (
@@ -145,7 +148,7 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
             <div className="desktopJobProtocolActions" aria-label="Działania na zapisanym protokole klienta">
               <button type="button" className="btn premiumActionBtn" onClick={openPreview} disabled={Boolean(actionBusy)}>{actionBusy === "preview" ? "Otwieram…" : "Podgląd PDF"}</button>
               <button type="button" className="btn premiumActionBtn" onClick={() => runAction("print")} disabled={Boolean(actionBusy)}>{actionBusy === "print" ? "Otwieram druk…" : "Drukuj"}</button>
-              <button type="button" className="btn premiumActionBtn primary" onClick={() => runAction("email")} disabled={Boolean(actionBusy) || !canSendEmail}>{actionBusy === "email" ? "Wysyłam…" : "Wyślij klientowi"}</button>
+              <button type="button" className="btn premiumActionBtn primary" onClick={() => runAction("email")} disabled={Boolean(actionBusy) || !canSendEmail}>{actionBusy === "email" ? "Wysyłam…" : sendLabel}</button>
             </div>
             <div className="desktopJobProtocolEmailHint">
               {canSendEmail ? `Z: ${JOB_PROTOCOL_EMAIL_SENDER} · Do: ${recipientEmail}` : "Uzupełnij prawidłowy e-mail klienta w zleceniu, aby wysłać protokół."}
@@ -165,7 +168,7 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
         </div>
         <div className="desktopJobProtocolPreviewFooter">
           <button type="button" className="btn premiumActionBtn" onClick={() => runAction("print")} disabled={Boolean(actionBusy) || !record}>{actionBusy === "print" ? "Otwieram druk…" : "Drukuj"}</button>
-          <button type="button" className="btn premiumActionBtn primary" onClick={() => runAction("email")} disabled={Boolean(actionBusy) || !record || !canSendEmail}>{actionBusy === "email" ? "Wysyłam…" : "Wyślij klientowi"}</button>
+          <button type="button" className="btn premiumActionBtn primary" onClick={() => runAction("email")} disabled={Boolean(actionBusy) || !record || !canSendEmail}>{actionBusy === "email" ? "Wysyłam…" : sendLabel}</button>
         </div>
       </AppModal>
     </>

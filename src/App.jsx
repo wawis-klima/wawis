@@ -4,6 +4,8 @@ import AuthScreen from "./components/AuthScreen";
 import AppAuthenticatedLayout from "./components/layout/AppAuthenticatedLayout.jsx";
 import JobsPanel from "./components/JobsPanel";
 import ConfirmActionModal from "./components/modals/ConfirmActionModal.jsx";
+import ProtocolEmailWindow from "./mobile791/components/modals/ProtocolEmailWindow.jsx";
+import { useProtocolEmailQueue } from "./hooks/useProtocolEmailQueue.js";
 
 import PreviewModal from "./components/modals/PreviewModal";
 import { createJobAccessors } from "./utils/jobAccessors.js";
@@ -287,6 +289,9 @@ export default function App() {
   const { previewImage, previewPhoto, setPreviewImage, openPreview, previewPrev, previewNext } = usePhotoPreview(selectedJob, resolveFullPhotoUrl);
   // 15.57: rysowanie po zdjęciu montażu — przycisk „Rysuj” w podglądzie, tylko gdy wolno dodawać zdjęcia do tego montażu.
   const [drawTarget, setDrawTarget] = useState(null);
+  // 15.61: protokół wychodzi do klienta po zakończeniu montażu także z komputera.
+  const protocolEmailQueue = useProtocolEmailQueue(profile?.id);
+  const [protocolEmailVersion, setProtocolEmailVersion] = useState(0);
   const previewStoragePath = previewImage && previewPhoto ? getPhotoStoragePath({ photo: previewPhoto, supabaseUrl }) : "";
   const canDrawOnPreview = Boolean(selectedJob?.id) && canDrawOnPhoto({
     photo: previewPhoto, storagePath: previewStoragePath, canModify: canModifyJobPhotos(selectedJob, isAdmin),
@@ -613,6 +618,7 @@ export default function App() {
     createNotification: createNotificationAction,
     sendAssignmentPush: sendAssignmentPushAction,
     sendCompletionPush: sendCompletionPushAction,
+    onJobCompleted: protocolEmailQueue.enqueue,
     openConfirmDialog,
     runConfirmAction,
     previewImage,
@@ -1292,6 +1298,7 @@ export default function App() {
               removeComment={removeComment}
               requestRemoveComment={requestRemoveComment}
               updateStatus={updateStatus}
+              protocolEmailVersion={protocolEmailVersion}
               supabase={supabase}
               showReturnToCalendar={Boolean(calendarReturnContext?.jobId && selectedJob?.id && String(calendarReturnContext.jobId) === String(selectedJob.id))}
               calendarReturnDateKey={calendarReturnContext?.dateKey || ''}
@@ -1316,6 +1323,17 @@ export default function App() {
             onClose={() => setDrawTarget(null)}
           />
         </Suspense>
+      ) : null}
+      {profile && protocolEmailQueue.current ? (
+        <ProtocolEmailWindow
+          key={protocolEmailQueue.current.jobId}
+          supabase={supabase}
+          jobId={protocolEmailQueue.current.jobId}
+          resumed={protocolEmailQueue.current.resumed}
+          onSettled={protocolEmailQueue.settle}
+          onSent={() => setProtocolEmailVersion((value) => value + 1)}
+          onClose={() => protocolEmailQueue.finish(protocolEmailQueue.current.jobId)}
+        />
       ) : null}
       <ConfirmActionModal {...confirmModalProps} />
       <Suspense fallback={showModal ? jobFormModalFallback : null}>

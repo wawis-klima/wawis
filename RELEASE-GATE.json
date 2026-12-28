@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.60",
+  "version": "15.61",
   "scope": "full",
-  "release_branch": "release/v15.60",
+  "release_branch": "release/v15.61",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Prośba właściciela 28.12.2026: po zakończeniu montażu aplikacja pyta o wysłanie protokołu do klienta, a przy protokole widać status wysyłki. Dotyczy ekranu protokołu (obszar chroniony). Odczyt istniejącego dziennika job_protocol_email_log; baza, uprawnienia i funkcje serwera bez zmian."
+    "notes": "Decyzja właściciela 28.12.2026: po zakończeniu montażu protokół sam idzie do klienta mailem, a na ekranie widać wynik; przed zakończeniem w protokole samo „Drukuj”, po zakończeniu „Wyślij ponownie”. Dotyczy obszarów chronionych: ekran protokołu i synchronizacja offline (samo powiadomienie o zakończeniu). Baza, uprawnienia i funkcje serwera bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.60",
+    "source_branch": "release/v15.61",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.60.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.61.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.60: pytanie o wysłanie protokołu i status wysyłki",
-    "release_ci": "WAWIS PR checks + smoke-protocol-email-prompt-v1560",
-    "postdeploy": "Vercel READY/15.60; aplikacja startuje bez błędów."
+    "code": "15.61: automatyczny mail z protokołem po zakończeniu montażu",
+    "release_ci": "WAWIS PR checks + smoke-protocol-email-auto-v1561",
+    "postdeploy": "Vercel READY/15.61; aplikacja startuje bez błędów."
   }
 }

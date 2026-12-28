@@ -43,6 +43,7 @@ export function useSelectedJobActions({
   createNotification,
   sendAssignmentPush,
   sendCompletionPush,
+  onJobCompleted,
   openConfirmDialog,
   runConfirmAction,
   previewImage,
@@ -135,6 +136,8 @@ export function useSelectedJobActions({
     }
     const form = formOverride || jobFormRef.current;
     const pendingDocuments = Array.isArray(form.pending_nameplate_photos) ? form.pending_nameplate_photos : [];
+    const finishedInForm = !serialOnlyMode && normalizeStatus(form.status) === "Zakończone"
+      && normalizeStatus(getResolvedJob(editingJobId)?.status) !== "Zakończone";
     setBusy(true);
 
     try {
@@ -152,6 +155,8 @@ export function useSelectedJobActions({
           normalizeStatus,
           sendAssignmentPushFn: sendAssignmentPush,
         });
+        // 15.61: montaż zakończony w „Edytuj” — protokół wychodzi do klienta tak samo jak po zmianie statusu.
+        if (finishedInForm) onJobCompleted?.(editingJobId);
       }
 
       const documentationResult = await uploadJobDocumentationPhotos({
@@ -347,6 +352,8 @@ export function useSelectedJobActions({
         status,
         expectedStatus: job?.status ?? currentStatus,
       });
+      // 15.61: protokół do klienta — po potwierdzeniu serwera; dziennik wysyłki pilnuje, żeby nie poszedł dwa razy.
+      if (completingNow) onJobCompleted?.(jobId);
       if (completingNow && statusResult?.outcome === 'changed') {
         try {
           await sendCompletionPush?.({ jobId });

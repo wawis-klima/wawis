@@ -72,12 +72,16 @@ async function syncDeviceOperation({ supabase, operation }) {
   }
 }
 
-async function syncStatusOperation({ supabase, operation, jobs, sendCompletionPush }) {
+async function syncStatusOperation({ supabase, operation, jobs, sendCompletionPush, onJobCompleted }) {
   const current = await readJobForConflictCheck(supabase, operation.job_id);
   const desiredStatus = normalizeText(operation.payload?.status);
   const expectedStatus = normalizeText(operation.base?.status);
   const currentStatus = normalizeText(current.status);
-  if (currentStatus === desiredStatus) return;
+  if (currentStatus === desiredStatus) {
+    // 15.61: zmiana mogła dotrzeć przy zerwanym połączeniu. Dziennik serwera rozstrzyga, czy mail już poszedł.
+    if (desiredStatus === 'Zakończone') onJobCompleted?.(operation.job_id);
+    return;
+  }
   if (currentStatus !== expectedStatus) {
     throw new OfflineConflictError(
       `Status w systemie to „${currentStatus || 'brak'}”, a na telefonie zmieniano „${expectedStatus || 'brak'}”. Niczego nie nadpisano.`,
@@ -117,6 +121,7 @@ async function syncStatusOperation({ supabase, operation, jobs, sendCompletionPu
     );
   }
   if (desiredStatus === 'Zakończone') {
+    onJobCompleted?.(operation.job_id);
     try {
       await sendCompletionPush?.({ jobId: operation.job_id });
     } catch (error) {

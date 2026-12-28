@@ -758,6 +758,10 @@ export function useSelectedJobActions({
         return;
       }
       logDiagnostic('nameplate.save.record.completed', { jobId: editingJobId, operationId });
+      // 15.61: montaż zakończony w „Edytuj” — protokół wychodzi tak samo jak po „Zakończ”.
+      if (!serialOnlyMode && normalizeStatus(form.status) === 'Zakończone' && normalizeStatus(editedBaseJob?.status) !== 'Zakończone') {
+        onJobCompleted?.(editingJobId);
+      }
 
       // 14.09: naklejki QR zeskanowane w kreatorze — po zapisie urządzeń (wiersze urządzeń już istnieją).
       // Nieudane przypisanie nie blokuje zapisu urządzeń i tabliczek.
@@ -1178,7 +1182,7 @@ export function useSelectedJobActions({
         status,
         expectedStatus: job?.status ?? currentStatus,
       });
-      // 15.60: pytanie o wysłanie protokołu — po potwierdzeniu serwera, bez czekania na powiadomienia i odświeżenie.
+      // 15.61: protokół do klienta — po potwierdzeniu serwera, bez czekania na powiadomienia i odświeżenie.
       if (completingNow) onJobCompleted?.(jobId);
       if (completingNow && statusResult?.outcome === 'changed') {
         try {

@@ -9,6 +9,7 @@ import { getNameplatePhotoMetadata } from "../modules/photos.js";
 import { areJobNameplatesReadyForProtocol, formatMissingNameplateMessage, getJobNameplateCompletion, getLatestNameplatePhotoForUnit, isNameplatePhotoReady } from "../modules/nameplate-requirements.js";
 import { getManualNameplateVerification, setManualNameplateVerification } from "../../modules/nameplate-verification.js";
 import { formatStoredProtocolDate, loadJobProtocolRecord } from "../modules/job-protocol-storage.js";
+import { getJobProtocolRecipientEmail, isValidProtocolEmail } from "../modules/job-protocol-email.js";
 import { describeProtocolEmailState, getProtocolEmailState, loadProtocolEmailLog } from "../modules/protocol-email-status.js";
 import { isTransientSupabaseError } from "../modules/supabase-errors.js";
 import { blockUnsavedWork } from "../../modules/update-reload-guard.js";
@@ -295,7 +296,7 @@ export default function JobDetailsPanel({
   requestRemoveComment,
   updateStatus,
   protocolEmailVersion = 0,
-  onAskProtocolEmail,
+  onProtocolReadyToSend,
   supabase,
   currentUserId = '',
   showReturnToCalendar = false,
@@ -307,8 +308,8 @@ export default function JobDetailsPanel({
   const [protocolTestOpen, setProtocolTestOpen] = React.useState(false);
   const [finishReminderOpen, setFinishReminderOpen] = React.useState(false);
   const pendingFinishReminderRef = React.useRef("");
-  // 15.60: podpis na montażu już zakończonym — po zamknięciu okna protokołu pytamy o wysłanie do klienta.
-  const pendingEmailAskRef = React.useRef("");
+  // 15.61: podpis na montażu już zakończonym — po zamknięciu okna protokołu mail wychodzi do klienta.
+  const pendingEmailSendRef = React.useRef("");
   const [protocolEmailLog, setProtocolEmailLog] = React.useState(null);
   const [protocolEmailReloadKey, setProtocolEmailReloadKey] = React.useState(0);
   const [protocolRecord, setProtocolRecord] = React.useState(null);
@@ -384,7 +385,7 @@ export default function JobDetailsPanel({
     // Przypomnienie jest jednorazowe dla zapisu protokołu na bieżącym montażu.
     // Nie przenosimy go na następny montaż ani na ponowne otwarcie PDF.
     pendingFinishReminderRef.current = "";
-    pendingEmailAskRef.current = "";
+    pendingEmailSendRef.current = "";
     setFinishReminderOpen(false);
   }, [selectedJobId]);
 
@@ -539,7 +540,7 @@ export default function JobDetailsPanel({
 
   // 15.60: czy protokół poszedł do klienta mailem (dziennik serwera). Dopiero po protokole, żeby nie obciążać
   // otwierania montażu; gdy odczyt się nie uda, nie pokazujemy nic — nigdy „niewysłany” bez sprawdzenia.
-  const protocolEmailRecordKey = selectedJobIsCompleted && String(protocolRecord?.job_id || "") === selectedJobId
+  const protocolEmailRecordKey = selectedJobSupportsProtocol && String(protocolRecord?.job_id || "") === selectedJobId
     ? `${selectedJobId}|${protocolRecord?.storage_path || ""}` : "";
   React.useEffect(() => {
     setProtocolEmailLog(null);
@@ -605,9 +606,15 @@ export default function JobDetailsPanel({
     && Boolean(protocolRecord?.signed_at && protocolRecord?.storage_path)
     && Number(protocolRecord?.file_size_bytes || 0) > 0
   );
-  const protocolEmailInfo = protocolEmailLog && protocolEmailLog.key === protocolEmailRecordKey
-    ? describeProtocolEmailState({ state: getProtocolEmailState({ entries: protocolEmailLog.entries, record: protocolRecord }), job: selectedJob })
-    : null;
+  const protocolEmailState = protocolEmailLog && protocolEmailLog.key === protocolEmailRecordKey
+    ? getProtocolEmailState({ entries: protocolEmailLog.entries, record: protocolRecord }) : null;
+  const protocolEmailInfo = protocolEmailState ? describeProtocolEmailState({ state: protocolEmailState, job: selectedJob }) : null;
+  // 15.61: adres widać PRZED zakończeniem — wysłanego maila nie da się cofnąć.
+  const protocolEmailAddress = getJobProtocolRecipientEmail(selectedJob);
+  const finishEmailNote = protocolEmailState && protocolEmailState.kind !== "none" ? null
+    : isValidProtocolEmail(protocolEmailAddress)
+      ? <>Mail do klienta: <strong style={{ overflowWrap: "anywhere" }}>{protocolEmailAddress}</strong></>
+      : "Klient nie ma e-maila, protokół nie wyjdzie.";
   const canRestartJob = canWorkerRestartJob(selectedJob, isAdmin);
   const workerStartLabel = String(selectedJob.status || '') === 'Nowe' ? 'Rozpocznij' : 'Rozpocznij ponownie';
   const canEditSelectedJob = canEditJob(selectedJob, isAdmin);
@@ -1448,6 +1455,8 @@ export default function JobDetailsPanel({
         supabase={supabase}
         protocolRecord={protocolRecord}
         protocolRecordUnknown={protocolCheckOffline}
+        protocolEmailState={protocolEmailState}
+        onEmailSent={() => setProtocolEmailReloadKey((value) => value + 1)}
         autoSaveRestoredDraft={protocolAutoSaveRequested}
         onClose={() => {
           setProtocolTestOpen(false);
@@ -1461,8 +1470,8 @@ export default function JobDetailsPanel({
           pendingFinishReminderRef.current = "";
           if (shouldRemind) setFinishReminderOpen(true);
           setProtocolEmailReloadKey((value) => value + 1);
-          if (pendingEmailAskRef.current && pendingEmailAskRef.current === selectedJobId) onAskProtocolEmail?.(selectedJobId);
-          pendingEmailAskRef.current = "";
+          if (pendingEmailSendRef.current && pendingEmailSendRef.current === selectedJobId) onProtocolReadyToSend?.(selectedJobId);
+          pendingEmailSendRef.current = "";
         }}
         onPaymentLoaded={(paymentPatch = {}) => {
           applyPaymentPatchToJobState(paymentPatch);
@@ -1477,7 +1486,7 @@ export default function JobDetailsPanel({
             && Number(record?.file_size_bytes || 0) > 0) {
             pendingFinishReminderRef.current = selectedJobId;
           }
-          if (selectedJobIsCompleted && String(record?.job_id || "") === selectedJobId) pendingEmailAskRef.current = selectedJobId;
+          if (selectedJobIsCompleted && String(record?.job_id || "") === selectedJobId) pendingEmailSendRef.current = selectedJobId;
         }}
       />
       <ConfirmActionModal
@@ -1490,7 +1499,7 @@ export default function JobDetailsPanel({
           }
         }}
         title="Protokół podpisany"
-        message="Wszystko gotowe. Zakończyć montaż?"
+        message={finishEmailNote ? <>Zakończyć montaż?<br />{finishEmailNote}</> : "Wszystko gotowe. Zakończyć montaż?"}
         confirmLabel="Zakończ montaż"
         cancelLabel="Jeszcze nie"
         compact

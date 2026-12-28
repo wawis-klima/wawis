@@ -573,7 +573,9 @@ test.describe('@mobile iPhone — uproszczony kreator urządzeń bez OCR z kadro
     await page.getByText('Klient Testowy Multi-Split', { exact: true }).click();
 
     await expect(page.getByText('Nie można zakończyć zlecenia.', { exact: true })).toHaveCount(0);
-    await expect(page.getByText(/Brakuje: JZ urządzenia 1, JW 1 urządzenia 1, JW 2 urządzenia 1, JW 3 urządzenia 1/)).toHaveCount(0);
+    // Od 13.88 karta wymienia brakujące tabliczki. Wcześniejsze „nie ma tego napisu” przechodziło tylko wtedy,
+    // gdy sprawdzenie zdążyło przed wczytaniem szczegółów (15.61: raz nie zdążyło i test padł bez zmiany w aplikacji).
+    await expect(page.getByTestId('finish-nameplate-step-missing')).toContainText(/Brakuje: JZ urządzenia 1, JW 1 urządzenia 1, JW 2 urządzenia 1, JW 3 urządzenia 1/);
     await expect(page.getByRole('button', { name: 'Zakończ', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Tabliczki', exact: true })).toBeVisible();
 
