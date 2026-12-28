@@ -1249,6 +1249,9 @@ export function createMockSupabaseClient() {
         if (normalizeEmail(body.recipientEmail) !== normalizeEmail(job.email)) {
           return { data: null, error: { message: 'Protokół można wysłać wyłącznie na adres klienta zapisany w zleceniu.' } };
         }
+        if (typeof window !== 'undefined' && window.__KLIMA_MOCK_PROTOCOL_EMAIL_OFFLINE__) {
+          return { data: null, error: { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function' } };
+        }
         // 15.60: jak na serwerze — ten sam klucz próby nigdy nie wysyła drugi raz (wysłana: potwierdzenie, odrzucona: ten sam błąd).
         const rejected = (message) => {
           const payload = { error: message, definitive: true, requestKey: body.requestKey };

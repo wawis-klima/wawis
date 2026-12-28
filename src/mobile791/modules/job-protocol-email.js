@@ -90,7 +90,9 @@ async function getInvokeErrorPayload(error) {
 }
 
 async function getInvokeErrorMessage(error, payload = null) {
-  const fallback = normalizeText(error?.message) || "Nie udało się wysłać protokołu e-mailem.";
+  // 15.61: „Edge Function returned a non-2xx status code” nic nie mówi — bez treści od serwera komunikat po polsku.
+  const raw = normalizeText(error?.message);
+  const fallback = raw && !/edge function/i.test(raw) ? raw : "Nie udało się wysłać protokołu e-mailem.";
   if (payload) return normalizeText(payload?.error || payload?.message) || fallback;
   const parsed = await getInvokeErrorPayload(error);
   return normalizeText(parsed?.error || parsed?.message) || fallback;
@@ -100,6 +102,16 @@ function createProtocolEmailPendingError(message, requestKey) {
   const error = new Error(message || "Wynik wysyłki nie jest jeszcze potwierdzony. Ponów — aplikacja użyje tej samej próby.");
   error.code = "PROTOCOL_EMAIL_PENDING";
   error.requestKey = requestKey;
+  error.retryable = true;
+  return error;
+}
+
+// 15.61: serwer w ogóle nie odpowiedział (brak zasięgu, limit czasu). Klucz próby zostaje, więc ponowienie nie wyśle
+// drugiego maila, nawet jeśli pierwsze żądanie jednak dotarło.
+export const PROTOCOL_EMAIL_NO_CONNECTION = "PROTOCOL_EMAIL_NO_CONNECTION";
+function createNoConnectionError(message) {
+  const error = new Error(message);
+  error.code = PROTOCOL_EMAIL_NO_CONNECTION;
   error.retryable = true;
   return error;
 }
@@ -116,7 +128,7 @@ export async function sendJobProtocolEmail({ supabase, job, record, forceNewAtte
   if (!recipientEmail) throw new Error("W zleceniu nie ma adresu e-mail klienta.");
   if (!isValidProtocolEmail(recipientEmail)) throw new Error("Adres e-mail klienta zapisany w zleceniu jest nieprawidłowy.");
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    throw new Error("Do wysłania protokołu potrzebne jest połączenie z internetem.");
+    throw createNoConnectionError("Do wysłania protokołu potrzebne jest połączenie z internetem.");
   }
 
   const session = await supabase.auth.getSession();
@@ -135,6 +147,9 @@ export async function sendJobProtocolEmail({ supabase, job, record, forceNewAtte
   });
 
   if (error) {
+    if (error.name === "FunctionsFetchError") {
+      throw createNoConnectionError("Serwer poczty nie odpowiada. Sprawdź internet i spróbuj ponownie.");
+    }
     const payload = await getInvokeErrorPayload(error);
     if (payload?.requestKey && payload.requestKey !== requestKey) persistProtocolEmailAttempt({...attempt,requestKey:payload.requestKey});
     if (payload?.definitive) persistProtocolEmailAttempt({ ...attempt, completed: true, rejected: true });

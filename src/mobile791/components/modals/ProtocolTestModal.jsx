@@ -19,6 +19,7 @@ import {
   JOB_PROTOCOL_EMAIL_SENDER,
   sendJobProtocolEmail,
 } from "../../modules/job-protocol-email.js";
+import { describeProtocolResendQuestion, isProtocolResend } from "../../modules/protocol-email-status.js";
 import {
   formatPaymentAmount,
   getPaymentDraftFromJob,
@@ -236,7 +237,7 @@ function getTrimmedSignatureDataUrl(canvas) {
   return trimmed.toDataURL("image/png");
 }
 
-export default function ProtocolTestModal({ open, job, profiles, supabase, protocolRecord = null, protocolRecordUnknown = false, autoSaveRestoredDraft = false, canWriteProtocol = true, onClose, onSaved, onPaymentLoaded }) {
+export default function ProtocolTestModal({ open, job, profiles, supabase, protocolRecord = null, protocolRecordUnknown = false, autoSaveRestoredDraft = false, canWriteProtocol = true, protocolEmailState = null, onEmailSent, onClose, onSaved, onPaymentLoaded }) {
   const canvasRef = useRef(null);
   // 14.44: punkty pociągnięć do rozpoznania kierunku pisania (obrócony telefon).
   const signatureStrokesRef = useRef([]);
@@ -1019,6 +1020,7 @@ export default function ProtocolTestModal({ open, job, profiles, supabase, proto
 
   async function runSavedAction(action, targetRecord = savedRecord) {
     if (!savedRecord || actionBusy) return;
+    if (action === "email" && emailResend && !window.confirm(describeProtocolResendQuestion({ state: protocolEmailState, job: protocolJob }))) return;
     setActionBusy(action);
     setMessage("");
     try {
@@ -1026,8 +1028,9 @@ export default function ProtocolTestModal({ open, job, profiles, supabase, proto
         await downloadStoredJobProtocol({ supabase, record: targetRecord });
         setMessage("Pobieranie protokołu zostało uruchomione.");
       } else if (action === "email") {
-        const result = await sendJobProtocolEmail({ supabase, record: savedRecord, job: protocolJob });
+        const result = await sendJobProtocolEmail({ supabase, record: savedRecord, job: protocolJob, forceNewAttempt: emailResend });
         setMessage(describeProtocolEmailResult(result));
+        onEmailSent?.();
       } else {
         await openStoredJobProtocolPdfPreview({ supabase, record: targetRecord });
         setMessage("PDF został otwarty w podglądzie iOS. Użyj Udostępnij i wybierz Phomemo.");
@@ -1046,6 +1049,7 @@ export default function ProtocolTestModal({ open, job, profiles, supabase, proto
   const paymentVisible = editing ? paymentDraft : storedPayment;
   const recipientEmail = getJobProtocolRecipientEmail(protocolJob);
   const canSendEmail = isValidProtocolEmail(recipientEmail);
+  const emailResend = isProtocolResend(protocolEmailState);
   const techniciansDisplay = protocolData.technicians.join(", ");
 
   return (
@@ -1273,12 +1277,16 @@ export default function ProtocolTestModal({ open, job, profiles, supabase, proto
 
             {actionMenuOpen && savedRecord && !editing ? (
               <section ref={outputActionsRef} className="protocolOutputActions" aria-label="Drukowanie i wysyłka protokołu">
-                <h3>Drukuj lub wyślij</h3>
+                <h3>{protocolIsCompleted ? "Drukuj lub wyślij" : "Drukuj"}</h3>
                 <button type="button" className="btn primary" onClick={() => runSavedAction("print")} disabled={Boolean(actionBusy)}>{actionBusy === "print" ? "Przygotowuję..." : "Drukuj protokół"}</button>
-                <div className="protocolEmailAction">
-                  <button type="button" className="btn" onClick={() => runSavedAction("email")} disabled={Boolean(actionBusy) || !canSendEmail || !protocolIsCompleted}>{actionBusy === "email" ? "Wysyłam..." : `Wyślij z ${JOB_PROTOCOL_EMAIL_SENDER}`}</button>
-                  <span>{!canSendEmail ? "Uzupełnij prawidłowy e-mail klienta w zleceniu." : protocolIsCompleted ? `Do: ${recipientEmail}` : "Wyślesz po zakończeniu montażu — aplikacja sama o to zapyta."}</span>
-                </div>
+                {/* 15.61 (właściciel 28.12.2026): przed zakończeniem samo „Drukuj” — mail wychodzi sam po zakończeniu,
+                    a ręczna wysyłka jest dopiero przy zakończonym montażu (np. gdy klient go nie dostał). */}
+                {protocolIsCompleted ? (
+                  <div className="protocolEmailAction">
+                    <button type="button" className="btn" onClick={() => runSavedAction("email")} disabled={Boolean(actionBusy) || !canSendEmail}>{actionBusy === "email" ? "Wysyłam..." : emailResend ? "Wyślij ponownie" : `Wyślij z ${JOB_PROTOCOL_EMAIL_SENDER}`}</button>
+                    <span>{canSendEmail ? `Do: ${recipientEmail}` : "Uzupełnij prawidłowy e-mail klienta w zleceniu."}</span>
+                  </div>
+                ) : null}
                 <button type="button" className="btn" onClick={() => runSavedAction("download")} disabled={Boolean(actionBusy)}>{actionBusy === "download" ? "Pobieram..." : "Zapisz PDF w telefonie"}</button>
                 {savedRecord.revision_history?.length ? (
                   <div className="protocolPreviousVersions">
@@ -1300,7 +1308,7 @@ export default function ProtocolTestModal({ open, job, profiles, supabase, proto
             <div className="protocolTestFooterActions">
               <button type="button" className="btn" onClick={handleClose} disabled={isGenerating || Boolean(actionBusy)}>Zamknij</button>
               {savedRecord && !editing ? (
-                <button type="button" className="btn primary protocolTestGenerate" onClick={() => setActionMenuOpen((value) => !value)} disabled={Boolean(actionBusy)}>Drukuj lub wyślij</button>
+                <button type="button" className="btn primary protocolTestGenerate" onClick={() => setActionMenuOpen((value) => !value)} disabled={Boolean(actionBusy)}>{protocolIsCompleted ? "Drukuj lub wyślij" : "Drukuj"}</button>
               ) : (
                 <button type="button" className="btn primary protocolTestGenerate" onClick={createPdf} disabled={!canWriteProtocol || !hasSignature || clientGateBlocked || isGenerating || !paymentReady || Boolean(paymentLoadError)} aria-busy={isGenerating}>{isGenerating ? (saveProgressLabel || "Zapisuję protokół…") : "Zapisz protokół"}</button>
               )}

@@ -97,6 +97,7 @@ test.describe('@mobile przypomnienie zakończenia po protokole', () => {
       expect(computed).toBe('grid');
     }
     await assertCompact();
+    await page.screenshot({ path: test.info().outputPath('pytanie.png') });
     await page.setViewportSize({ width: 320, height: 680 });
     await assertCompact();
     await cancel.click();
@@ -143,12 +144,17 @@ test.describe('@mobile przypomnienie zakończenia po protokole', () => {
     await startSignedProtocol(page);
     let store = await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__?.getStore?.());
     expect(store.jobs.find((job) => job.id === 'mock-job-002')?.status).toBe('W trakcie');
+    // 15.61: przed zakończeniem widać, dokąd pójdzie protokół; po samym podpisie nic nie wyszło.
+    await expect(page.locator('.wawisFinishPrompt1359').getByText('Mail do klienta: klient.b@example.test')).toBeVisible();
+    expect(store.job_protocol_email_log).toHaveLength(0);
     await page.getByRole('button', { name: 'Zakończ montaż' }).click();
     await expect.poll(async () => {
       const next = await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__?.getStore?.());
       return next.jobs.find((job) => job.id === 'mock-job-002')?.status;
     }).toBe('Zakończone');
-    // 15.60: cała droga pracownika — podpis → „Zakończ montaż” → pytanie o wysłanie protokołu.
-    await expect(page.getByRole('heading', { name: 'Wysłać protokół do klienta?' })).toBeVisible();
+    // 15.61: cała droga pracownika — podpis → „Zakończ montaż” → protokół sam idzie do klienta.
+    await expect(page.getByRole('heading', { name: 'Protokół wysłany do klienta' })).toBeVisible();
+    store = await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__?.getStore?.());
+    expect(store.job_protocol_email_log).toHaveLength(1);
   });
 });

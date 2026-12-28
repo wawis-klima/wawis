@@ -835,6 +835,18 @@ export function createMockSupabaseClient() {
 
         return { data: { outcome: 'changed', id: job.id, status: job.status }, error: null };
       }
+      // 15.61: zapis „Edytuj” jak w atrapie telefonu — konflikt tylko, gdy wartość w bazie różni się i od bazowej, i od docelowej.
+      if (name === 'save_job_concurrent_v1168') {
+        const job = store.jobs.find((item) => String(item.id) === String(payload.p_id));
+        if (!job) return { data: null, error: { message: 'Nie zapisano karty. Brak uprawnień albo karta nie istnieje.', code: '42501' } };
+        const fields = payload.p_fields || {};
+        const same = (left, right) => JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
+        const conflict = Object.keys(fields).find((key) => !same(job[key], payload.p_expected?.[key]) && !same(job[key], fields[key]));
+        if (conflict) return { data: null, error: { message: `JOB_EDIT_CONFLICT:${conflict}`, code: 'P0001' } };
+        Object.assign(job, fields);
+        if (payload.p_update_installers) job.installer_ids = [...new Set((payload.p_installer_ids || []).map(String))];
+        return { data: clone({ id: job.id, status: job.status, installer_ids: job.installer_ids ?? null }), error: null };
+      }
       if (name === 'admin_delete_job_idempotent') {
         const jobId = String(payload.p_job_id || '');
         const deleted = store.jobs.find((job) => String(job.id || '') === jobId);

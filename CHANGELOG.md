@@ -1,3 +1,12 @@
+## 15.61
+- **Protokół sam idzie do klienta mailem po zakończeniu montażu** (właściciel 28.12.2026: „jak już montaż zostaje zakończony, to wtedy automatycznie idzie mail i informacja”). Po samym podpisie nie idzie, bo przed zakończeniem uzupełnia się zdjęcia i dane.
+- Na ekranie widać wynik: „Protokół wysłany do klienta” z nazwiskiem i adresem, „Protokół nie został wysłany” z powodem i „Spróbuj ponownie” albo informacja o braku adresu.
+- Działa na telefonie i komputerze, także przy zakończeniu przez „Edytuj” i bez internetu: mail wychodzi po powrocie zasięgu, również po zamknięciu i ponownym otwarciu aplikacji.
+- Adres widać przed zakończeniem: przy protokole, w pytaniu „Zakończyć montaż?” i na komputerze pod statusem.
+- **Przed zakończeniem w protokole jest samo „Drukuj”.** Po zakończeniu „Drukuj lub wyślij”, a przy wysłanym protokole „Wyślij ponownie” — z potwierdzeniem i naprawdę drugi mail (wcześniej drugie kliknięcie na tym samym telefonie nic nie wysyłało).
+- Jeden klient nie dostaje tego samego protokołu dwa razy automatycznie. Poprawka po wysyłce nadal pyta: „Wysłać poprawiony protokół?”. Starsze niewysłane protokoły nie wychodzą same.
+- Baza, uprawnienia, funkcja wysyłki i treść maila bez zmian. Testy: `smoke-protocol-email-auto-v1561`, E2E `mobile-protocol-email-auto-v1561` (także silnik Safari), `mobile-protocol-email-offline-v1561`, `desktop-protocol-email-status-v1561`.
+
 ## 15.60
 - **Aplikacja pyta o wysłanie protokołu do klienta** (właściciel 28.12.2026). Zaraz po zakończeniu montażu na telefonie pojawia się „Wysłać protokół do klienta?” z adresem i jednym przyciskiem. Sama niczego nie wysyła.
 - Powód: mail da się wysłać dopiero po „Zakończ”, a wtedy montaż znika z listy „W trakcie” i trzeba go było szukać w „Zakończonych”.

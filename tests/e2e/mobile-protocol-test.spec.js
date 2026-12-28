@@ -373,11 +373,11 @@ test.describe('@mobile protokół i zakończenie zlecenia', () => {
     // Przy ponownym otwarciu istniejący mechanizm ustawia widok na dolnej części protokołu.
     await page.locator('.mobileDeviceWizardClose').click();
     await expect(page.getByRole('heading', { name: 'Protokół klienta' })).toHaveCount(0);
-    // 15.60: świeży podpis na zakończonym montażu → pytanie o wysłanie; „Nie teraz” oddaje stronę bez blokady.
-    const emailPrompt = page.locator('.wawisProtocolEmailPrompt1560');
-    await expect(emailPrompt.getByRole('heading', { name: 'Wysłać protokół do klienta?' })).toBeVisible();
-    await emailPrompt.getByRole('button', { name: 'Nie teraz' }).click();
-    await expect(emailPrompt).toHaveCount(0);
+    // 15.61: świeży podpis na zakończonym montażu → protokół idzie do klienta sam; „OK” oddaje stronę bez blokady.
+    const emailWindow = page.locator('.wawisProtocolEmailWindow1561');
+    await expect(emailWindow.getByRole('heading', { name: 'Protokół wysłany do klienta' })).toBeVisible();
+    await emailWindow.getByRole('button', { name: 'OK' }).click();
+    await expect(emailWindow).toHaveCount(0);
     const pageLockAfterProtocolClose = await page.evaluate(() => ({
       bodyPosition: document.body.style.position,
       bodyOverflow: document.body.style.overflow,
@@ -452,11 +452,9 @@ test.describe('@mobile protokół i zakończenie zlecenia', () => {
       const footerRect = document.querySelector('.mobileProtocolWizard .mobileDeviceWizardFooter')?.getBoundingClientRect();
       return sectionRect.bottom <= (footerRect?.top ?? window.innerHeight) + 2;
     })).toBe(true);
-    await expect(page.getByRole('button', { name: 'Wyślij z biuro@wawis.pl', exact: true })).toBeVisible();
+    // 15.61: protokół wyszedł już sam po podpisie, więc ręczny przycisk to „Wyślij ponownie” (z potwierdzeniem).
+    await expect(page.getByRole('button', { name: 'Wyślij ponownie', exact: true })).toBeVisible();
     await expect(page.getByText('Do: klient.c@example.test', { exact: true })).toBeVisible();
-
-    await page.getByRole('button', { name: 'Wyślij z biuro@wawis.pl', exact: true }).click();
-    await expect(page.getByText('Protokół został wysłany z biuro@wawis.pl do klient.c@example.test.', { exact: true })).toBeVisible();
 
     const store = await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__?.getStore?.());
     expect(store.jobs.find((job) => job.id === 'mock-job-003')?.status).toBe('Zakończone');

@@ -7,6 +7,7 @@ import { getInitials, getJobTypeClass, getJobTypeLabel, getViewerNames, renderIn
 import JobAddressLink from "./JobAddressLink.jsx";
 import DesktopJobDeviceCards from "./desktop/DesktopJobDeviceCards.jsx";
 import DesktopJobProtocolCard from "./desktop/DesktopJobProtocolCard.jsx";
+import { getJobProtocolRecipientEmail, isValidProtocolEmail } from "../modules/job-protocol-email.js";
 import DesktopJobInvoiceCard from "./desktop/DesktopJobInvoiceCard.jsx";
 import { canAddJobComment, canDeleteJob, canDeleteJobComment, canEditJob, canManageAdminNote, canManageJobViewers, canModifyJobPhotos, canWorkerFinishJob, isWorkerLockedCompletedJob, STATUSES } from "../utils/jobPermissions.js";
 import { getJobDeviceRows } from "../modules/job-devices.js";
@@ -129,6 +130,7 @@ export default function JobDetailsPanel({
   addComment,
   requestRemoveComment,
   updateStatus,
+  protocolEmailVersion = 0,
   showReturnToCalendar = false,
   calendarReturnDateKey = "",
   onReturnToCalendar,
@@ -275,6 +277,15 @@ export default function JobDetailsPanel({
   const comments = Array.isArray(selectedJob.comments) ? selectedJob.comments : [];
   const isWorkerCompletedLock = isWorkerLockedCompletedJob(selectedJob, isAdmin);
   const canFinishJob = canWorkerFinishJob(selectedJob, isAdmin);
+  // 15.61: adres widać PRZED zakończeniem — wysłanego maila nie da się cofnąć.
+  const finishEmailAddress = getJobProtocolRecipientEmail(selectedJob);
+  const finishEmailHint = String(selectedJob.status || "") === "W trakcie" ? (
+    <small className="muted" data-testid="finish-email-hint" style={{ display: "block", marginTop: 8, overflowWrap: "anywhere" }}>
+      {isValidProtocolEmail(finishEmailAddress)
+        ? `Po zakończeniu podpisany protokół wyjdzie sam na ${finishEmailAddress}.`
+        : "Brak adresu e-mail klienta, protokół nie wyjdzie po zakończeniu."}
+    </small>
+  ) : null;
   const canEditSelectedJob = canEditJob(selectedJob, isAdmin);
   const canModifySelectedJobPhotos = canModifyJobPhotos(selectedJob, isAdmin);
   const canAddSelectedJobComment = canAddJobComment(selectedJob, isAdmin);
@@ -833,7 +844,7 @@ export default function JobDetailsPanel({
           </div>
         </section>
 
-        {isAdmin && isCompletedJob ? <DesktopJobProtocolCard job={selectedJob} supabase={supabase} /> : null}
+        {isAdmin && isCompletedJob ? <DesktopJobProtocolCard job={selectedJob} supabase={supabase} protocolEmailVersion={protocolEmailVersion} /> : null}
         {isAdmin && isCompletedJob && selectedJob.vat_invoice_fakturownia_confirmed && selectedJob.vat_invoice_fakturownia_invoice_id ? <DesktopJobInvoiceCard job={selectedJob} supabase={supabase} /> : null}
 
         <section className={`detailsSection jobDetailsSectionCard desktopJobDevicesSection${isCompletedJob ? ` desktopCompletedCollapsibleSection ${desktopDevicesExpanded ? 'isExpanded' : 'isCollapsed'}` : ''}`}>
@@ -1082,6 +1093,7 @@ export default function JobDetailsPanel({
             <select id={`job-status-${selectedJob.id}`} className="input" value={selectedJob.status} onChange={(e) => updateStatus(selectedJob.id, e.target.value)}>
               {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
+            {finishEmailHint}
             <div className="jobDetailsBottomActions">
               {canDeleteSelectedJob ? (
                 <button className="btn premiumActionBtn premiumDangerBtn deleteCardBtn mobileActionCompact" onClick={() => deleteJob(selectedJob)}>
@@ -1102,6 +1114,7 @@ export default function JobDetailsPanel({
             >
               Zakończone zlecenie
             </button>
+            {finishEmailHint}
           </section>
         ) : null}
       </div>

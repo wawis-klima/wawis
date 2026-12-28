@@ -1,7 +1,6 @@
-// WAWIS 15.60 (decyzja właściciela 28.12.2026): czy protokół poszedł do klienta mailem i czy zapytać o wysłanie.
-//
-// Skąd zmiana: mail da się wysłać dopiero po „Zakończ”, a wtedy montaż znika z listy „W trakcie” i łatwo o nim
-// zapomnieć — w grudniu 2026 z 13 protokołów z adresem mailem wyszły 4. Aplikacja pyta, wysyła człowiek.
+// WAWIS 15.61 (decyzja właściciela 28.12.2026): po zakończeniu montażu protokół idzie do klienta mailem SAM,
+// a na ekranie widać, czy wyszedł. Po samym podpisie nie idzie — przed zakończeniem ekipa uzupełnia zdjęcia i dane.
+// 15.60 tylko pytało; wcześniej łatwo było zapomnieć (w grudniu 2026 z 13 protokołów z adresem mailem wyszły 4).
 //
 // Źródłem jest dziennik serwera (job_protocol_email_log), nie pamięć telefonu. Aplikacja nie wie o PDF-ach
 // udostępnionych ręcznie z iPhone'a, a „wysłany” znaczy: przyjęty przez serwer pocztowy.
@@ -78,14 +77,38 @@ export function describeProtocolEmailState({ state, job }) {
   if (state?.kind === "older") {
     return { tone: "missing", text: `niewysłany — klient ma wcześniejszą wersję z ${when}` };
   }
-  return isValidProtocolEmail(getJobProtocolRecipientEmail(job))
+  const address = getJobProtocolRecipientEmail(job);
+  const completed = normalizeText(job?.status) === "Zakończone";
+  if (!isValidProtocolEmail(address)) {
+    return completed
+      ? { tone: "neutral", text: "brak adresu e-mail" }
+      : { tone: "missing", text: "brak adresu, protokół nie wyjdzie po zakończeniu" };
+  }
+  return completed
     ? { tone: "missing", text: "niewysłany" }
-    : { tone: "neutral", text: "brak adresu e-mail" };
+    : { tone: "neutral", text: `wyjdzie sam po zakończeniu montażu na ${address}` };
 }
 
-export function shouldAskToSendProtocol({ state, job, record }) {
-  if (normalizeText(job?.status) !== "Zakończone") return false;
-  if (!normalizeText(record?.id) || !record?.signed_at || !normalizeText(record?.storage_path)) return false;
-  if (!isValidProtocolEmail(getJobProtocolRecipientEmail(job))) return false;
-  return state?.kind === "none" || state?.kind === "older" || (state?.kind === "sent" && state.pdfChanged === true);
+// Co zrobić z protokołem zakończonego montażu:
+//   send       — klient nie dostał jeszcze nic: mail wychodzi sam
+//   ask        — klient ma wcześniejszą wersję (poprawka po wysyłce): decyduje człowiek
+//   no-address — nie ma dokąd wysłać: tylko informacja na ekranie
+//   none       — nie ma podpisanego protokołu, mail już poszedł albo jego wynik jest niepotwierdzony
+export function decideProtocolEmail({ state, job, record }) {
+  if (normalizeText(job?.status) !== "Zakończone") return "none";
+  if (!normalizeText(record?.id) || !record?.signed_at || !normalizeText(record?.storage_path)) return "none";
+  if (state?.kind === "unconfirmed" || (state?.kind === "sent" && !state.pdfChanged)) return "none";
+  if (!isValidProtocolEmail(getJobProtocolRecipientEmail(job))) return "no-address";
+  return state?.kind === "none" ? "send" : "ask";
+}
+
+// Ręczny przycisk po zakończeniu montażu: „Wyślij ponownie”, gdy klient dostał już ten protokół (np. nie doszedł
+// albo ma iść na inny adres). Ponowna wysyłka wymaga potwierdzenia i nowego klucza próby (forceNewAttempt).
+export function isProtocolResend(state) {
+  return state?.kind === "sent" && !state.pdfChanged;
+}
+
+export function describeProtocolResendQuestion({ state, job }) {
+  const when = formatProtocolEmailDate(state?.at);
+  return `Protokół wysłano już ${when}${state?.to ? ` na ${state.to}` : ""}.\n\nWysłać jeszcze raz na ${getJobProtocolRecipientEmail(job)}?`;
 }
