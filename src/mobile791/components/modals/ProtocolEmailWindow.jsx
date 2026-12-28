@@ -16,6 +16,9 @@ const SINGLE_ACTION = { ...FINISH_ACTIONS, gridTemplateColumns: "minmax(0, 1fr)"
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+// iPhone nazywa zerwane połączenie po swojemu („The network connection was lost”, „The Internet connection appears to be offline”).
+const isConnectionProblem = (problem) => isTransientSupabaseError(problem)
+  || /network connection|internet connection|offline|fetch/i.test(String(problem?.message || ""));
 
 async function loadTarget({ supabase, jobId }) {
   const [jobResult, protocolResult, entries] = await Promise.all([
@@ -63,7 +66,7 @@ export default function ProtocolEmailWindow({ supabase, jobId, resumed = false, 
 
   function fail(problem, { loading = false } = {}) {
     if (!mountedRef.current) return;
-    if (isOffline() || problem?.code === PROTOCOL_EMAIL_NO_CONNECTION || (loading && isTransientSupabaseError(problem))) {
+    if (isOffline() || problem?.code === PROTOCOL_EMAIL_NO_CONNECTION || (loading && isConnectionProblem(problem))) {
       setPhase("waiting");
       return;
     }
