@@ -16,9 +16,11 @@ const ENDPOINT = 'https://mock-supabase.invalid/functions/v1/time-clock';
 async function fakeServer(page) {
   const server = { punches: [], results: new Map(), open: new Map(), mode: 'ok', states: 0 };
   await page.route(ENDPOINT, async (route) => {
-    const body = route.request().postDataJSON();
-    const headers = { 'access-control-allow-origin': '*' };
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST, OPTIONS' };
     if (server.mode === 'offline') { await route.abort('internetdisconnected'); return; }
+    // Silnik Safari pyta serwer o zgodę (OPTIONS) osobnym żądaniem — prawdziwa funkcja odpowiada na nie zawsze tak samo.
+    if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 200, headers, body: 'ok' }); return; }
+    const body = route.request().postDataJSON();
     if (server.mode === 'broken') { await route.fulfill({ status: 503, headers, json: { error: 'Usługa chwilowo niedostępna.', retry: true } }); return; }
     if (server.mode === 'gateway') { await route.fulfill({ status: 401, headers, json: { code: 401, message: 'Missing authorization header' } }); return; }
     if (server.mode === 'revoked' || body.key !== KEY) { await route.fulfill({ status: 401, headers, json: { error: 'To urządzenie nie jest rejestratorem.', retry: false } }); return; }
