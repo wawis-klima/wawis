@@ -7,7 +7,10 @@ import { NOW } from './work-time-helpers.js';
 
 // Service worker wyłączony: w silniku Safari żądania strony pod jego kontrolą omijają udawany serwer (page.route) i idą
 // do prawdziwego internetu. Sam service worker nie dotyka tych żądań — obsługuje tylko GET.
-test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, serviceWorkers: 'block' });
+// 15.63: prawdziwy podpis iPada mini 4 właściciela (iPadOS 15.8) — podaje się za telefon. Test 15.62 sprawdzał tylko rozmiar
+// ekranu i nie wykrył, że iPad dostaje układ telefonu bez „Godzin”.
+const IPAD_MINI = 'Mozilla/5.0 (iPad; CPU OS 15_8_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, serviceWorkers: 'block', userAgent: IPAD_MINI });
 const KEY = 'a1b2c3d4'.repeat(8);
 const DEVICE = '00000000-0000-4000-8000-0000000000aa';
 const CARDS = { '0011112222': 'Jan', AB12CD34: 'Ewa' };
@@ -61,7 +64,39 @@ async function openTimeClock(page) {
 const tap = async (page, card, end = 'Enter') => { await page.keyboard.type(card, { delay: 4 }); if (end) await page.keyboard.press(end); };
 const queue = (page) => page.evaluate(() => JSON.parse(window.localStorage.getItem('wawis-time-clock-queue-v1562') || '[]'));
 
-test('administrator uruchamia rejestrator: wylogowanie, tylko ekran odbijania, także po ponownym otwarciu', async ({ page }) => {
+test('iPad mini po zalogowaniu pokazuje tylko jeden przycisk; po nim zostaje sam ekran odbijania bez konta', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(NOW));
+  const server = await fakeServer(page);
+  await login(page, ADMIN);
+  const setup = page.getByTestId('time-clock-setup');
+  await expect(setup.getByRole('heading', { name: 'Rejestrator godzin' })).toBeVisible();
+  await expect(page.locator('.adminDesktopSidebar, .moduleSwitcherMobile')).toHaveCount(0);
+  await expect(page.getByText(/Montaże|Kontrahenci|Klient Testowy/)).toHaveCount(0);
+  await setup.getByRole('button', { name: 'Uruchom rejestrator' }).click();
+  await expect(page.getByTestId('time-clock-clock')).toBeVisible();
+  await expect.poll(() => server.states).toBeGreaterThan(0);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', 'rgb(15, 23, 42)');
+  await tap(page, '0011112222');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Dzień dobry, Jan');
+  await page.reload();
+  await expect(page.getByTestId('time-clock-clock')).toBeVisible();
+  const stored = await page.evaluate(() => Object.entries(window.localStorage).filter(([key]) => /session|auth-token/i.test(key)).map(([, value]) => value).filter((value) => value && value !== 'null'));
+  expect(stored).toEqual([]);
+});
+
+test('iPad mini: „Otwórz całą aplikację” daje czytelny układ komputera, a nie rozjechany układ telefonu', async ({ page }) => {
+  await login(page, ADMIN);
+  await page.getByRole('button', { name: 'Otwórz całą aplikację' }).click();
+  await expect(page.locator('.adminDesktopNavItem', { hasText: 'Godziny' })).toBeVisible();
+  await page.locator('.adminDesktopNavItem', { hasText: 'Montaże' }).click();
+  const heading = page.getByRole('heading', { name: 'Montaże', exact: true });
+  await expect(heading).toBeVisible();
+  expect((await heading.boundingBox()).width).toBeGreaterThan(100);
+});
+
+test.describe('większy iPad (podaje się za komputer Mac)', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' });
+  test('administrator uruchamia rejestrator w „Godzinach”: wylogowanie, tylko ekran odbijania, także po ponownym otwarciu', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
     Object.defineProperty(navigator, 'standalone', { get: () => false, configurable: true });
@@ -82,6 +117,7 @@ test('administrator uruchamia rejestrator: wylogowanie, tylko ekran odbijania, t
   await expect(page.getByTestId('time-clock-clock')).toBeVisible();
   await expect(page.locator('input[name="email"]')).toHaveCount(0);
   await expect(page.locator('.adminDesktopSidebar')).toHaveCount(0);
+});
 });
 
 test('start, powtórka, koniec, nieznany brelok; czytnik bez Enter i z zerami na początku', async ({ page }) => {

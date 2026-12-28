@@ -7,7 +7,7 @@ import {
 } from '../src/modules/work-time.js';
 import { buildMonthPrintHtml } from '../src/modules/work-time-print.js';
 import { callTimeClock, createCardReader, describePunch, isCard, normalizeCard, readQueue, writeQueue } from '../src/time-clock/time-clock-api.js';
-import { forgetTimeClockDevice, readTimeClockDevice, saveTimeClockDevice } from '../src/time-clock/time-clock-device.js';
+import { forgetTimeClockDevice, isIpadUserAgent, readTimeClockDevice, saveTimeClockDevice } from '../src/time-clock/time-clock-device.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -115,4 +115,12 @@ assert.match(mobileApp, /!isAdmin && !\["jobs", "fuel", "pricelist"\]\.includes\
 // Ekran iPada: tylko odbijanie — bez klienta bazy, montaży i kontrahentów.
 for (const file of ['TimeClockPage.jsx', 'time-clock-api.js', 'time-clock-device.js']) assert.doesNotMatch(read(`src/time-clock/${file}`), /supabase\.js|supabase-js|contractors|jobs/, file);
 assert.match(read('src/main.jsx'), /if \(timeClockDevice\) return bootTimeClock\(\)/);
+
+// ---------- 15.63: iPad mini podaje się za telefon ----------
+assert.equal(isIpadUserAgent('Mozilla/5.0 (iPad; CPU OS 15_8_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'), true);
+assert.equal(isIpadUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'), false);
+assert.equal(isIpadUserAgent(undefined), false);
+assert.match(read('src/main.jsx'), /if \(isIpadUserAgent\(userAgent\)\) return widthLooksMobile\s+return widthLooksMobile \|\| phoneUserAgent \|\| iPhoneLike/, 'iPad nie dostaje układu telefonu; iPhone bez zmian');
+assert.match(read('src/App.jsx'), /if \(isAdmin && !ipadFullApp && isIpadUserAgent\(navigator\.userAgent\)\)/);
+for (const file of ['TimeClockSetup.jsx', 'start-time-clock.js']) assert.doesNotMatch(read(`src/time-clock/${file}`), /password|signIn/, file);
 console.log('smoke-work-time-v1562: OK');

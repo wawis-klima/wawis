@@ -17,7 +17,7 @@ import { requestUpdateReload } from './modules/update-reload-guard.js'
 import { readQrCodeFromLocation } from './modules/qr-stickers.js'
 import { shouldShowPublicQrPage } from './public-qr/public-qr-api.js'
 import { isStaffPreview, readQuoteTokenFromLocation } from './public-quote/public-quote-api.js'
-import { readTimeClockDevice } from './time-clock/time-clock-device.js'
+import { isIpadUserAgent, readTimeClockDevice } from './time-clock/time-clock-device.js'
 
 // WAWIS 14.20: klient (bez sesji pracownika) po zeskanowaniu naklejki QR widzi publiczną stronę zgłoszenia,
 // a nie ekran logowania. Bez service workera i sprawdzania wersji — to nie jest instalacja aplikacji.
@@ -161,6 +161,8 @@ function isMobileRuntime() {
   const platform = navigator.platform || ''
   const phoneUserAgent = /Android.+Mobile|iPhone|iPod|Windows Phone|IEMobile|Opera Mini|Mobi/i.test(userAgent)
   const iPhoneLike = /iPhone|iPod/i.test(platform)
+  // 15.63: iPad mini ma w nazwie przeglądarki „Mobile” jak telefon, ale szeroki ekran. Układ telefonu był na nim rozjechany.
+  if (isIpadUserAgent(userAgent)) return widthLooksMobile
   return widthLooksMobile || phoneUserAgent || iPhoneLike
 }
 

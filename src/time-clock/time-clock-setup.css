@@ -1,0 +1,13 @@
+/* WAWIS 15.63 — ekran iPada po zalogowaniu administratora: jeden przycisk uruchamiający rejestrator. */
+.tcSetup { min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; padding: 32px;
+  background: var(--wr-bg-white); color: var(--wr-text-c-10203a); }
+.tcSetup h1, .tcSetup p { margin: 0; }
+.tcSetup h1 { font-size: 44px; line-height: 1.1; }
+.tcSetup p { max-width: 520px; font-size: 21px; line-height: 1.4; color: var(--wr-text-c-526172); }
+.tcSetupLogo { width: 260px; height: auto; }
+.tcSetup .tcSetupHint { padding: 12px 16px; border: 1px solid var(--wr-line-c-f3d38a); border-radius: 14px; background: var(--wr-bg-amber-50); color: var(--wr-text-c-72510d); font-size: 18px; }
+.tcSetup .tcSetupError { padding: 12px 16px; border: 1px solid var(--wr-line-red-300); border-radius: 14px; background: var(--wr-bg-red-50); color: var(--wr-text-red-700); font-size: 18px; font-weight: 600; }
+.tcSetupStart { min-height: 84px; padding: 18px 44px; border: 0; border-radius: 22px; background: var(--wr-bg-blue-600); color: var(--wr-text-white); font: inherit; font-size: 28px; font-weight: 800; cursor: pointer; }
+.tcSetupStart:disabled { opacity: .6; }
+.tcSetupLinks { display: flex; gap: 28px; margin-top: 18px; }
+.tcSetupLinks button { min-height: 48px; padding: 8px; border: 0; background: none; color: var(--wr-text-blue-700); font: inherit; font-size: 18px; font-weight: 700; text-decoration: underline; cursor: pointer; }

@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.63 — iPad mini podaje się za telefon (zdjęcie właściciela 28.12.2026)
+
+- iPad mini ma w podpisie przeglądarki „iPad … Mobile”, więc `main.jsx` uruchamiał aplikację telefonu na szerokim ekranie: stare menu, rozjechane „Montaże” i brak „Godzin”. Większe iPady podają się za komputer Mac.
+- Testy 15.62 ustawiały tylko rozmiar ekranu. Test dla konkretnego urządzenia musi mieć jego prawdziwy podpis przeglądarki (`time-clock-v1562.spec.js`, iPadOS 15.8.8).
+- Na iPadzie z takim podpisem administrator po zalogowaniu widzi tylko „Uruchom rejestrator” (`TimeClockSetup`); cała aplikacja jest pod osobnym przyciskiem i ma układ komputera.
+- iPad właściciela ma iPadOS 15.8 (ostatni dla mini 4): kod ekranu odbijania nie może wymagać nowszego Safari.
+
 ## 15.62 — godziny pracy z rejestratora przy wejściu (właściciel 28.12.2026)
 
 - „Dostęp mam tylko ja, jako administrator. Pracownicy, u nich się nic nie zmienia.” Zegar, menu pod inicjałami i „Godziny” są tylko przy `isAdmin`; pracownik ma księżyc i wylogowanie jednym dotknięciem. Pilnuje tego E2E `mobile-work-time-v1562`.
