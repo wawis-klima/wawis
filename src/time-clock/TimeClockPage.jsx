@@ -168,6 +168,13 @@ export default function TimeClockPage({ device, storage = window.localStorage, c
     return () => { active = false; document.removeEventListener('visibilitychange', request); window.removeEventListener('pointerup', request); lock?.release?.().catch?.(() => {}); };
   }, []);
 
+  // 15.63: pasek stanu iPada w kolorze ekranu (z ikony iPad koloruje go z theme-color — zostawał niebieski).
+  const tone = revoked ? 'unknown' : screen?.tone || 'idle';
+  useEffect(() => {
+    const page = document.querySelector('.tcPage');
+    if (page) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(page).backgroundColor);
+  }, [tone]);
+
   const parts = warsawParts(new Date(now + Number(stateRef.current.offsetMs || 0)));
   const field = <input ref={inputRef} className="tcReaderField" inputMode="none" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-label="Czytnik breloków" data-testid="time-clock-reader" />;
   if (revoked) {

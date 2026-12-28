@@ -1,3 +1,9 @@
+## 15.63
+- **iPad przy wejściu pokazuje tylko rejestrator** (właściciel 28.12.2026: „mamy mieć tylko możliwość, żeby pracownik się odbił, więcej nam tu nie potrzeba”). Po zalogowaniu administratora jest jeden przycisk „Uruchom rejestrator”; po nim iPad się wylogowuje i zostaje sam ekran odbijania.
+- Poprawiony układ na iPadzie mini: podaje się stronom za telefon i dostawał stary, rozjechany układ bez „Godzin”, więc rejestratora nie dało się uruchomić. „Otwórz całą aplikację” daje układ jak na komputerze.
+- Górny pasek iPada ma na ekranie odbijania ten sam kolor co ekran.
+- Telefony, komputery, baza i uprawnienia bez zmian. Test używa prawdziwego podpisu przeglądarki tego iPada (iPadOS 15.8).
+
 ## 15.62
 - **Godziny pracy z rejestratora przy wejściu** (właściciel 28.12.2026: „przychodzą, przykładają kartę, żeby odbijały się godziny”). Pracownik przykłada brelok, iPad pokazuje „Dzień dobry, Jan. Start 6:58” albo „Koniec 15:32. Dziś 8 h 34 min”.
 - **Godziny widzi tylko administrator. U pracowników na telefonie nic się nie zmienia** („dostęp mam tylko ja, jako administrator”): księżyc, wylogowanie jednym dotknięciem i te same zakładki. Baza odmawia im odczytu godzin.

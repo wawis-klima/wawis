@@ -3,11 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppModal from '../../mobile791/components/modals/AppModal.jsx';
 import {
-  assignWorkTimeCard, buildEntryTimes, buildMonth, buildToday, cancelWorkTimeEntry, createWorkTimeDevice, dayName, formatDayLabel, formatMinutes, listPeople,
+  assignWorkTimeCard, buildEntryTimes, buildMonth, buildToday, cancelWorkTimeEntry, dayName, formatDayLabel, formatMinutes, listPeople,
   loadWorkTime, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeEntry, shiftDate, shiftMonth, showDate, showTime, warsawParts,
 } from '../../modules/work-time.js';
 import { printMonth } from '../../modules/work-time-print.js';
-import { saveTimeClockDevice } from '../../time-clock/time-clock-device.js';
+import { startTimeClock } from '../../time-clock/start-time-clock.js';
 import './work-time.css';
 
 const TABS = [['today', 'Dziś'], ['month', 'Miesiąc'], ['cards', 'Breloki i iPad']];
@@ -246,22 +246,10 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
     try { await action(); await reload(); } catch (failure) { setError(failure.message); }
     setBusy(false); setConfirm(null);
   }
-  async function startTimeClock() {
+  async function start() {
     if (busy) return;
     setBusy(true); setError('');
-    let device = null;
-    try {
-      device = await createWorkTimeDevice({ supabase, name: 'iPad przy wejściu' });
-      saveTimeClockDevice(window.localStorage, device);
-    } catch (failure) {
-      // Klucza nie dało się zapisać na iPadzie — od razu unieważniamy go w bazie.
-      if (device?.id) await revokeWorkTimeDevice({ supabase, deviceId: device.id }).catch(() => {});
-      setError(device ? 'Ta przeglądarka nie pozwala zapisać danych. Wyłącz kartę prywatną i spróbuj ponownie.' : failure.message);
-      setBusy(false); setConfirm(null);
-      return;
-    }
-    // Na iPadzie nie zostaje konto administratora: najpierw wylogowanie, potem ekran odbijania.
-    try { await onLogout?.(); } finally { window.location.replace('/'); }
+    try { await startTimeClock({ supabase, onLogout }); } catch (failure) { setError(failure.message); setBusy(false); setConfirm(null); }
   }
 
   return (
@@ -293,8 +281,8 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
         {/* Ikona na iPadzie ma osobną pamięć niż Safari — rejestrator uruchomiony w Safari nie zadziałałby z ikony. */}
         {!isMobile && touch && navigator.standalone === false ? <p className="wtMuted">Najpierw dodaj WAWIS do ekranu początkowego iPada (Udostępnij → Do ekranu początkowego) i otwórz go z ikony.</p> : null}
         {!isMobile && touch ? (
-          <button type="button" className="btn primary wtStart" disabled={busy} onClick={() => setConfirm({ title: 'Uruchomić rejestrator na tym urządzeniu?', text: 'Zostaniesz tu wylogowany, a urządzenie będzie pokazywać tylko ekran odbijania. Wrócisz do logowania dopiero po odłączeniu go w „Godzinach” na telefonie lub komputerze.', yes: 'Uruchom', action: startTimeClock })}>Uruchom rejestrator na tym urządzeniu</button>
-        ) : <p className="wtMuted">Aby uruchomić rejestrator, zaloguj się na iPadzie, otwórz Godziny → Breloki i iPad i naciśnij „Uruchom rejestrator na tym urządzeniu”.</p>}
+          <button type="button" className="btn primary wtStart" disabled={busy} onClick={() => setConfirm({ title: 'Uruchomić rejestrator na tym urządzeniu?', text: 'Zostaniesz tu wylogowany, a urządzenie będzie pokazywać tylko ekran odbijania. Wrócisz do logowania dopiero po odłączeniu go w „Godzinach” na telefonie lub komputerze.', yes: 'Uruchom', action: start })}>Uruchom rejestrator na tym urządzeniu</button>
+        ) : <p className="wtMuted">Aby uruchomić rejestrator, zaloguj się na iPadzie i naciśnij „Uruchom rejestrator”. Jeśli iPad pokaże całą aplikację, przycisk jest w Godziny → Breloki i iPad.</p>}
       </section>
       {confirm ? (
         <AppModal open onClose={busy ? undefined : () => setConfirm(null)} contentClassName="card modal wtModal" closeOnOverlay={false}>

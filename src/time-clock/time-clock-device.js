@@ -10,3 +10,6 @@ export function readTimeClockDevice(storage) {
 }
 export function saveTimeClockDevice(storage, { key, name }) { storage.setItem(DEVICE_STORAGE_KEY, JSON.stringify({ key, name })); }
 export function forgetTimeClockDevice(storage) { for (const key of [DEVICE_STORAGE_KEY, STATE_STORAGE_KEY, QUEUE_STORAGE_KEY]) storage.removeItem(key); }
+
+/** 15.63: iPad mini podaje się stronom jak telefon („iPad … Mobile”); większe iPady podają się za komputer Mac i ich tu nie rozpoznajemy. */
+export const isIpadUserAgent = (userAgent) => /iPad/i.test(String(userAgent || ''));

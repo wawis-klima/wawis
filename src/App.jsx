@@ -60,12 +60,14 @@ const FuelPanel = lazy(() => import("./components/fuel/FuelPanel.jsx"));
 const ServiceRequestsPanel = lazy(() => import("./components/service-requests/ServiceRequestsPanel.jsx"));
 const LeakTestsPanel = lazy(() => import("./components/leak-tests/LeakTestsPanel.jsx"));
 // 15.05: moduł „Wyceny” (etap 1, tylko administrator na komputerze).
+const TimeClockSetup = lazy(() => import("./time-clock/TimeClockSetup.jsx"));
 const WorkTimePanel = lazy(() => import("./components/work-time/WorkTimePanel.jsx"));
 const QuotesPanel = lazy(() => import("./components/quotes/QuotesPanel.jsx"));
 // 15.17: „Kontrola montaży” — zakończone montaże bez urządzenia, daty montażu albo protokołu (tylko odczyt).
 const JobVerificationPanel = lazy(() => import("./components/verification/JobVerificationPanel.jsx"));
 import { formatNavBadge, loadNewServiceRequestCount, loadSmsNavCount } from "./modules/communication-counters.js";
 import { setServiceRequestStatus } from "./modules/service-requests.js";
+import { isIpadUserAgent } from "./time-clock/time-clock-device.js";
 
 const DESKTOP_GLOBAL_SEARCH_ENABLED = false;
 
@@ -150,6 +152,8 @@ export default function App() {
   const [desktopStatusFilter, setDesktopStatusFilter] = useState("Nowe");
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" ? window.innerWidth <= 700 : false);
   const [isProbablyPhoneDevice, setIsProbablyPhoneDevice] = useState(getIsProbablyPhoneDevice);
+  // 15.63: iPad po zalogowaniu administratora pokazuje sam rejestrator; cała aplikacja dopiero po wybraniu jej na tym ekranie.
+  const [ipadFullApp, setIpadFullApp] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState({});
   // 14.05: po przeładowaniu przez aktualizację wracamy do modułu użytkownika. Moduły administratora
   // ustawiamy dopiero po wczytaniu profilu — strażnik ról poniżej działa bez zmian.
@@ -1107,6 +1111,14 @@ export default function App() {
 
   if (shouldBlockWorkerDesktop) {
     return <EmployeeMobileOnlyBlock profile={profile} logout={logout} />;
+  }
+
+  if (isAdmin && !ipadFullApp && isIpadUserAgent(navigator.userAgent)) {
+    return (
+      <Suspense fallback={<div className="page"><div className="card authCard">Ładowanie…</div></div>}>
+        <TimeClockSetup supabase={supabase} onLogout={logout} onOpenApp={() => setIpadFullApp(true)} />
+      </Suspense>
+    );
   }
 
   return (
