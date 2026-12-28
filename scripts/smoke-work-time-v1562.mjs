@@ -121,6 +121,6 @@ assert.equal(isIpadUserAgent('Mozilla/5.0 (iPad; CPU OS 15_8_8 like Mac OS X) Ap
 assert.equal(isIpadUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'), false);
 assert.equal(isIpadUserAgent(undefined), false);
 assert.match(read('src/main.jsx'), /if \(isIpadUserAgent\(userAgent\)\) return widthLooksMobile\s+return widthLooksMobile \|\| phoneUserAgent \|\| iPhoneLike/, 'iPad nie dostaje układu telefonu; iPhone bez zmian');
-assert.match(read('src/App.jsx'), /if \(isAdmin && !ipadFullApp && isIpadUserAgent\(navigator\.userAgent\)\)/);
+assert.match(read('src/App.jsx'), /if \(isAdmin && isIpadUserAgent\(navigator\.userAgent\)\) \{\s+return \(/, '15.64: na iPadzie tylko rejestrator');
 for (const file of ['TimeClockSetup.jsx', 'start-time-clock.js']) assert.doesNotMatch(read(`src/time-clock/${file}`), /password|signIn/, file);
 console.log('smoke-work-time-v1562: OK');
