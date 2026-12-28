@@ -69,6 +69,21 @@ export async function isDrawnAt(canvas, x, y) {
   }, [x, y]);
 }
 
+/** Ile niebieskich punktów jest w pliku — zaznaczenie i uchwyt mają zostać tylko na ekranie. */
+export async function bluePixels(page) {
+  await expect.poll(() => page.locator('.photoDrawPhoto img').evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  return page.locator('.photoDrawPhoto img').evaluate((image) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i + 2] > 170 && data[i] < 90) count += 1;
+    return count;
+  });
+}
+
 /** Kolory w pliku zdjęcia otwartego w edytorze (sam obraz z serwera, bez warstwy rysowania). */
 export async function photoPixels(page, points) {
   await expect.poll(() => page.locator('.photoDrawPhoto img').evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);

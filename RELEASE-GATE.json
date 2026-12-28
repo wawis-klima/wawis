@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.57",
+  "version": "15.58",
   "scope": "full",
-  "release_branch": "release/v15.57",
+  "release_branch": "release/v15.58",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Rysowanie po zdjęciu montażu na telefonie i komputerze (zgoda właściciela 27.12.2026: „Tylko rysowanie”). Rysunek zapisuje się jako nowe zdjęcie zwykłą drogą dodawania zdjęć. Bez zmian w bazie, Storage, uprawnieniach i funkcjach serwera; oryginalne zdjęcia bez zmian. Dotyka obszaru zdjęć (podgląd i wynik wysyłki na komputerze); kolejka i wysyłka na telefonie bez zmian."
+    "notes": "Poprawka zgłoszenia właściciela 28.12.2026: przesuwanie, zmiana rozmiaru i usuwanie elementów rysunku na zdjęciu zamiast powielania jednostek. Zmiany tylko w ekranie rysowania. Wysyłka i zapis zdjęć, baza, Storage, uprawnienia i funkcje serwera bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.57",
+    "source_branch": "release/v15.58",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.57.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.58.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.57: rysowanie po zdjęciu montażu",
-    "release_ci": "WAWIS PR checks + smoke-photo-draw-v1557",
-    "postdeploy": "Vercel READY/15.57; aplikacja startuje bez błędów, liczba zdjęć na produkcji bez zmian po wdrożeniu."
+    "code": "15.58: przesuwanie elementów rysunku na zdjęciu",
+    "release_ci": "WAWIS PR checks + smoke-photo-draw-move-v1558",
+    "postdeploy": "Vercel READY/15.58; aplikacja startuje bez błędów."
   }
 }
