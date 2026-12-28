@@ -114,6 +114,16 @@ function IconQuoteModern() {
   );
 }
 
+// 15.62: godziny pracy — zegar.
+function IconWorkTimeModern() {
+  return (
+    <ShellIcon>
+      <circle cx="12" cy="12" r="8.2" />
+      <path d="M12 7.4V12l3.1 1.9" />
+    </ShellIcon>
+  );
+}
+
 function IconSlidersModern() {
   return (
     <ShellIcon>
@@ -135,6 +145,8 @@ const sidebarSections = [
       { key: 'devices', label: 'Serwisy', icon: IconDeviceModern, target: 'devices' },
       { key: 'fuel', label: 'Tankowania', icon: IconFuel, target: 'fuel' },
       { key: 'contractors', label: 'Kontrahenci', icon: IconContactsModern, target: 'contractors' },
+      // 15.62 (zgoda właściciela 28.12.2026): godziny pracy z rejestratora przy wejściu.
+      { key: 'worktime', label: 'Godziny', icon: IconWorkTimeModern, target: 'worktime' },
     ],
   },
   {
@@ -171,6 +183,7 @@ function getSidebarActiveState(item, activeModule, activeNavKey) {
   if (item.key === 'requests') return activeModule === 'requests';
   if (item.key === 'leaktests') return activeModule === 'leaktests';
   if (item.key === 'quotes') return activeModule === 'quotes';
+  if (item.key === 'worktime') return activeModule === 'worktime';
   return false;
 }
 

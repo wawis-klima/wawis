@@ -1,0 +1,118 @@
+// WAWIS 15.62 — godziny pracy: liczenie czasu, czas polski (także zmiana czasu), czytnik breloków, kolejka iPada
+// i zasada właściciela: u pracownika na telefonie nic się nie zmienia. Zasady bazy: smoke-work-time-db-v1562.mjs.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  buildEntryTimes, buildMonth, buildToday, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, shiftMonth, warsawParts, warsawToIso,
+} from '../src/modules/work-time.js';
+import { buildMonthPrintHtml } from '../src/modules/work-time-print.js';
+import { callTimeClock, createCardReader, describePunch, isCard, normalizeCard, readQueue, writeQueue } from '../src/time-clock/time-clock-api.js';
+import { forgetTimeClockDevice, readTimeClockDevice, saveTimeClockDevice } from '../src/time-clock/time-clock-device.js';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+// Czas polski niezależnie od ustawień urządzenia; zmiana czasu 28.03.2027 i 25.10.2026.
+assert.deepEqual(warsawParts('2026-12-28T23:30:00Z'), { date: '2026-12-29', time: '00:30' });
+assert.equal(warsawToIso('2026-12-28', '07:00'), '2026-12-28T06:00:00.000Z');
+assert.equal(warsawToIso('2026-07-01', '07:00'), '2026-07-01T05:00:00.000Z');
+assert.equal(warsawToIso('2027-03-28', '02:30'), '', 'tej godziny w noc zmiany czasu nie ma');
+assert.equal(warsawToIso('2026-10-25', '07:00'), '2026-10-25T06:00:00.000Z');
+assert.equal(warsawToIso('2026-12-28', ''), '');
+assert.equal(buildEntryTimes({ date: '2027-03-27', from: '22:00', to: '06:00' }).minutes, 7 * 60, 'noc zmiany czasu jest o godzinę krótsza');
+assert.deepEqual([buildEntryTimes({ date: '2026-12-28', from: '22:00', to: '01:30' }).nextDay, buildEntryTimes({ date: '2026-12-28', from: '22:00', to: '01:30' }).minutes], [true, 210]);
+assert.equal(buildEntryTimes({ date: '2026-12-28', from: '', to: '15:00' }).error, 'Podaj datę i godzinę rozpoczęcia.');
+assert.equal(formatMinutes(516), '8 h 36 min');
+assert.equal(formatMinutes(480), '8 h 00 min');
+
+// Spóźnienie: po 7:00, tylko dni robocze, tylko pierwsze wejście.
+assert.equal(lateMinutes('2026-12-28', '2026-12-28T06:00:59Z'), 0, '7:00:59 to nadal 7:00');
+assert.equal(lateMinutes('2026-12-28', '2026-12-28T06:12:00Z'), 12);
+assert.equal(lateMinutes('2026-12-28', '2026-12-28T05:40:00Z'), 0);
+assert.equal(lateMinutes('2026-12-26', '2026-12-26T09:00:00Z'), 0, 'sobota');
+
+const at = (date, time) => warsawToIso(date, time);
+const entry = (id, person, date, from, to, extra = {}) => ({ id, profile_id: person, person_name: person, work_date: date, started_at: at(date, from), ended_at: to ? at(date, to) : null, changes: [], ...extra });
+const now = new Date(at('2026-12-28', '12:00')).getTime();
+const overview = {
+  people: [
+    { id: 'jan', name: 'Jan', role: 'Pracownik', cards: [{ id: 'c1' }] }, { id: 'ewa', name: 'Ewa', role: 'Pracownik', cards: [{ id: 'c2' }] },
+    { id: 'szef', name: 'Szef', role: 'Administrator', cards: [] },
+  ],
+  entries: [
+    entry('1', 'jan', '2026-12-28', '06:58', null), entry('2', 'ewa', '2026-12-28', '07:30', '10:00'), entry('3', 'ewa', '2026-12-28', '10:30', null),
+    entry('4', 'jan', '2026-12-22', '07:00', null), entry('5', 'jan', '2026-12-21', '07:20', '15:20', { changes: [{ action: 'edit' }] }),
+    { ...entry('6', null, '2026-12-21', '07:00', '15:00'), person_name: 'Były Pracownik' }, entry('7', 'jan', '2026-11-30', '07:00', '15:00'),
+  ],
+};
+const today = buildToday(overview, now);
+assert.deepEqual([today.atWork, today.expected], [2, 2]);
+assert.deepEqual(today.rows.map((row) => row.person.name), ['Były Pracownik', 'Ewa', 'Jan'], 'administrator bez breloka i godzin nie jest na liście');
+const ewa = today.rows.find((row) => row.person.id === 'ewa');
+assert.deepEqual([ewa.state, ewa.late, ewa.minutes], ['work', 30, 150 + 90]);
+assert.deepEqual(today.missing.map((item) => item.id), ['4']);
+assert.equal(isOpenNow(overview.entries[0], new Date(at('2026-12-29', '04:59')).getTime()), true);
+assert.equal(isOpenNow(overview.entries[0], new Date(at('2026-12-29', '05:00')).getTime()), false, 'po 5:00 rano to zapomniane wyjście — jak w bazie');
+assert.match(read('supabase/migrations/20261228190000_work_time_v1562.sql'), /\(\(p_work_date \+ 1\) \+ time '05:00'\) at time zone 'Europe\/Warsaw'/);
+
+const month = buildMonth(overview, '2026-12', now);
+const jan = month.people.find((row) => row.person.id === 'jan');
+assert.deepEqual([jan.minutes, jan.days.length, jan.lateDays, jan.lateMinutes, jan.missing], [480, 3, 1, 20, 1]);
+assert.equal(month.people.find((row) => row.person.name === 'Były Pracownik').minutes, 480, 'godziny osoby bez konta zostają w ewidencji');
+assert.deepEqual(monthRange('2028-02'), { from: '2028-02-01', to: '2028-02-29' });
+assert.deepEqual([shiftMonth('2026-12', 1), shiftMonth('2026-01', -1)], ['2027-01', '2025-12']);
+const html = buildMonthPrintHtml({ ...month, people: [{ ...jan, person: { ...jan.person, name: 'Jan <b>"X"</b>' } }] }, now);
+assert.ok(html.includes('Jan &lt;b&gt;&quot;X&quot;&lt;/b&gt;') && html.includes('7:20–15:20 *') && html.includes('7:00–brak wyjścia'));
+assert.doesNotMatch(html, /<script|późnieni/i, 'wydruk bez spóźnień i skryptów');
+
+// Błąd bazy po polsku przechodzi, techniczny i sieciowy — jedno zdanie.
+await assert.rejects(loadWorkTime({ supabase: { rpc: async () => ({ error: { code: '42501', message: 'Godziny pracy widzi tylko administrator.' } }) }, from: '', to: '' }), /widzi tylko administrator/);
+await assert.rejects(loadWorkTime({ supabase: { rpc: async () => ({ error: { code: '42501', message: 'permission denied for function x' } }) }, from: '', to: '' }), /Nie udało się połączyć/);
+await assert.rejects(loadWorkTime({ supabase: { rpc: async () => { throw new TypeError('Failed to fetch'); } }, from: '', to: '' }), /Nie udało się połączyć/);
+
+// ---------- Czytnik ----------
+const cards = [];
+let timer = null;
+const reader = createCardReader({ onCard: (card) => cards.push(card), setTimer: (fn) => { timer = fn; return 1; }, clearTimer: () => { timer = null; } });
+const type = (text, extra = {}) => [...text].forEach((key) => reader.key({ key, ...extra }));
+type('0012345678'); reader.key({ key: 'Enter' });
+type('0087654321'); timer(); // czytnik, który nie wysyła Enter
+type('12'); reader.key({ key: 'Enter' }); // za krótkie — przypadkowe klawisze
+reader.key({ key: 'Enter' }); reader.key({ key: 'Shift' }); reader.key({ key: 'a', ctrlKey: true });
+reader.key({ key: 'ę', code: 'Digit4' }); type('5678'); reader.key({ key: 'Tab' }); // cyfra z kodu klawisza przy innym układzie
+assert.deepEqual(cards, ['0012345678', '0087654321', '45678']);
+assert.deepEqual([normalizeCard(' ab-12:cd '), isCard('123'), isCard('1234')], ['AB12CD', false, true]);
+
+// ---------- Pamięć iPada ----------
+const memory = new Map();
+const storage = { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: (key) => memory.delete(key) };
+assert.equal(readTimeClockDevice(storage), null);
+for (const bad of ['{', 'null', '{"key":"krótki"}']) { memory.set('wawis-time-clock-device-v1562', bad); assert.equal(readTimeClockDevice(storage), null); }
+saveTimeClockDevice(storage, { key: 'a'.repeat(64), name: 'iPad' });
+writeQueue(storage, [{ clientId: '1', card: '1234', at: 'x' }, { broken: true }]);
+assert.deepEqual([readTimeClockDevice(storage).name, readQueue(storage).length], ['iPad', 1]);
+forgetTimeClockDevice(storage);
+assert.equal(memory.size, 0);
+
+// Tylko wyraźna odmowa naszej funkcji kończy próbę; każdy inny błąd zostawia odbicie w kolejce.
+const answer = (status, body) => async () => ({ ok: status < 400, status, json: async () => { if (body === undefined) throw new Error('html'); return body; } });
+const failure = (fetchImpl) => callTimeClock({}, { fetchImpl }).then(() => assert.fail('powinien być błąd'), (error) => [error.status, error.retry]);
+assert.deepEqual(await callTimeClock({}, { fetchImpl: answer(200, { outcome: 'start' }) }), { outcome: 'start' });
+assert.deepEqual(await failure(answer(401, { error: 'x', retry: false })), [401, false]);
+assert.deepEqual(await failure(answer(401, { message: 'Missing authorization header' })), [401, true]);
+assert.deepEqual(await failure(answer(502, undefined)), [502, true]);
+assert.deepEqual(await failure(answer(200, undefined)), [200, true]);
+assert.deepEqual(await failure(async () => { throw new TypeError('offline'); }), [0, true]);
+assert.equal(describePunch({ outcome: 'end', name: 'Jan', at: '2026-12-28T14:32:00Z', day_minutes: 514 }).note, 'Dziś 8 h 34 min');
+assert.equal(describePunch({ outcome: 'saved', name: '', at: '2026-12-28T14:32:00Z' }).title, 'Zapisano');
+
+// ---------- Pracownik bez zmian, administrator z zegarem ----------
+const layout = read('src/mobile791/components/jobs/MobileJobsLayout.jsx');
+assert.match(layout, /\{isAdmin \? \(\s*<WorkTimeClockButton[\s\S]{0,120}\) : \(\s*<button[\s\S]{0,120}wawisThemeToggle/, 'pracownik: księżyc w pasku');
+assert.match(layout, /\{isAdmin \? \(\s*<AdminUserMenu[\s\S]{0,220}\) : \(\s*<button[\s\S]{0,300}onClick=\{logout\}/, 'pracownik: inicjały wylogowują od razu');
+const mobileApp = read('src/mobile791/App.jsx');
+assert.match(mobileApp, /activeModule === "worktime" && isAdmin \?/);
+assert.match(mobileApp, /!isAdmin && !\["jobs", "fuel", "pricelist"\]\.includes\(activeModule\)/);
+// Ekran iPada: tylko odbijanie — bez klienta bazy, montaży i kontrahentów.
+for (const file of ['TimeClockPage.jsx', 'time-clock-api.js', 'time-clock-device.js']) assert.doesNotMatch(read(`src/time-clock/${file}`), /supabase\.js|supabase-js|contractors|jobs/, file);
+assert.match(read('src/main.jsx'), /if \(timeClockDevice\) return bootTimeClock\(\)/);
+console.log('smoke-work-time-v1562: OK');

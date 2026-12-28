@@ -52,6 +52,9 @@ export default defineConfig({
     'mobile-photo-draw-move-v1558.spec.js',
     // 15.61: protokół sam idzie do klienta po zakończeniu montażu; status wysyłki i „Wyślij ponownie”.
     'mobile-protocol-email-auto-v1561.spec.js',
+    // 15.62: godziny pracy — zegar i menu administratora, pracownik bez zmian; rejestrator na iPadzie (Safari).
+    'mobile-work-time-v1562.spec.js',
+    'time-clock-v1562.spec.js',
   ],
   timeout: 240_000,
   expect: { timeout: 15_000 },

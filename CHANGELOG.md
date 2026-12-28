@@ -1,3 +1,13 @@
+## 15.62
+- **Godziny pracy z rejestratora przy wejściu** (właściciel 28.12.2026: „przychodzą, przykładają kartę, żeby odbijały się godziny”). Pracownik przykłada brelok, iPad pokazuje „Dzień dobry, Jan. Start 6:58” albo „Koniec 15:32. Dziś 8 h 34 min”.
+- **Godziny widzi tylko administrator. U pracowników na telefonie nic się nie zmienia** („dostęp mam tylko ja, jako administrator”): księżyc, wylogowanie jednym dotknięciem i te same zakładki. Baza odmawia im odczytu godzin.
+- Telefon administratora: w miejscu księżyca jest zegar z liczbą osób w pracy, dotknięcie otwiera „Godziny”. Tryb ciemny i „Wyloguj” są w menu pod inicjałami.
+- „Godziny”: Dziś (kto jest w pracy, spóźnienie po 7:00, brak wyjścia), Miesiąc, Breloki i iPad. Każda ręczna poprawka wymaga powodu i zostawia ślad: kto, kiedy, było, jest.
+- Komputer: nowa pozycja „Godziny” z miesiącem w tabeli i wydrukiem na jednej kartce dla księgowej (bez spóźnień).
+- iPad działa bez konta i hasła, pokazuje tylko zegar i odbijanie. Bez internetu zapisuje odbicie z godziną przyłożenia i wysyła je później. Można go odłączyć z telefonu lub komputera.
+- Baza (zgoda właściciela 28.12.2026): 5 nowych tabel `work_time_*`, funkcje tylko dla administratora i jedna nowa funkcja serwera `time-clock`. Istniejące tabele, dane, uprawnienia i funkcje bez zmian. Wycofanie: `docs/work-time-rollback-v1562.sql`.
+- Testy: `smoke-work-time-db-v1562` (cała baza odtworzona z repozytorium), `smoke-work-time-v1562`, E2E `mobile-work-time-v1562` i `time-clock-v1562` (także silnik Safari), `desktop-work-time-v1562`.
+
 ## 15.61
 - **Protokół sam idzie do klienta mailem po zakończeniu montażu** (właściciel 28.12.2026: „jak już montaż zostaje zakończony, to wtedy automatycznie idzie mail i informacja”). Po samym podpisie nie idzie, bo przed zakończeniem uzupełnia się zdjęcia i dane.
 - Na ekranie widać wynik: „Protokół wysłany do klienta” z nazwiskiem i adresem, „Protokół nie został wysłany” z powodem i „Spróbuj ponownie” albo informacja o braku adresu.

@@ -1,0 +1,80 @@
+/* WAWIS 15.62 — „Godziny” (telefon i komputer administratora). Wydruk miesiąca: src/modules/work-time-print.js. */
+.wtPanel { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.wtPanel p, .wtModal p { margin: 0; }
+.wtTitle { margin: 0; font-size: 26px; }
+.wtPanel--mobile .wtTitle { font-size: 20px; }
+.wtTabs { display: flex; gap: 8px; }
+.wtTab { flex: 0 1 auto; min-height: 44px; padding: 8px 16px; border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 999px; background: var(--wr-bg-white); color: var(--wr-text-c-10203a);
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.wtPanel--mobile .wtTab { flex: 1 1 auto; padding: 8px 10px; }
+.wtTab.active { border-color: var(--wr-line-blue-600); background: var(--wr-bg-blue-100); color: var(--wr-text-blue-700); }
+.wtPanel .btn, .wtModal .btn { min-height: 44px; padding: 9px 16px; border-radius: 14px; font-weight: 700; font-size: 14px; }
+.wtPanel .btn.primary, .wtModal .btn.primary { background: var(--wr-bg-blue-600); border-color: var(--wr-line-blue-600); color: var(--wr-text-white); }
+.wtModal .btn.danger { background: var(--wr-bg-red-600); border-color: var(--wr-line-red-500); color: var(--wr-text-white); }
+.wtPanel .btn:disabled, .wtModal .btn:disabled { opacity: .55; cursor: default; }
+.wtMuted { color: var(--wr-text-c-526172); font-size: 13px; }
+.wtError { padding: 10px 12px; border: 1px solid var(--wr-line-red-300); border-radius: 12px; background: var(--wr-bg-red-50); color: var(--wr-text-red-700); font-weight: 600; font-size: 14px; }
+.wtLink { min-height: 40px; padding: 6px 2px; border: 0; background: none; color: var(--wr-text-blue-700); font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.wtToday, .wtMonth, .wtCards { display: grid; gap: 14px; min-width: 0; }
+.wtSummary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.wtSummaryDay { color: var(--wr-text-c-526172); font-size: 14px; }
+.wtSummaryBig { font-size: 24px; font-weight: 800; }
+.wtMissing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--wr-line-c-f3d38a); border-radius: 14px;
+  background: var(--wr-bg-amber-50); color: var(--wr-text-c-72510d); font-size: 14px; }
+.wtList { list-style: none; margin: 0; padding: 0; display: grid; }
+.wtRow { padding: 12px 0; border-top: 1px solid var(--wr-line-c-dbe6f2); display: grid; gap: 8px; }
+.wtRow:first-child { border-top: 0; }
+.wtRowHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wtRowBody { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.wtState { flex: 0 0 auto; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--wr-line-c-dbe6f2); background: var(--wr-bg-slate-50); color: var(--wr-text-c-526172); font-size: 12px; font-weight: 700; }
+.wtState--work { border-color: var(--wr-line-c-a8d7c4); background: var(--wr-bg-green-50); color: var(--wr-text-c-176b4d); }
+.wtTime { min-height: 36px; padding: 5px 10px; border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 10px; background: var(--wr-bg-white); color: var(--wr-text-c-10203a);
+  font: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.wtPanel--mobile .wtTime { min-height: 44px; }
+.wtTime--missing { border-color: var(--wr-line-red-300); background: var(--wr-bg-red-50); color: var(--wr-text-red-700); }
+.wtLate { color: var(--wr-text-c-72510d); font-size: 13px; font-weight: 700; }
+.wtMonthBar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.wtMonthNav, .wtMonthActions { display: flex; align-items: center; gap: 8px; }
+.wtMonthNav strong { min-width: 150px; text-align: center; font-size: 17px; }
+.wtPanel--mobile .wtMonthNav { width: 100%; justify-content: space-between; }
+.wtPanel--mobile .wtMonthActions { width: 100%; }
+.wtPanel--mobile .wtMonthActions .btn { flex: 1; }
+.wtMonthNav .btn { min-width: 48px; font-size: 20px; line-height: 1; }
+.wtPerson { border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 14px; background: var(--wr-bg-white); }
+.wtPerson summary { padding: 12px 14px; cursor: pointer; list-style: none; display: grid; gap: 3px; }
+.wtPerson summary::-webkit-details-marker { display: none; }
+.wtDay { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--wr-line-c-dbe6f2); }
+.wtDayName { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wtDayName small, .wtTable th small { color: var(--wr-text-c-526172); font-weight: 500; font-size: 12px; }
+.wtDayBody { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.wtDayTotal { font-size: 13px; color: var(--wr-text-c-526172); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wtSheet { overflow-x: auto; }
+.wtTable { width: 100%; border-collapse: collapse; }
+.wtTable th, .wtTable td { padding: 4px 10px; border: 1px solid var(--wr-line-c-dbe6f2); text-align: left; vertical-align: middle; font-size: 14px; }
+.wtTable td > * { margin-right: 10px; }
+.wtTable tbody th { width: 84px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wtTable tbody tr { height: 40px; }
+.wtTable .wtTime { min-height: 30px; padding: 3px 8px; }
+.wtWeekend th, .wtWeekend td { background: var(--wr-bg-slate-50); }
+.wtTable tfoot td, .wtTable tfoot th { padding: 10px; }
+.wtTable tfoot td > * { display: block; }
+.wtBox { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 16px; background: var(--wr-bg-white); }
+.wtBox h3 { margin: 0; font-size: 16px; }
+.wtLine { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wtUnknown { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 10px; align-items: center; }
+.wtUnknown .input { margin: 0; }
+.wtPanel--mobile .wtUnknown { grid-template-columns: minmax(0, 1fr) auto; }
+.wtPanel--mobile .wtUnknown > span { grid-column: 1 / -1; }
+.wtStart { justify-self: start; }
+.card.modal.wtModal { width: min(460px, calc(100vw - 24px)); max-width: 460px; background: var(--wr-bg-white) !important; color: var(--wr-text-c-10203a); }
+.wtModal > div { display: grid; gap: 12px; }
+.wtModalTitle { margin: 0; font-size: 19px; }
+.wtField { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 700; color: var(--wr-text-c-526172); }
+.wtField .input { margin: 0; min-width: 0; width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 12px; color: var(--wr-text-c-10203a); }
+.wtFieldRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.wtHistory { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--wr-bg-slate-50); font-size: 13px; }
+.wtModalActions { display: flex; justify-content: flex-end; gap: 10px; }
+.wtModalActions .btn { flex: 1; }
+.wtModal > .wtModalActions { margin-top: 16px; }
+.wtModal > h3 + p { margin-top: 10px; }
+.wtRemove { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--wr-line-c-dbe6f2); font-size: 14px; }

@@ -1,6 +1,14 @@
 // WAWIS 14.84/14.90 — wspólne narzędzia testów motywu ciemnego (kontrast, zrzuty ekranów do przeglądu).
 import { expect } from '@playwright/test';
 
+// 15.62: administrator zmienia tryb w menu pod inicjałami (pracownik nadal księżycem w pasku).
+export async function toggleAdminTheme(page) {
+  await page.getByTestId('user-menu').click();
+  await page.getByTestId('theme-toggle').click();
+  await page.getByTestId('user-menu').click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
 // Kontrast każdego widocznego tekstu z tłem pod nim (pierwszy przodek z nieprzezroczystym tłem).
 export async function contrastAudit(page) {
   return page.evaluate(() => {

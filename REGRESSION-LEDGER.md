@@ -1,5 +1,18 @@
 # WAWIS — Regression Ledger
 
+## 15.62 — godziny pracy z rejestratora przy wejściu (właściciel 28.12.2026)
+
+- „Dostęp mam tylko ja, jako administrator. Pracownicy, u nich się nic nie zmienia.” Zegar, menu pod inicjałami i „Godziny” są tylko przy `isAdmin`; pracownik ma księżyc i wylogowanie jednym dotknięciem. Pilnuje tego E2E `mobile-work-time-v1562`.
+- Bez przycisku odbijania w telefonie („odpada na pewno”) i bez odcisku palca. Spóźnienie (po 7:00, dni robocze) widać tylko u administratora na ekranie, nie na iPadzie i nie na wydruku.
+- Tabele `work_time_*` nie mają żadnego dostępu wprost. Administrator: funkcje `admin_work_time_*_v1562` (sprawdzają `current_user_is_admin()` z drugim składnikiem). iPad: tylko funkcja serwera `time-clock` z kluczem urządzenia; w bazie jest skrót klucza.
+- Dzień zamyka się o 5:00 następnego ranka (baza `work_time_open_until_v1562`, ekran `DAY_CLOSES_AT` — muszą być takie same). Limit w godzinach odwracałby „start” i „koniec” po zapomnianym porannym odbiciu.
+- Drugie przyłożenie w 2 minuty to pomyłka, nie wyjście. Przy połączeniu liczy się zegar serwera, godzina z iPada tylko dla odbić zapisanych bez internetu.
+- iPad zapisuje odbicie w pamięci przed wysłaniem i kasuje je dopiero po odpowiedzi serwera; ta sama próba ma ten sam `clientId`. Tylko odpowiedź 401 z `retry: false` oznacza odłączenie — inny błąd nigdy nie może zgubić odbicia.
+- Klucz `wawis-time-clock-device-v1562` w pamięci urządzenia uruchamia ekran odbijania zamiast aplikacji. Zmiana nazwy klucza = iPad przy wejściu wróci do logowania.
+- Poprawki nigdy nie kasują: usunięcie = `cancelled_at`, każda zmiana ma powód i ślad w `work_time_changes`.
+- Wydruk idzie przez osobny dokument w ramce. `window.print()` na całej aplikacji zwęża stronę do kartki i przełącza komputer na układ telefonu.
+- Dowód: `smoke-work-time-db-v1562`, `smoke-work-time-v1562`, E2E `mobile-work-time-v1562`, `desktop-work-time-v1562`, `time-clock-v1562`. Niesprawdzone przed wdrożeniem: prawdziwy iPad z czytnikiem.
+
 ## 15.61 — automatyczny mail z protokołem po zakończeniu montażu (właściciel 28.12.2026)
 
 - Zastępuje zasadę z 15.60 „aplikacja tylko pyta”. Mail wychodzi sam dopiero, gdy baza potwierdzi „Zakończone”; nigdy po samym podpisie.

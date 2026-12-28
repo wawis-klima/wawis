@@ -5,6 +5,7 @@
 
 import { mockSmsFollowupRpc } from './mockSmsFollowups.js';
 import { mockSetDeviceSmsPlan } from './mockDeviceSmsPlan.js';
+import { WORK_TIME_MOCK_RPC, mockWorkTimeRpc } from './mockWorkTime.js';
 
 export const SHARED_MOCK_RPC_NAMES = Object.freeze([
   'admin_delete_job_device', 'admin_delete_job_indoor_unit',
@@ -17,6 +18,8 @@ export const SHARED_MOCK_RPC_NAMES = Object.freeze([
   'admin_sms_followups_v1551', 'admin_set_sms_followup_v1551',
   // 15.52: wyszukiwarka „Serwisy → Szukaj” (wcześniej tylko w atrapie komputera).
   'service_visit_admin_search',
+  // 15.62: godziny pracy (./mockWorkTime.js).
+  ...WORK_TIME_MOCK_RPC,
   // 15.56: SMS-y dla urządzeń spoza montaży (./mockDeviceSmsPlan.js).
   'admin_set_device_sms_plan_v1556',
 ]);
@@ -306,6 +309,7 @@ export function handleSharedMockRpc({ name, payload = {}, store, meId = '', meRo
   if (!SHARED_MOCK_RPC_NAMES.includes(name)) return undefined;
   const isAdmin = /^(admin|administrator)$/i.test(text(meRole).trim());
   const isStaff = isAdmin || /^(pracownik|employee)$/i.test(text(meRole).trim());
+  if (WORK_TIME_MOCK_RPC.includes(name)) return mockWorkTimeRpc({ store, name, payload, isAdmin, userId: meId, now });
   switch (name) {
     case 'admin_set_device_sms_plan_v1556': return mockSetDeviceSmsPlan({ store, payload, isAdmin, now });
     case 'admin_sms_followups_v1551':

@@ -1,0 +1,179 @@
+// WAWIS 15.62 — rejestrator godzin na iPadzie (iPad mini, Safari na produkcji): uruchomienie przez administratora,
+// odbicia czytnikiem działającym jak klawiatura, praca bez internetu, odłączenie. Serwer udaje Playwright; dane fikcyjne.
+import { createHash } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import { ADMIN, login, resetMockSupabase } from './mock-helpers.js';
+import { NOW } from './work-time-helpers.js';
+
+// Service worker wyłączony: w silniku Safari żądania strony pod jego kontrolą omijają udawany serwer (page.route) i idą
+// do prawdziwego internetu. Sam service worker nie dotyka tych żądań — obsługuje tylko GET.
+test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, serviceWorkers: 'block' });
+const KEY = 'a1b2c3d4'.repeat(8);
+const DEVICE = '00000000-0000-4000-8000-0000000000aa';
+const CARDS = { '0011112222': 'Jan', AB12CD34: 'Ewa' };
+const tone = (page) => page.getByTestId('time-clock');
+const ENDPOINT = 'https://mock-supabase.invalid/functions/v1/time-clock';
+
+// Serwer testowy: te same odpowiedzi co funkcja time-clock (zasady sprawdza smoke-work-time-db-v1562 na prawdziwej bazie).
+async function fakeServer(page) {
+  const server = { punches: [], results: new Map(), open: new Map(), mode: 'ok', states: 0 };
+  await page.route(ENDPOINT, async (route) => {
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST, OPTIONS' };
+    if (server.mode === 'offline') { await route.abort('internetdisconnected'); return; }
+    // Silnik Safari pyta serwer o zgodę (OPTIONS) osobnym żądaniem — prawdziwa funkcja odpowiada na nie zawsze tak samo.
+    if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 200, headers, body: 'ok' }); return; }
+    const body = route.request().postDataJSON();
+    if (server.mode === 'broken') { await route.fulfill({ status: 503, headers, json: { error: 'Usługa chwilowo niedostępna.', retry: true } }); return; }
+    if (server.mode === 'gateway') { await route.fulfill({ status: 401, headers, json: { code: 401, message: 'Missing authorization header' } }); return; }
+    if (server.mode === 'revoked' || body.key !== KEY) { await route.fulfill({ status: 401, headers, json: { error: 'To urządzenie nie jest rejestratorem.', retry: false } }); return; }
+    if (server.mode === 'slow') await new Promise((resolve) => setTimeout(resolve, 5000));
+    if (body.action === 'state') {
+      server.states += 1;
+      await route.fulfill({ headers, json: { device: 'iPad', device_id: DEVICE, server_time: new Date(NOW).toISOString(),
+        cards: Object.entries(CARDS).map(([uid, name]) => ({ name, hash: createHash('sha256').update(`${DEVICE}:${uid}`).digest('hex') })) } });
+      return;
+    }
+    if (!server.results.has(body.clientId)) {
+      server.punches.push(body);
+      const name = CARDS[body.card];
+      const at = body.offline ? body.at : new Date(NOW).toISOString();
+      const started = server.open.get(body.card);
+      let result;
+      if (!name) result = { outcome: 'unknown', at, card_tail: body.card.slice(-4) };
+      else if (started === undefined) { server.open.set(body.card, at); result = { outcome: 'start', name, at }; }
+      else if (server.repeat) result = { outcome: 'repeat', name, at: started, previous: 'start' };
+      else { server.open.delete(body.card); result = { outcome: 'end', name, at, day_minutes: 512 }; }
+      server.results.set(body.clientId, result);
+    }
+    if (server.mode === 'lost-answer') { server.mode = 'ok'; await route.abort('connectionreset'); return; }
+    await route.fulfill({ headers, json: server.results.get(body.clientId) });
+  });
+  return server;
+}
+
+async function openTimeClock(page) {
+  await page.clock.setFixedTime(new Date(NOW));
+  await resetMockSupabase(page);
+  await page.evaluate((key) => window.localStorage.setItem('wawis-time-clock-device-v1562', JSON.stringify({ key, name: 'iPad' })), KEY);
+  await page.goto('/');
+  await expect(page.getByTestId('time-clock-clock')).toHaveText('12:30');
+}
+const tap = async (page, card, end = 'Enter') => { await page.keyboard.type(card, { delay: 4 }); if (end) await page.keyboard.press(end); };
+const queue = (page) => page.evaluate(() => JSON.parse(window.localStorage.getItem('wawis-time-clock-queue-v1562') || '[]'));
+
+test('administrator uruchamia rejestrator: wylogowanie, tylko ekran odbijania, także po ponownym otwarciu', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+    Object.defineProperty(navigator, 'standalone', { get: () => false, configurable: true });
+  });
+  await page.clock.setFixedTime(new Date(NOW));
+  const server = await fakeServer(page);
+  await login(page, ADMIN);
+  await page.locator('.adminDesktopNavItem', { hasText: 'Godziny' }).click();
+  await page.getByRole('tab', { name: 'Breloki i iPad' }).click();
+  await expect(page.getByText(/dodaj WAWIS do ekranu początkowego iPada/)).toBeVisible();
+  await page.getByRole('button', { name: 'Uruchom rejestrator na tym urządzeniu' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Uruchom', exact: true }).click();
+  await expect(page.getByTestId('time-clock-clock')).toBeVisible();
+  await expect.poll(() => server.states).toBeGreaterThan(0);
+  const stored = await page.evaluate(() => Object.entries(window.localStorage).filter(([key]) => /session|auth-token/i.test(key)).map(([, value]) => value).filter((value) => value && value !== 'null'));
+  expect(stored).toEqual([]);
+  await page.reload();
+  await expect(page.getByTestId('time-clock-clock')).toBeVisible();
+  await expect(page.locator('input[name="email"]')).toHaveCount(0);
+  await expect(page.locator('.adminDesktopSidebar')).toHaveCount(0);
+});
+
+test('start, powtórka, koniec, nieznany brelok; czytnik bez Enter i z zerami na początku', async ({ page }) => {
+  const server = await fakeServer(page);
+  await openTimeClock(page);
+  await expect(page.getByText('poniedziałek, 28 grudnia')).toBeVisible();
+  await expect(page.getByTestId('time-clock-connection')).toHaveText('Połączono');
+  await tap(page, '0011112222');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'start');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Dzień dobry, Jan');
+  await expect(page.getByTestId('time-clock-big')).toHaveText('Start 12:30');
+  expect(server.punches[0].card).toBe('0011112222');
+  server.repeat = true;
+  await tap(page, '0011112222');
+  await expect(page.getByTestId('time-clock-big')).toHaveText('Już odbite: start 12:30');
+  server.repeat = false;
+  await tap(page, '0011112222', null);
+  await expect(tone(page)).toHaveAttribute('data-tone', 'end');
+  await expect(page.getByTestId('time-clock-note')).toHaveText('Dziś 8 h 32 min');
+  await tap(page, '0099998888');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'unknown');
+  await expect(page.getByTestId('time-clock-big')).toHaveText('Numer …8888');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'idle', { timeout: 8000 });
+  expect(server.punches).toHaveLength(4);
+  expect(await queue(page)).toEqual([]);
+  await expect(page.getByText(/Spóźnienie/)).toHaveCount(0);
+});
+
+test('bez internetu odbicie zostaje na iPadzie z godziną przyłożenia i wysyła się samo, po kolei', async ({ page }) => {
+  test.setTimeout(90_000);
+  const server = await fakeServer(page);
+  await openTimeClock(page);
+  await expect(page.getByTestId('time-clock-connection')).toHaveText('Połączono');
+  server.mode = 'offline';
+  await tap(page, '0011112222');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'saved');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Jan');
+  await expect(page.getByTestId('time-clock-note')).toHaveText('Brak internetu. Odbicie wyśle się samo.');
+  await tap(page, 'ab12cd34');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Ewa');
+  await expect(page.getByTestId('time-clock-waiting')).toHaveText('Czeka na wysłanie: 2');
+  // Zamknięcie i ponowne otwarcie ekranu nie gubi odbić.
+  await page.clock.setFixedTime(new Date('2026-12-28T13:00:00+01:00'));
+  await page.reload();
+  await expect(page.getByTestId('time-clock-waiting')).toHaveText('Czeka na wysłanie: 2');
+  server.mode = 'ok';
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.getByTestId('time-clock-waiting')).toHaveCount(0);
+  expect(server.punches.map((item) => [item.card, item.offline, item.at])).toEqual([
+    ['0011112222', true, '2026-12-28T11:30:00.000Z'], ['AB12CD34', true, '2026-12-28T11:30:00.000Z'],
+  ]);
+});
+
+test('zgubiona odpowiedź, awaria serwera i wolna sieć nie zapisują odbicia dwa razy ani go nie gubią', async ({ page }) => {
+  test.setTimeout(120_000);
+  const server = await fakeServer(page);
+  await openTimeClock(page);
+  await expect(page.getByTestId('time-clock-connection')).toHaveText('Połączono');
+  server.mode = 'lost-answer';
+  await tap(page, '0011112222');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'saved');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.getByTestId('time-clock-waiting')).toHaveCount(0);
+  expect(server.punches).toHaveLength(1);
+  for (const mode of ['broken', 'gateway']) {
+    server.mode = mode;
+    await tap(page, 'AB12CD34');
+    await expect(tone(page)).toHaveAttribute('data-tone', 'saved');
+    expect(await queue(page)).toHaveLength(1);
+    server.mode = 'ok';
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(page.getByTestId('time-clock-waiting')).toHaveCount(0);
+  }
+  expect(server.punches).toHaveLength(3);
+  server.mode = 'slow';
+  await tap(page, '0011112222');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'wait');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'saved', { timeout: 6000 });
+  await expect(tone(page)).toHaveAttribute('data-tone', 'end', { timeout: 6000 });
+});
+
+test('odłączony iPad przestaje zapisywać i wraca do logowania dopiero po dotknięciu przycisku', async ({ page }) => {
+  const server = await fakeServer(page);
+  await openTimeClock(page);
+  await expect(page.getByTestId('time-clock-connection')).toHaveText('Połączono');
+  server.mode = 'revoked';
+  await tap(page, '0011112222');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'revoked');
+  await expect(page.getByText('Ten iPad został odłączony')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Ten iPad został odłączony')).toBeVisible();
+  await page.getByRole('button', { name: 'Przejdź do logowania' }).click();
+  await expect(page.locator('input[name="email"]')).toBeVisible();
+  expect(server.punches).toHaveLength(0);
+});
