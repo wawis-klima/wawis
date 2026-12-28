@@ -5,7 +5,9 @@ import { expect, test } from '@playwright/test';
 import { ADMIN, login, resetMockSupabase } from './mock-helpers.js';
 import { NOW } from './work-time-helpers.js';
 
-test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true });
+// Service worker wyłączony: w silniku Safari żądania strony pod jego kontrolą omijają udawany serwer (page.route) i idą
+// do prawdziwego internetu. Sam service worker nie dotyka tych żądań — obsługuje tylko GET.
+test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, serviceWorkers: 'block' });
 const KEY = 'a1b2c3d4'.repeat(8);
 const DEVICE = '00000000-0000-4000-8000-0000000000aa';
 const CARDS = { '0011112222': 'Jan', AB12CD34: 'Ewa' };
