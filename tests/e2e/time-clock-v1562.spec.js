@@ -2,7 +2,7 @@
 // odbicia czytnikiem działającym jak klawiatura, praca bez internetu, odłączenie. Serwer udaje Playwright; dane fikcyjne.
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { ADMIN, login, resetMockSupabase } from './mock-helpers.js';
+import { ADMIN, WORKER, login, loginWithoutReset, resetMockSupabase } from './mock-helpers.js';
 import { NOW } from './work-time-helpers.js';
 
 // Service worker wyłączony: w silniku Safari żądania strony pod jego kontrolą omijają udawany serwer (page.route) i idą
@@ -84,14 +84,21 @@ test('iPad mini po zalogowaniu pokazuje tylko jeden przycisk; po nim zostaje sam
   expect(stored).toEqual([]);
 });
 
-test('iPad mini: „Otwórz całą aplikację” daje czytelny układ komputera, a nie rozjechany układ telefonu', async ({ page }) => {
+test('15.64: na iPadzie mini nie ma wejścia do całej aplikacji — ani dla administratora, ani dla pracownika', async ({ page }) => {
   await login(page, ADMIN);
-  await page.getByRole('button', { name: 'Otwórz całą aplikację' }).click();
-  await expect(page.locator('.adminDesktopNavItem', { hasText: 'Godziny' })).toBeVisible();
-  await page.locator('.adminDesktopNavItem', { hasText: 'Montaże' }).click();
-  const heading = page.getByRole('heading', { name: 'Montaże', exact: true });
-  await expect(heading).toBeVisible();
-  expect((await heading.boundingBox()).width).toBeGreaterThan(100);
+  const setup = page.getByTestId('time-clock-setup');
+  await expect(setup.getByRole('button')).toHaveText(['Uruchom rejestrator', 'Wyloguj']);
+  await expect(setup.getByRole('link')).toHaveCount(0);
+  // Po odświeżeniu (zalogowany administrator) i w poziomie nadal tylko ten ekran.
+  await page.reload();
+  await expect(setup).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.locator('.adminDesktopSidebar, .moduleSwitcherMobile')).toHaveCount(0);
+  await setup.getByRole('button', { name: 'Wyloguj' }).click();
+  await expect(page.locator('input[name="email"]')).toBeVisible();
+  await loginWithoutReset(page, WORKER);
+  await expect(page.getByText('Aplikacja dla pracownika jest dostępna tylko na telefonie')).toBeVisible();
+  await expect(page.getByText(/Klient Testowy/)).toHaveCount(0);
 });
 
 test.describe('większy iPad (podaje się za komputer Mac)', () => {

@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.64 — iPad przy wejściu tylko do odbijania (właściciel 28.12.2026)
+
+- „Ma być tylko rejestrator, żeby nikt nie mógł nic pokombinować.” Na iPadzie z podpisem „iPad” administrator nie ma wejścia do całej aplikacji. Nie przywracać przycisku z 15.63.
+- Klucz uruchomionego rejestratora (`wawis-time-clock-device-v1562`) musi przetrwać każdą aktualizację — iPad wisi przy wejściu i nikt go na co dzień nie loguje.
+
 ## 15.63 — iPad mini podaje się za telefon (zdjęcie właściciela 28.12.2026)
 
 - iPad mini ma w podpisie przeglądarki „iPad … Mobile”, więc `main.jsx` uruchamiał aplikację telefonu na szerokim ekranie: stare menu, rozjechane „Montaże” i brak „Godzin”. Większe iPady podają się za komputer Mac.

@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.63",
+  "version": "15.64",
   "scope": "full",
-  "release_branch": "release/v15.63",
+  "release_branch": "release/v15.64",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Zgłoszenie właściciela 28.12.2026 (zdjęcie z iPada mini 4): iPad dostawał układ telefonu bez „Godzin”, więc rejestratora nie dało się uruchomić. Teraz iPad po zalogowaniu administratora pokazuje tylko „Uruchom rejestrator”. Baza, uprawnienia, funkcje serwera, telefony i komputery bez zmian."
+    "notes": "Decyzja właściciela 28.12.2026: iPad przy wejściu służy tylko do odbijania, bez wejścia do całej aplikacji. Baza, uprawnienia, funkcje serwera, telefony i komputery bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.63",
+    "source_branch": "release/v15.64",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.63.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.64.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.63: iPad przy wejściu pokazuje tylko rejestrator",
+    "code": "15.64: iPad przy wejściu tylko do odbijania",
     "release_ci": "WAWIS PR checks + smoke-work-time-v1562",
-    "postdeploy": "Vercel READY/15.63; aplikacja startuje bez błędów."
+    "postdeploy": "Vercel READY/15.64; iPad łączy się dalej po aktualizacji."
   }
 }

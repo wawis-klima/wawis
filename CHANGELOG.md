@@ -1,3 +1,7 @@
+## 15.64
+- **Na iPadzie przy wejściu nie da się już otworzyć całej aplikacji** (właściciel 28.12.2026: „ma być tylko rejestrator, żeby nikt nie mógł nic pokombinować”). Zniknął przycisk „Otwórz całą aplikację”: administrator po zalogowaniu widzi tylko „Uruchom rejestrator” i „Wyloguj”.
+- Ekran odbijania, telefony, komputery, baza i uprawnienia bez zmian. Uruchomiony rejestrator działa dalej bez ponownego logowania.
+
 ## 15.63
 - **iPad przy wejściu pokazuje tylko rejestrator** (właściciel 28.12.2026: „mamy mieć tylko możliwość, żeby pracownik się odbił, więcej nam tu nie potrzeba”). Po zalogowaniu administratora jest jeden przycisk „Uruchom rejestrator”; po nim iPad się wylogowuje i zostaje sam ekran odbijania.
 - Poprawiony układ na iPadzie mini: podaje się stronom za telefon i dostawał stary, rozjechany układ bez „Godzin”, więc rejestratora nie dało się uruchomić. „Otwórz całą aplikację” daje układ jak na komputerze.

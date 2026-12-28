@@ -152,8 +152,6 @@ export default function App() {
   const [desktopStatusFilter, setDesktopStatusFilter] = useState("Nowe");
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" ? window.innerWidth <= 700 : false);
   const [isProbablyPhoneDevice, setIsProbablyPhoneDevice] = useState(getIsProbablyPhoneDevice);
-  // 15.63: iPad po zalogowaniu administratora pokazuje sam rejestrator; cała aplikacja dopiero po wybraniu jej na tym ekranie.
-  const [ipadFullApp, setIpadFullApp] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState({});
   // 14.05: po przeładowaniu przez aktualizację wracamy do modułu użytkownika. Moduły administratora
   // ustawiamy dopiero po wczytaniu profilu — strażnik ról poniżej działa bez zmian.
@@ -1113,10 +1111,11 @@ export default function App() {
     return <EmployeeMobileOnlyBlock profile={profile} logout={logout} />;
   }
 
-  if (isAdmin && !ipadFullApp && isIpadUserAgent(navigator.userAgent)) {
+  // 15.64: iPad przy wejściu służy tylko do odbijania — całej aplikacji nie da się na nim otworzyć.
+  if (isAdmin && isIpadUserAgent(navigator.userAgent)) {
     return (
       <Suspense fallback={<div className="page"><div className="card authCard">Ładowanie…</div></div>}>
-        <TimeClockSetup supabase={supabase} onLogout={logout} onOpenApp={() => setIpadFullApp(true)} />
+        <TimeClockSetup supabase={supabase} onLogout={logout} />
       </Suspense>
     );
   }
