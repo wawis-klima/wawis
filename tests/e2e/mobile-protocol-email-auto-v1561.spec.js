@@ -51,10 +51,17 @@ const heading = (page, name) => emailWindow(page).getByRole('heading', { name })
 const statusLine = (page) => page.getByTestId('protocol-email-status');
 const setMock = (page, values) => page.evaluate((next) => Object.assign(window, next), values);
 
-// Montaż po „Zakończ” zostaje wybrany — na liście „Zakończone” jest od razu rozwinięty.
+// Po „Zakończ” montaż znika z listy „W trakcie”, a jego karta się zwija. Otwieramy go tak jak człowiek — z „Zakończone”.
+// (Znikająca karta jest widoczna jeszcze ok. 0,6 s; czekamy, aż zniknie, inaczej test sprawdzałby zamykany ekran).
 async function openFinished(page) {
+  const card = page.locator('.mobileJobClient', { hasText: 'Klient Testowy B' });
+  const details = page.locator('.mobileInlineJobDetails');
+  await expect(card).toHaveCount(0);
   await page.locator('.statusActionButton[title="Zakończone"]').click();
-  await expect(page.locator('.mobileInlineJobDetails')).toBeVisible();
+  await expect(card).toBeVisible();
+  await expect(details).toHaveCount(0);
+  await card.click();
+  await expect(details).toBeVisible();
 }
 
 test.describe('@mobile protokół idzie do klienta po zakończeniu montażu (15.61)', () => {
@@ -209,6 +216,8 @@ test.describe('@mobile protokół idzie do klienta po zakończeniu montażu (15.
 
   test('okno nie wchodzi na inne okno — czeka, aż ekran będzie wolny', async ({ page }) => {
     await openJobWithProtocol(page, WORKER);
+    // Kliknięcie z „force” nie czeka, aż przycisk się odblokuje po wczytaniu szczegółów — czekamy sami.
+    await expect(page.locator('.finishJobBtn')).toBeEnabled();
     await page.evaluate(() => {
       const other = document.createElement('div');
       other.className = 'appModalOverlay'; other.id = 'inne-okno';
