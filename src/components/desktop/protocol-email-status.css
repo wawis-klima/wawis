@@ -1,0 +1,4 @@
+/* WAWIS 15.60 — „E-mail do klienta: wysłany / niewysłany” przy zapisanym protokole (komputer). */
+.desktopJobProtocolSummary .desktopJobProtocolEmailStatus{font-weight:700;overflow-wrap:anywhere}
+.desktopJobProtocolSummary .desktopJobProtocolEmailStatus.sent{color:var(--wr-text-c-176b4d)}
+.desktopJobProtocolSummary .desktopJobProtocolEmailStatus.missing{color:var(--wr-text-c-72510d)}

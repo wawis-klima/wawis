@@ -373,6 +373,11 @@ test.describe('@mobile protokół i zakończenie zlecenia', () => {
     // Przy ponownym otwarciu istniejący mechanizm ustawia widok na dolnej części protokołu.
     await page.locator('.mobileDeviceWizardClose').click();
     await expect(page.getByRole('heading', { name: 'Protokół klienta' })).toHaveCount(0);
+    // 15.60: świeży podpis na zakończonym montażu → pytanie o wysłanie; „Nie teraz” oddaje stronę bez blokady.
+    const emailPrompt = page.locator('.wawisProtocolEmailPrompt1560');
+    await expect(emailPrompt.getByRole('heading', { name: 'Wysłać protokół do klienta?' })).toBeVisible();
+    await emailPrompt.getByRole('button', { name: 'Nie teraz' }).click();
+    await expect(emailPrompt).toHaveCount(0);
     const pageLockAfterProtocolClose = await page.evaluate(() => ({
       bodyPosition: document.body.style.position,
       bodyOverflow: document.body.style.overflow,

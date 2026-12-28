@@ -1,4 +1,5 @@
 export {
+  describeProtocolEmailResult,
   getJobProtocolRecipientEmail,
   isValidProtocolEmail,
   JOB_PROTOCOL_EMAIL_SENDER,

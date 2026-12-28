@@ -1,5 +1,15 @@
 # WAWIS — Regression Ledger
 
+## 15.60 — pytanie o wysłanie protokołu i status wysyłki (właściciel 28.12.2026)
+
+- Aplikacja tylko pyta. Mail do klienta wychodzi wyłącznie po kliknięciu „Wyślij”; samo otwarcie okna niczego nie wysyła.
+- Pytanie żyje w `App.jsx`, nie w karcie montażu — po „Zakończ” karta znika z listy „W trakcie” razem ze wszystkim, co w niej jest.
+- Serwer przyjmuje wysyłkę tylko dla montażu „Zakończone”, dlatego pytanie jest po zakończeniu, a nie po samym podpisie. Zakończenie zapisane tylko na telefonie (bez internetu) nie pyta.
+- Źródłem statusu jest `job_protocol_email_log`. Nieudany odczyt = brak napisu, nigdy „niewysłany”. Niepotwierdzona wysyłka (`sending`) nie wywołuje pytania.
+- Próba jednoznacznie odrzucona dostaje nowy klucz przy następnym kliknięciu; niepotwierdzona zachowuje klucz, żeby mail nie poszedł dwa razy.
+- Nowe style w osobnych plikach (`protocol-email-status.css`), bo `styles.css` ma zamrożony wygląd (`smoke-css-tokens-v1451`).
+- Dowód: `smoke-protocol-email-prompt-v1560`, E2E `mobile-protocol-email-prompt-v1560`, `desktop-protocol-email-status-v1560`.
+
 ## 15.59 — numer telefonu z niewidocznymi znakami (zgłoszenie właściciela z iPhone'a 28.12.2026)
 
 - Kontakty iPhone'a kopiują numer z U+202A…U+202C (także U+2066…U+2069, U+200B, U+2011). Na ekranie numer wygląda poprawnie, więc sam wzorzec znaków odrzucał dobry numer.

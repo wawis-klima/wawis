@@ -96,6 +96,7 @@ const GROUPS = {
     'node scripts/smoke-photo-draw-v1557.mjs',
     'node scripts/smoke-photo-draw-move-v1558.mjs',
     'node scripts/smoke-phone-text-v1559.mjs',
+    'node scripts/smoke-protocol-email-prompt-v1560.mjs',
     'node scripts/smoke-login-notice-block-v1476.mjs',
     'node scripts/smoke-diagnostics-collapsible-v1477.mjs',
     'node scripts/smoke-sms-nav-badge-v1478.mjs',

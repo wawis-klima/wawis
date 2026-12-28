@@ -8,11 +8,14 @@ import {
   printStoredJobProtocol,
 } from "../../modules/job-protocol-storage.js";
 import {
+  describeProtocolEmailResult,
   getJobProtocolRecipientEmail,
   isValidProtocolEmail,
   JOB_PROTOCOL_EMAIL_SENDER,
   sendJobProtocolEmail,
 } from "../../modules/job-protocol-email.js";
+import "./protocol-email-status.css";
+import { describeProtocolEmailState, getProtocolEmailState, loadProtocolEmailLog } from "../../modules/protocol-email-status.js";
 
 function normalizeText(value) {
   return String(value || "").trim();
@@ -26,6 +29,8 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
   const [actionBusy, setActionBusy] = React.useState("");
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [previewUrl, setPreviewUrl] = React.useState("");
+  const [emailLog, setEmailLog] = React.useState(null);
+  const [emailLogVersion, setEmailLogVersion] = React.useState(0);
   const jobId = normalizeText(job?.id);
   const isCompleted = normalizeText(job?.status) === "Zakończone";
   const recipientEmail = getJobProtocolRecipientEmail(job);
@@ -56,6 +61,17 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
 
     return () => { cancelled = true; };
   }, [isCompleted, jobId, supabase]);
+
+  // 15.60: czy protokół poszedł do klienta mailem. Nieudany odczyt = brak informacji, nigdy „niewysłany”.
+  React.useEffect(() => {
+    setEmailLog(null);
+    if (!supabase || !jobId || !record) return undefined;
+    let cancelled = false;
+    loadProtocolEmailLog({ supabase, jobId })
+      .then((entries) => { if (!cancelled) setEmailLog(entries); })
+      .catch((error) => console.warn("Nie udało się sprawdzić wysyłki protokołu.", error?.message || error));
+    return () => { cancelled = true; };
+  }, [emailLogVersion, jobId, record, supabase]);
 
   React.useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -98,7 +114,8 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
         setMessage("Protokół został otwarty w oknie drukowania.");
       } else {
         const result = await sendJobProtocolEmail({ supabase, job, record });
-        setMessage(`Protokół został wysłany z ${result.senderEmail} do ${result.recipientEmail}.`);
+        setMessage(describeProtocolEmailResult(result));
+        setEmailLogVersion((value) => value + 1);
       }
     } catch (error) {
       setMessage(error?.message || "Nie udało się wykonać operacji na protokole.");
@@ -107,6 +124,9 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
     }
   }
 
+  const emailInfo = record && emailLog
+    ? describeProtocolEmailState({ state: getProtocolEmailState({ entries: emailLog, record }), job })
+    : null;
   const storedDate = record ? formatStoredProtocolDate(record.signed_at || record.created_at) : "";
 
   return (
@@ -120,7 +140,7 @@ export default function DesktopJobProtocolCard({ job, supabase }) {
           <>
             <div className="desktopJobProtocolSummary">
               <span className="desktopJobProtocolBadge">PDF</span>
-              <div><strong>Protokół zapisany</strong><span>{storedDate || "Data zapisu niedostępna"}</span></div>
+              <div><strong>Protokół zapisany</strong><span>{storedDate || "Data zapisu niedostępna"}</span>{emailInfo ? <span className={`desktopJobProtocolEmailStatus ${emailInfo.tone}`} data-testid="protocol-email-status">E-mail do klienta: {emailInfo.text}</span> : null}</div>
             </div>
             <div className="desktopJobProtocolActions" aria-label="Działania na zapisanym protokole klienta">
               <button type="button" className="btn premiumActionBtn" onClick={openPreview} disabled={Boolean(actionBusy)}>{actionBusy === "preview" ? "Otwieram…" : "Podgląd PDF"}</button>

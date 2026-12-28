@@ -13,6 +13,7 @@ import {
   storeJobProtocol,
 } from "../../modules/job-protocol-storage.js";
 import {
+  describeProtocolEmailResult,
   getJobProtocolRecipientEmail,
   isValidProtocolEmail,
   JOB_PROTOCOL_EMAIL_SENDER,
@@ -1026,7 +1027,7 @@ export default function ProtocolTestModal({ open, job, profiles, supabase, proto
         setMessage("Pobieranie protokołu zostało uruchomione.");
       } else if (action === "email") {
         const result = await sendJobProtocolEmail({ supabase, record: savedRecord, job: protocolJob });
-        setMessage(`Protokół został wysłany z ${result.senderEmail} do ${result.recipientEmail}.`);
+        setMessage(describeProtocolEmailResult(result));
       } else {
         await openStoredJobProtocolPdfPreview({ supabase, record: targetRecord });
         setMessage("PDF został otwarty w podglądzie iOS. Użyj Udostępnij i wybierz Phomemo.");
@@ -1275,8 +1276,8 @@ export default function ProtocolTestModal({ open, job, profiles, supabase, proto
                 <h3>Drukuj lub wyślij</h3>
                 <button type="button" className="btn primary" onClick={() => runSavedAction("print")} disabled={Boolean(actionBusy)}>{actionBusy === "print" ? "Przygotowuję..." : "Drukuj protokół"}</button>
                 <div className="protocolEmailAction">
-                  <button type="button" className="btn" onClick={() => runSavedAction("email")} disabled={Boolean(actionBusy) || !canSendEmail}>{actionBusy === "email" ? "Wysyłam..." : `Wyślij z ${JOB_PROTOCOL_EMAIL_SENDER}`}</button>
-                  <span>{canSendEmail ? `Do: ${recipientEmail}` : "Uzupełnij prawidłowy e-mail klienta w zleceniu."}</span>
+                  <button type="button" className="btn" onClick={() => runSavedAction("email")} disabled={Boolean(actionBusy) || !canSendEmail || !protocolIsCompleted}>{actionBusy === "email" ? "Wysyłam..." : `Wyślij z ${JOB_PROTOCOL_EMAIL_SENDER}`}</button>
+                  <span>{!canSendEmail ? "Uzupełnij prawidłowy e-mail klienta w zleceniu." : protocolIsCompleted ? `Do: ${recipientEmail}` : "Wyślesz po zakończeniu montażu — aplikacja sama o to zapyta."}</span>
                 </div>
                 <button type="button" className="btn" onClick={() => runSavedAction("download")} disabled={Boolean(actionBusy)}>{actionBusy === "download" ? "Pobieram..." : "Zapisz PDF w telefonie"}</button>
                 {savedRecord.revision_history?.length ? (

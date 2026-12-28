@@ -1,0 +1,4 @@
+/* WAWIS 15.60 — „E-mail do klienta: wysłany / niewysłany” pod zapisanym protokołem (telefon). */
+.protocolEmailStatus{margin-top:10px;padding:10px 12px;border:1px solid var(--wr-line-c-d4e0e6);border-radius:12px;background:var(--wr-bg-slate-50);color:var(--wr-text-c-526172);font-size:12px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+.protocolEmailStatus.sent{border-color:var(--wr-line-c-a8d7c4);background:var(--wr-bg-green-50);color:var(--wr-text-c-176b4d)}
+.protocolEmailStatus.missing{border-color:var(--wr-line-c-f3d38a);background:var(--wr-bg-amber-50);color:var(--wr-text-c-72510d)}

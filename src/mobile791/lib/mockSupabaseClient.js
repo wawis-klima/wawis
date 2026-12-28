@@ -1249,12 +1249,33 @@ export function createMockSupabaseClient() {
         if (normalizeEmail(body.recipientEmail) !== normalizeEmail(job.email)) {
           return { data: null, error: { message: 'Protokół można wysłać wyłącznie na adres klienta zapisany w zleceniu.' } };
         }
+        // 15.60: jak na serwerze — ten sam klucz próby nigdy nie wysyła drugi raz (wysłana: potwierdzenie, odrzucona: ten sam błąd).
+        const rejected = (message) => {
+          const payload = { error: message, definitive: true, requestKey: body.requestKey };
+          return { data: null, error: { message: 'Edge Function returned a non-2xx status code', context: { clone: () => ({ json: async () => payload }) } } };
+        };
+        const previous = store.job_protocol_email_log.find((item) => item.request_key && item.request_key === body.requestKey);
+        if (previous?.status === 'sent') {
+          return { data: { ok: true, reconciled: true, recipientEmail: normalizeEmail(job.email), senderEmail: 'biuro@wawis.pl', sentAt: previous.sent_at }, error: null };
+        }
+        if (previous?.status === 'failed') return rejected(previous.error_message);
         const sentAt = nowIso();
+        const rejectMessage = typeof window !== 'undefined' ? window.__KLIMA_MOCK_PROTOCOL_EMAIL_REJECT__ : '';
+        if (rejectMessage) {
+          store.job_protocol_email_log.push({
+            id: `mock-protocol-email-${Date.now()}`, request_key: body.requestKey, job_id: job.id, protocol_id: protocol.id,
+            protocol_storage_path: protocol.storage_path, protocol_signed_at: protocol.signed_at || null,
+            recipient_email: normalizeEmail(job.email), status: 'failed', error_message: rejectMessage, sent_by: session.user.id, created_at: sentAt,
+          });
+          return rejected(rejectMessage);
+        }
         store.job_protocol_email_log.push({
           id: `mock-protocol-email-${Date.now()}`,
           request_key: body.requestKey,
           job_id: job.id,
           protocol_id: protocol.id,
+          protocol_storage_path: protocol.storage_path,
+          protocol_signed_at: protocol.signed_at || null,
           recipient_email: normalizeEmail(job.email),
           sender_email: 'biuro@wawis.pl',
           provider: 'mock-resend',

@@ -148,5 +148,7 @@ test.describe('@mobile przypomnienie zakończenia po protokole', () => {
       const next = await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__?.getStore?.());
       return next.jobs.find((job) => job.id === 'mock-job-002')?.status;
     }).toBe('Zakończone');
+    // 15.60: cała droga pracownika — podpis → „Zakończ montaż” → pytanie o wysłanie protokołu.
+    await expect(page.getByRole('heading', { name: 'Wysłać protokół do klienta?' })).toBeVisible();
   });
 });

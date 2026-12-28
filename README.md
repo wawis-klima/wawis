@@ -1,5 +1,5 @@
 ## Aktualna wersja
-- 15.59
+- 15.60
 
 WAWIS 13.62: pilna naprawa zapisu zdjęć i tabliczek na iPhonach z lokalną bazą zdjęć v4 (pozostałość po wycofanych 13.42–13.48). Aplikacja otwiera bazę v3, v4 i przyszłe bez obniżania wersji, pokazuje „Zapisano na telefonie” tylko po rzeczywistym zapisie, nie zawiesza się przy zablokowanej bazie wstrzymuje stare zdjęcia z 22.10 do decyzji użytkownika („Wyślij stare zdjęcia” / „Usuń stare zdjęcia”) i oferuje akcję „Napraw kolejkę zdjęć” (wyłącznie po potwierdzeniu; usuwa tylko niewysłane zdjęcia z telefonu). Bez zmian backendu i transportu uploadu.
 
@@ -1068,6 +1068,7 @@ Aplikacja do katalogowania montaży klimatyzatorów dla firmy Wawis Klimatyzacja
 8. Globalne wyszukiwanie desktopowe znajduje klienta również po dodatkowym adresie, nazwie lokalizacji i notatce.
 
 ## Ostatnia poprawka
+- wersja `15.60` — po zakończeniu montażu aplikacja pyta o wysłanie protokołu do klienta; przy protokole widać, czy mail wyszedł.
 - wersja `15.59` — numer telefonu wklejony z kontaktów iPhone'a (z niewidocznymi znakami) nie blokuje już zapisu montażu ani klienta.
 - wersja `15.58` — rysunek na zdjęciu: przesuwanie, zmiana rozmiaru i usuwanie elementów zamiast powielania.
 - wersja `15.57` — rysowanie palcem po zdjęciu montażu (trasa rur, otwór, jednostka, napis), zapis jako nowe zdjęcie.

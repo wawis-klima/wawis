@@ -234,6 +234,8 @@ async function boot() {
     await import('./mobile791/components/leak-tests/leak-test-sign.css')
     // 15.57: przycisk „Rysuj” w podglądzie zdjęcia.
     await import('./mobile791/components/photo-draw/photo-draw-button.css')
+    // 15.60: „E-mail do klienta: wysłany / niewysłany” pod protokołem.
+    await import('./mobile791/components/protocol-email-status.css')
   }
 
   window.__wawisBootTrace?.mark?.('styles-ready')
