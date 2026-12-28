@@ -5,6 +5,7 @@
 - Ramka staje od razu w zwykłym rozmiarze, a napis „Jednostka”/„Agregat” zawsze mieści się w środku.
 - Zaznaczenie widać tylko na ekranie, nie w zapisanym zdjęciu. Zapis zdjęcia, baza i uprawnienia bez zmian.
 - Testy: `smoke-photo-draw-move-v1558`, E2E `mobile-photo-draw-move-v1558` (także silnik Safari).
+- Niestabilny test animacji karty montażu (`mobile-v1309-inline-card-motion`) mierzy teraz każdą klatkę w przeglądarce zamiast czekać 150 ms z zewnątrz. Animacja w aplikacji bez zmian.
 
 ## 15.57
 - **Rysowanie po zdjęciu montażu** (właściciel 27.12.2026: „Tylko rysowanie”): w podglądzie zdjęcia jest przycisk „Rysuj”. Palcem (na komputerze myszą) zaznacza się trasę rury, skroplin i prądu, otwór, jednostkę, agregat i krótki napis — zamiast opisywać „tam gdzie zegar, do boku i 2 metry w dół”.
