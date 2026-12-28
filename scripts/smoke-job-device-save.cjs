@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const inlinePhoneText = require('./phone-text-inline.cjs');
 
 const root = path.resolve(__dirname, '..');
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8').replace(/\r\n/g, '\n');
@@ -13,7 +14,7 @@ assert.match(modalSource, /\+ Dodaj tylko jednostkę wewnętrzną/);
 assert.match(modalSource, /Stary zapis numeru seryjnego/);
 
 function loadJobsFormModule() {
-  let source = read('src', 'modules', 'jobs-form.js');
+  let source = inlinePhoneText(read('src', 'modules', 'jobs-form.js'));
   source = source.replace(
     /import \{[\s\S]*?\} from '\.\/jobs-assignment\.js';/,
     `const normalizeInstallerIds = (ids = []) => [...new Set((ids || []).filter(Boolean).map(String))].sort();

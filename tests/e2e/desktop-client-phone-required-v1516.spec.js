@@ -33,7 +33,9 @@ test.describe('desktop 15.16: numer telefonu przy nowym montażu', () => {
     await expect.poll(() => dialogs.length).toBe(2);
     expect(dialogs[1]).toContain('Podaj numer telefonu klienta');
 
-    await page.getByPlaceholder('Telefon klienta / SMS', { exact: true }).fill('600 100 200');
+    // 15.59: numer skopiowany z kontaktów telefonu ma niewidoczne znaki — ma przejść i zapisać się bez nich.
+    await page.getByPlaceholder('Telefon klienta / SMS', { exact: true }).fill('\u202a600 100 200\u202c');
+    await expect(page.getByPlaceholder('Telefon klienta / SMS', { exact: true })).toHaveValue('600 100 200');
     await page.getByRole('button', { name: 'Zapisz zlecenie' }).click();
     await expect(page.getByRole('heading', { name: 'Nowy montaż / zlecenie' })).toHaveCount(0);
     await expect(page.getByText('Klient E2E Bez Numeru 1516', { exact: true })).toBeVisible();

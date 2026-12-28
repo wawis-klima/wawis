@@ -1,3 +1,9 @@
+## 15.59
+- **Numer telefonu wklejony z kontaktów iPhone'a przechodzi** (właściciel 28.12.2026: „nawet jak podam numer telefonu poprawny, to nie mogę zapisać zlecenia”). iPhone dokłada do kopiowanego numeru niewidoczne znaki i sprawdzenie z 15.16 odrzucało poprawny numer komunikatem „Podaj numer telefonu klienta”.
+- Numer jest czyszczony w polu, przy sprawdzaniu i przy zapisie: znika to, czego nie widać, nietypowe spacje i myślniki zamieniają się na zwykłe. Do bazy trafia czysty numer.
+- Dotyczy nowego montażu i edycji, karty klienta oraz nowego klienta w „Serwisach”, na telefonie i na komputerze. Reguła „co najmniej 9 cyfr” bez zmian, ale jest teraz w jednym miejscu (`phone-text.js`) zamiast w sześciu kopiach.
+- Testy: `smoke-phone-text-v1559`, E2E `mobile-phone-paste-v1559` (prawdziwe wklejenie ze schowka, administrator i pracownik), `desktop-client-phone-required-v1516`.
+
 ## 15.58
 - **Elementy rysunku można przesuwać** (właściciel 28.12.2026: „biorę jednostkę i chcę ją przesunąć, to się powielają”). Każde dotknięcie stawiało nową ramkę, bo ekran nie umiał chwycić istniejącej.
 - Po postawieniu jednostki, agregatu, otworu albo napisu ekran sam przechodzi w „Przesuń”: następny ruch palca przesuwa ten element. Drugi element dodaje się ponownym naciśnięciem narzędzia. Linie też można przesuwać.

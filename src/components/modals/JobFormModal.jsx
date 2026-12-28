@@ -15,6 +15,7 @@ import {
   getDuplicateContractorMatch,
 } from "../../modules/job-contractors.js";
 import { DEVICE_TYPE_MULTI, DEVICE_TYPE_SINGLE, MAX_INDOOR_UNITS_PER_DEVICE, createEmptyJobDevice, getDeviceIndoorModels, getDeviceIndoorSerials, getDeviceOutdoorModel, getDeviceType, normalizeJobDevices, serializeJobDevicesToFields } from "../../modules/job-devices.js";
+import { cleanPhoneInput } from "../../modules/phone-text.js";
 import MobileDeviceWizard from "../../mobile791/components/devices/MobileDeviceWizard.jsx";
 import {
   CUSTOM_CONTRACTOR_ADDRESS_ID,
@@ -787,7 +788,7 @@ export default function JobFormModal({
           <VoiceFieldButton label="Email" onValue={(value) => updateField("email", value)} transformValue={normalizeVoiceEmail} disabled={busy} />
         </div>
         <div className="voiceFieldRow">
-          <input className="input" placeholder="Telefon klienta / SMS" value={jobForm.phone} onChange={(e) => updateField("phone", e.target.value)} />
+          <input className="input" placeholder="Telefon klienta / SMS" value={jobForm.phone} onChange={(e) => updateField("phone", cleanPhoneInput(e.target.value))} />
           <VoiceFieldButton label="Telefon" onValue={(value) => updateField("phone", value)} transformValue={normalizeVoicePhone} disabled={busy} />
         </div>
         <label className="inputLabel">

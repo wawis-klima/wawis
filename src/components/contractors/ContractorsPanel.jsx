@@ -26,6 +26,7 @@ import { normalizeDatabaseErrorMessage } from '../../modules/database-errors.js'
 import { normalizeVoiceEmail, normalizeVoicePhone } from '../../modules/client-voice-input.js';
 import { lookupCompanyByNip, normalizeGusNip } from '../../modules/gus-bir.js';
 import { buildContractorReview, readDismissedDuplicatePairs } from '../../modules/contractor-review.js';
+import { cleanPhoneInput } from '../../modules/phone-text.js';
 import ContractorReviewPanel from './ContractorReviewPanel.jsx';
 // 15.22: przewijanie listy na komputerze (panel listy ucinał tabelę bez przewijania).
 import '../../styles/desktop-split-list-scroll-v1522.css';
@@ -1179,7 +1180,7 @@ export default function ContractorsPanel({
             <label className="contractorsField">
               <span>Telefon</span>
               <div className="voiceFieldRow">
-                <input className="input" value={form.phone} onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))} placeholder="Telefon kontaktowy" />
+                <input className="input" value={form.phone} onChange={(event) => setForm((prev) => ({ ...prev, phone: cleanPhoneInput(event.target.value) }))} placeholder="Telefon kontaktowy" />
                 <VoiceFieldButton label="Telefon" onValue={(value) => setForm((prev) => ({ ...prev, phone: value }))} transformValue={normalizeVoicePhone} disabled={saveBusy} />
               </div>
             </label>

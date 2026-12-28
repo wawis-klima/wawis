@@ -24,6 +24,7 @@ import NameplatePhotoCapture from "../nameplate/NameplatePhotoCapture.jsx";
 import MobileDeviceWizard from "../devices/MobileDeviceWizard.jsx";
 import QrStickerScanner from "../qr/QrStickerScanner.jsx";
 import "../qr/QrStickerScanner.css";
+import { cleanPhoneInput } from "../../../modules/phone-text.js";
 import { loadJobQrStickers, QR_STICKERS_CHANGED_EVENT, validateWizardQrSticker } from "../../../modules/qr-stickers.js";
 
 
@@ -884,7 +885,7 @@ export default function JobFormModal({
         <input className="input" placeholder="Email klienta" value={jobForm.email} onChange={(e) => updateField("email", e.target.value)} />
         {editingJobId && isAdmin ? (
           <div className="adminContactPairV1302">
-            <input className="input" placeholder="Telefon klienta / SMS" aria-label="Telefon klienta / SMS" value={jobForm.phone} onChange={(e) => updateField("phone", e.target.value)} />
+            <input className="input" placeholder="Telefon klienta / SMS" aria-label="Telefon klienta / SMS" value={jobForm.phone} onChange={(e) => updateField("phone", cleanPhoneInput(e.target.value))} />
             <input className="input jobNipCompactInput" inputMode="numeric" aria-label="NIP (opcjonalnie)" placeholder={gusLookupBusy ? "Pobieram z GUS…" : "NIP (opcjonalnie)"} value={jobForm.nip || ''} onChange={(e) => updateField("nip", e.target.value)} />
             <button
               type="button"
@@ -897,7 +898,7 @@ export default function JobFormModal({
           </div>
         ) : (
           <>
-            <input className="input" placeholder="Telefon klienta / SMS" value={jobForm.phone} onChange={(e) => updateField("phone", e.target.value)} />
+            <input className="input" placeholder="Telefon klienta / SMS" value={jobForm.phone} onChange={(e) => updateField("phone", cleanPhoneInput(e.target.value))} />
             <div className="jobNipLookupRow">
               <input
                 className="input jobNipCompactInput"

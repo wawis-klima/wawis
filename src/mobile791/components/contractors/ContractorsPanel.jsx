@@ -29,6 +29,7 @@ import { fetchContractorDevicesResult } from '../../modules/devices-fetch.js';
 import { normalizeDatabaseErrorMessage } from '../../modules/database-errors.js';
 import { normalizeVoiceEmail, normalizeVoicePhone } from '../../modules/client-voice-input.js';
 import { lookupCompanyByNip, normalizeGusNip } from '../../modules/gus-bir.js';
+import { cleanPhoneInput } from '../../modules/phone-text.js';
 
 const PAGE_SIZE = 10;
 
@@ -721,7 +722,7 @@ export default function ContractorsPanel({
           <div className="contractorsV1062FormGrid">
             <label className="contractorsField contractorsV1062Full"><span>Nazwa kontrahenta</span><div className="voiceFieldRow"><input className="input" value={form.company_name} onChange={(event) => setForm((prev) => ({ ...prev, company_name: event.target.value }))} placeholder="Nazwa firmy albo imię i nazwisko" /><VoiceFieldButton label="Nazwa kontrahenta" onValue={(value) => setForm((prev) => ({ ...prev, company_name: value }))} disabled={saveBusy} /></div></label>
             <label className="contractorsField"><span>Osoba kontaktowa</span><input className="input" value={form.contact_person} onChange={(event) => setForm((prev) => ({ ...prev, contact_person: event.target.value }))} placeholder="Osoba kontaktowa" /></label>
-            <label className="contractorsField"><span>Telefon</span><div className="voiceFieldRow"><input className="input" value={form.phone} onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))} placeholder="Telefon" /><VoiceFieldButton label="Telefon" onValue={(value) => setForm((prev) => ({ ...prev, phone: value }))} transformValue={normalizeVoicePhone} disabled={saveBusy} /></div></label>
+            <label className="contractorsField"><span>Telefon</span><div className="voiceFieldRow"><input className="input" value={form.phone} onChange={(event) => setForm((prev) => ({ ...prev, phone: cleanPhoneInput(event.target.value) }))} placeholder="Telefon" /><VoiceFieldButton label="Telefon" onValue={(value) => setForm((prev) => ({ ...prev, phone: value }))} transformValue={normalizeVoicePhone} disabled={saveBusy} /></div></label>
             <label className="contractorsField"><span>E-mail</span><div className="voiceFieldRow"><input className="input" value={form.email} onChange={(event) => setForm((prev) => ({ ...prev, email: event.target.value }))} placeholder="adres@email.pl" /><VoiceFieldButton label="Email" onValue={(value) => setForm((prev) => ({ ...prev, email: value }))} transformValue={normalizeVoiceEmail} disabled={saveBusy} /></div></label>
             <label className="contractorsField"><span>Miasto</span><input className="input" value={form.city} onChange={(event) => { const city = event.target.value; setForm((prev) => ({ ...prev, city, addresses: updatePrimaryAddress(prev, { city }) })); }} placeholder="Miasto" /></label>
             <label className="contractorsField"><span>Ulica i numer</span><input className="input" value={form.street} onChange={(event) => { const street = event.target.value; setForm((prev) => ({ ...prev, street, addresses: updatePrimaryAddress(prev, { street }) })); }} placeholder="Ulica i numer" /></label>

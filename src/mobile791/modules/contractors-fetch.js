@@ -1,4 +1,5 @@
 import { buildContractorPayload, isJobDerivedContractor, normalizeContractorRecord } from './contractors.js';
+import { hasClientPhone } from './phone-text.js';
 
 function isMissingCatalogRpc(error) {
   const message = String(error?.message || error?.details || error?.hint || '').toLowerCase();
@@ -36,11 +37,9 @@ export async function loadContractors({ supabase, isAdmin }) {
   return (Array.isArray(legacyData) ? legacyData : []).map((item) => normalizeContractorRecord(item));
 }
 
-// 15.16: nowy klient tylko z numerem telefonu (to samo sprawdzenie co hasClientPhone w contractors.js).
+// 15.16: nowy klient tylko z numerem telefonu (jedno sprawdzenie dla całej aplikacji: phone-text.js).
 function requireNewContractorPhone(value) {
-  const raw = String(value ?? '').trim();
-  const valid = Boolean(raw) && /^[0-9+()\s./-]+$/.test(raw) && raw.replace(/\D+/g, '').length >= 9;
-  if (!valid) throw new Error('Podaj numer telefonu klienta (np. 600 100 200). Bez numeru nie zapiszemy nowego klienta ani montażu.');
+  if (!hasClientPhone(value)) throw new Error('Podaj numer telefonu klienta (np. 600 100 200). Bez numeru nie zapiszemy nowego klienta ani montażu.');
 }
 
 export async function saveContractor({ supabase, contractor, isAdmin }) {

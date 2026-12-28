@@ -7,7 +7,7 @@
 // admin_upsert_device, który zgody nie przyjmuje i zostawiłby włączoną.
 
 import { saveContractor } from './contractors-fetch.js';
-import { hasClientPhone } from './contractors.js';
+import { cleanPhoneText, hasClientPhone } from './phone-text.js';
 import { normalizeServiceProtocolEmail, validServiceProtocolEmail } from './service-visit-email.js';
 import { buildNameLookupPattern, normalizeClientName } from './worker-same-name-client.js';
 
@@ -126,7 +126,7 @@ export async function addServiceClient({ supabase, client }) {
   const problem = validateServiceClient(client);
   if (problem) throw new Error(problem);
   const values = {
-    company_name: clean(client.name), phone: clean(client.phone), email: normalizeServiceProtocolEmail(client.email),
+    company_name: clean(client.name), phone: cleanPhoneText(client.phone), email: normalizeServiceProtocolEmail(client.email),
     city: clean(client.city), street: clean(client.street),
   };
   try {

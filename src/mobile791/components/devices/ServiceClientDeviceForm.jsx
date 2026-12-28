@@ -6,6 +6,7 @@ import {
 } from '../../modules/service-client-add.js';
 import { todayKey } from '../../modules/sms-followups.js';
 import { saveDeviceSmsPlan } from '../../modules/device-sms-plan.js';
+import { cleanPhoneInput } from '../../modules/phone-text.js';
 import { SmsYearsChoice, smsPlanText } from './DeviceSmsPlan.jsx';
 import './ServiceClientDeviceForm.css';
 
@@ -73,7 +74,7 @@ export default function ServiceClientDeviceForm({ supabase, client = null, query
       {target ? <div><strong>{target.name}</strong>
         <span className="serviceAdminMuted">{[target.street, target.city].filter(Boolean).join(', ') || 'Brak adresu'}{target.phone ? ` · tel. ${target.phone}` : ''}</span></div> : <>
         <label>Imię i nazwisko albo firma <input className="input" value={form.name} disabled={saving} autoComplete="off" onChange={setField('name')}/></label>
-        <label>Telefon <input className="input" type="tel" inputMode="tel" value={form.phone} disabled={saving} autoComplete="off" onChange={setField('phone')}/></label>
+        <label>Telefon <input className="input" type="tel" inputMode="tel" value={form.phone} disabled={saving} autoComplete="off" onChange={(event) => setForm((current) => ({ ...current, phone: cleanPhoneInput(event.target.value) }))}/></label>
         <label>Ulica i numer <input className="input" value={form.street} disabled={saving} autoComplete="off" onChange={setField('street')}/></label>
         <label>Miejscowość <input className="input" value={form.city} disabled={saving} autoComplete="off" onChange={setField('city')}/></label>
         <label>E-mail (jeśli chce protokół e-mailem) <input className="input" type="email" inputMode="email" autoCapitalize="none" value={form.email} disabled={saving} autoComplete="off" onChange={setField('email')}/></label>

@@ -2,11 +2,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const inlinePhoneText = require('./phone-text-inline.cjs');
 
 const root = path.resolve(__dirname, '..');
 
 function loadJobsFormModule() {
-  let source = fs.readFileSync(path.join(root, 'src', 'modules', 'jobs-form.js'), 'utf8');
+  let source = inlinePhoneText(fs.readFileSync(path.join(root, 'src', 'modules', 'jobs-form.js'), 'utf8'));
   source = source.replace(
     /import \{[\s\S]*?getAssignedUserIdsFromForm[\s\S]*?getAssignedUserIdsFromJob[\s\S]*?\} from '\.\/jobs-assignment\.js';/,
     `const getAssignedUserIdsFromForm = (form = {}) => {
@@ -88,7 +89,7 @@ function loadJobsFormModule() {
 }
 
 function loadContractorsModule() {
-  let source = fs.readFileSync(path.join(root, 'src', 'modules', 'contractors.js'), 'utf8');
+  let source = inlinePhoneText(fs.readFileSync(path.join(root, 'src', 'modules', 'contractors.js'), 'utf8'));
   source = source.replace(/export const (\w+) =/g, 'const $1 =');
   source = source.replace(/export function (\w+)\(/g, 'function $1(');
   source += '\nmodule.exports = { buildContractorsWithJobFallback, isJobDerivedContractor };\n';

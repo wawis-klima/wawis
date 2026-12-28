@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const inlinePhoneText = require('./phone-text-inline.cjs');
 const { readSql } = require('./sql-paths.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -103,7 +104,7 @@ function runContractorLookupSmoke({ filterContractorsByQuery, getDuplicateContra
 
 function loadContractorsModule() {
   const sourcePath = path.join(__dirname, '..', 'src', 'modules', 'contractors.js');
-  let source = fs.readFileSync(sourcePath, 'utf8');
+  let source = inlinePhoneText(fs.readFileSync(sourcePath, 'utf8'));
 
   source = source.replace(/export function (\w+)/g, 'function $1');
   source += '\nmodule.exports = { getEmptyContractorForm, normalizeContractorRecord, buildContractorPayload, getContractorAddress, findContractorDuplicates };\n';
@@ -380,7 +381,7 @@ function loadSmsFetchModule() {
 
 function loadContractorsFetchModule() {
   const sourcePath = path.join(__dirname, '..', 'src', 'modules', 'contractors-fetch.js');
-  let source = fs.readFileSync(sourcePath, 'utf8');
+  let source = inlinePhoneText(fs.readFileSync(sourcePath, 'utf8'));
 
   source = source.replace("import { buildContractorPayload, isJobDerivedContractor, normalizeContractorRecord } from './contractors.js';", `
     const normalizeContractorRecord = (record = {}) => ({

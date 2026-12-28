@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const inlinePhoneText = require('./phone-text-inline.cjs');
 
 const root = path.join(__dirname, '..');
 
@@ -10,6 +11,7 @@ function loadModule(modulePath, replacements, exportedNames, filename) {
   for (const [from, to] of replacements) {
     source = source.replace(from, to);
   }
+  if (source.includes("'./phone-text.js'")) source = inlinePhoneText(source);
   source += `\nmodule.exports = { ${exportedNames.join(', ')} };\n`;
   const sandbox = { module: { exports: {} }, exports: {}, console, Promise };
   vm.runInNewContext(source, sandbox, { filename });

@@ -1,3 +1,7 @@
+import { cleanPhoneText, hasClientPhone } from './phone-text.js';
+
+export { hasClientPhone };
+
 const EMPTY_ADDRESS_ID = 'address-primary';
 export const NEW_CONTRACTOR_ADDRESS_ID = '__new__';
 export const CUSTOM_CONTRACTOR_ADDRESS_ID = '__custom__';
@@ -6,12 +10,6 @@ export const CUSTOM_CONTRACTOR_ADDRESS_ID = '__custom__';
 // 15.12.2026). Tylko nowe wpisy — edycja starych klientów i montaży bez numeru (import) działa jak dotąd.
 // Numer zagraniczny też przejdzie: co najmniej 9 cyfr i tylko znaki spotykane w numerach telefonu.
 export const CLIENT_PHONE_REQUIRED_MESSAGE = 'Podaj numer telefonu klienta (np. 600 100 200). Bez numeru nie zapiszemy nowego klienta ani montażu.';
-
-export function hasClientPhone(value) {
-  const raw = String(value ?? '').trim();
-  if (!raw || !/^[0-9+()\s./-]+$/.test(raw)) return false;
-  return raw.replace(/\D+/g, '').length >= 9;
-}
 
 export function requireClientPhone(value) {
   if (!hasClientPhone(value)) throw new Error(CLIENT_PHONE_REQUIRED_MESSAGE);
@@ -141,7 +139,7 @@ export function normalizeContractorRecord(record = {}) {
     id: record.id || null,
     company_name: normalizeText(record.company_name),
     contact_person: normalizeText(record.contact_person),
-    phone: normalizeText(record.phone),
+    phone: cleanPhoneText(record.phone),
     email: normalizeText(record.email),
     city: primaryAddress?.city || normalizeText(record.city),
     street: primaryAddress?.street || normalizeText(record.street),
