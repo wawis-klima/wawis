@@ -9,6 +9,7 @@ import { getNameplatePhotoMetadata } from "../modules/photos.js";
 import { areJobNameplatesReadyForProtocol, formatMissingNameplateMessage, getJobNameplateCompletion, getLatestNameplatePhotoForUnit, isNameplatePhotoReady } from "../modules/nameplate-requirements.js";
 import { getManualNameplateVerification, setManualNameplateVerification } from "../../modules/nameplate-verification.js";
 import { formatStoredProtocolDate, loadJobProtocolRecord } from "../modules/job-protocol-storage.js";
+import { describeProtocolEmailState, getProtocolEmailState, loadProtocolEmailLog } from "../modules/protocol-email-status.js";
 import { isTransientSupabaseError } from "../modules/supabase-errors.js";
 import { blockUnsavedWork } from "../../modules/update-reload-guard.js";
 import ProtocolTestModal from "./modals/ProtocolTestModal.jsx";
@@ -293,6 +294,8 @@ export default function JobDetailsPanel({
   addComment,
   requestRemoveComment,
   updateStatus,
+  protocolEmailVersion = 0,
+  onAskProtocolEmail,
   supabase,
   currentUserId = '',
   showReturnToCalendar = false,
@@ -304,6 +307,10 @@ export default function JobDetailsPanel({
   const [protocolTestOpen, setProtocolTestOpen] = React.useState(false);
   const [finishReminderOpen, setFinishReminderOpen] = React.useState(false);
   const pendingFinishReminderRef = React.useRef("");
+  // 15.60: podpis na montażu już zakończonym — po zamknięciu okna protokołu pytamy o wysłanie do klienta.
+  const pendingEmailAskRef = React.useRef("");
+  const [protocolEmailLog, setProtocolEmailLog] = React.useState(null);
+  const [protocolEmailReloadKey, setProtocolEmailReloadKey] = React.useState(0);
   const [protocolRecord, setProtocolRecord] = React.useState(null);
   const [protocolLoading, setProtocolLoading] = React.useState(false);
   const [protocolMessage, setProtocolMessage] = React.useState("");
@@ -377,6 +384,7 @@ export default function JobDetailsPanel({
     // Przypomnienie jest jednorazowe dla zapisu protokołu na bieżącym montażu.
     // Nie przenosimy go na następny montaż ani na ponowne otwarcie PDF.
     pendingFinishReminderRef.current = "";
+    pendingEmailAskRef.current = "";
     setFinishReminderOpen(false);
   }, [selectedJobId]);
 
@@ -529,6 +537,20 @@ export default function JobDetailsPanel({
     onQuickProtocolRequestHandled(quickProtocolRequest.nonce);
   }, [quickProtocolRequest, selectedJobId, selectedJobSupportsProtocol, selectedJob?.detailsLoaded, protocolCheckedJobId, protocolLoading, protocolBackendAvailable, protocolCheckOffline, protocolNameplatesReady, protocolQrReady, qrStickersChecked, qrMissingLabel, onQuickProtocolRequestHandled]);
 
+  // 15.60: czy protokół poszedł do klienta mailem (dziennik serwera). Dopiero po protokole, żeby nie obciążać
+  // otwierania montażu; gdy odczyt się nie uda, nie pokazujemy nic — nigdy „niewysłany” bez sprawdzenia.
+  const protocolEmailRecordKey = selectedJobIsCompleted && String(protocolRecord?.job_id || "") === selectedJobId
+    ? `${selectedJobId}|${protocolRecord?.storage_path || ""}` : "";
+  React.useEffect(() => {
+    setProtocolEmailLog(null);
+    if (!protocolEmailRecordKey || !supabase) return undefined;
+    let cancelled = false;
+    loadProtocolEmailLog({ supabase, jobId: selectedJobId })
+      .then((entries) => { if (!cancelled) setProtocolEmailLog({ key: protocolEmailRecordKey, entries }); })
+      .catch((error) => console.warn("Nie udało się sprawdzić wysyłki protokołu.", error?.message || error));
+    return () => { cancelled = true; };
+  }, [protocolEmailRecordKey, protocolEmailReloadKey, protocolEmailVersion, selectedJobId, supabase]);
+
   // 14.46: faktura VAT z Fakturowni — tylko administrator, zakończony montaż z potwierdzoną fakturą.
   const [invoiceInfo, setInvoiceInfo] = React.useState(null);
   const [invoiceBusy, setInvoiceBusy] = React.useState(false);
@@ -583,6 +605,9 @@ export default function JobDetailsPanel({
     && Boolean(protocolRecord?.signed_at && protocolRecord?.storage_path)
     && Number(protocolRecord?.file_size_bytes || 0) > 0
   );
+  const protocolEmailInfo = protocolEmailLog && protocolEmailLog.key === protocolEmailRecordKey
+    ? describeProtocolEmailState({ state: getProtocolEmailState({ entries: protocolEmailLog.entries, record: protocolRecord }), job: selectedJob })
+    : null;
   const canRestartJob = canWorkerRestartJob(selectedJob, isAdmin);
   const workerStartLabel = String(selectedJob.status || '') === 'Nowe' ? 'Rozpocznij' : 'Rozpocznij ponownie';
   const canEditSelectedJob = canEditJob(selectedJob, isAdmin);
@@ -1054,6 +1079,9 @@ export default function JobDetailsPanel({
                 : "Protokół zapisany"}
             </div>
           ) : null}
+          {protocolEmailInfo ? (
+            <div className={`protocolEmailStatus ${protocolEmailInfo.tone}`} role="status" data-testid="protocol-email-status">E-mail do klienta: {protocolEmailInfo.text}</div>
+          ) : null}
           {selectedJobSupportsProtocol && protocolMessage ? <div className="protocolActionMessage" role="status">{protocolMessage}</div> : null}
           {/* 14.28: protokół z próby szczelności (PDF z danych montażu) — zakończony montaż, administrator. */}
           {isAdmin && selectedJobIsCompleted ? (
@@ -1432,6 +1460,9 @@ export default function JobDetailsPanel({
             && Number(protocolRecord?.file_size_bytes || 0) > 0;
           pendingFinishReminderRef.current = "";
           if (shouldRemind) setFinishReminderOpen(true);
+          setProtocolEmailReloadKey((value) => value + 1);
+          if (pendingEmailAskRef.current && pendingEmailAskRef.current === selectedJobId) onAskProtocolEmail?.(selectedJobId);
+          pendingEmailAskRef.current = "";
         }}
         onPaymentLoaded={(paymentPatch = {}) => {
           applyPaymentPatchToJobState(paymentPatch);
@@ -1446,6 +1477,7 @@ export default function JobDetailsPanel({
             && Number(record?.file_size_bytes || 0) > 0) {
             pendingFinishReminderRef.current = selectedJobId;
           }
+          if (selectedJobIsCompleted && String(record?.job_id || "") === selectedJobId) pendingEmailAskRef.current = selectedJobId;
         }}
       />
       <ConfirmActionModal

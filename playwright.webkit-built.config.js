@@ -50,6 +50,8 @@ export default defineConfig({
     'mobile-photo-draw-v1557.spec.js',
     // 15.58: przesuwanie, zmiana rozmiaru i usuwanie elementów rysunku.
     'mobile-photo-draw-move-v1558.spec.js',
+    // 15.60: pytanie o wysłanie protokołu po zakończeniu montażu i status wysyłki.
+    'mobile-protocol-email-prompt-v1560.spec.js',
   ],
   timeout: 240_000,
   expect: { timeout: 15_000 },

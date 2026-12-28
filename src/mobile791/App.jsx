@@ -63,6 +63,8 @@ const JobFormModal = lazy(() => import("./components/modals/JobFormModal.jsx"));
 const FuelPanel = lazy(() => import("../components/fuel/FuelPanel.jsx"));
 // 15.57: rysowanie po zdjęciu montażu.
 const PhotoDrawEditor = lazy(() => import("./components/photo-draw/PhotoDrawEditor.jsx"));
+// 15.60: okno pokazuje się samo, więc przy nieudanym pobraniu pliku ma go po prostu nie być (bez komunikatu „Ten ekran…”).
+const ProtocolEmailPrompt = lazy(() => import("./components/modals/ProtocolEmailPrompt.jsx").catch(() => ({ default: () => null })));
 const PricelistPanel = lazy(() => import("./components/pricelist/PricelistPanel.jsx"));
 const QrStickerResolver = lazy(() => import("./components/qr/QrStickerResolver.jsx"));
 
@@ -427,6 +429,10 @@ export default function App() {
   const { previewImage, previewPhoto, setPreviewImage, openPreview, previewPrev, previewNext } = usePhotoPreview(selectedJob, resolveFullPhotoUrl);
   // 15.57: rysowanie po zdjęciu montażu — przycisk „Rysuj” w podglądzie, tylko gdy wolno dodawać zdjęcia do tego montażu.
   const [drawTarget, setDrawTarget] = useState(null);
+  // 15.60: pytanie o wysłanie protokołu żyje tutaj, a nie w karcie montażu — po „Zakończ” karta znika z listy „W trakcie”.
+  const [protocolEmailAskJobId, setProtocolEmailAskJobId] = useState("");
+  const [protocolEmailVersion, setProtocolEmailVersion] = useState(0);
+  useEffect(() => { if (!profile?.id) setProtocolEmailAskJobId(""); }, [profile?.id]);
   const previewStoragePath = previewImage && previewPhoto ? getPhotoStoragePath({ photo: previewPhoto, supabaseUrl }) : "";
   const canDrawOnPreview = Boolean(selectedJob?.id) && canDrawOnPhoto({
     photo: previewPhoto, storagePath: previewStoragePath, canModify: canModifyJobPhotos(selectedJob, isAdmin), localPhoto: isLocalQueuedPhoto(previewPhoto),
@@ -1059,6 +1065,7 @@ export default function App() {
     createNotification: createNotificationAction,
     sendAssignmentPush: sendAssignmentPushAction,
     sendCompletionPush: sendCompletionPushAction,
+    onJobCompleted: (jobId) => setProtocolEmailAskJobId(String(jobId || "")),
     openConfirmDialog,
     runConfirmAction,
     previewImage,
@@ -1672,6 +1679,8 @@ export default function App() {
               removeComment={removeComment}
               requestRemoveComment={requestRemoveComment}
               updateStatus={updateStatus}
+              protocolEmailVersion={protocolEmailVersion}
+              onAskProtocolEmail={setProtocolEmailAskJobId}
               supabase={supabase}
               showReturnToCalendar={Boolean(calendarReturnContext?.jobId && selectedJob?.id && String(calendarReturnContext.jobId) === String(selectedJob.id))}
               calendarReturnDateKey={calendarReturnContext?.dateKey || ''}
@@ -1701,6 +1710,17 @@ export default function App() {
             storagePath={drawTarget.storagePath}
             onSave={(file) => handlePhotoUpload(drawTarget.jobId, { target: { files: [file], value: "" } })}
             onClose={() => setDrawTarget(null)}
+          />
+        </Suspense>
+      ) : null}
+      {profile && protocolEmailAskJobId ? (
+        <Suspense fallback={null}>
+          <ProtocolEmailPrompt
+            key={protocolEmailAskJobId}
+            supabase={supabase}
+            jobId={protocolEmailAskJobId}
+            onSent={() => setProtocolEmailVersion((value) => value + 1)}
+            onClose={() => setProtocolEmailAskJobId("")}
           />
         </Suspense>
       ) : null}

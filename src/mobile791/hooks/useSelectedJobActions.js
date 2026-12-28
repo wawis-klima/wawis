@@ -115,6 +115,7 @@ export function useSelectedJobActions({
   createNotification,
   sendAssignmentPush,
   sendCompletionPush,
+  onJobCompleted,
   openConfirmDialog,
   runConfirmAction,
   previewImage,
@@ -1177,6 +1178,8 @@ export function useSelectedJobActions({
         status,
         expectedStatus: job?.status ?? currentStatus,
       });
+      // 15.60: pytanie o wysłanie protokołu — po potwierdzeniu serwera, bez czekania na powiadomienia i odświeżenie.
+      if (completingNow) onJobCompleted?.(jobId);
       if (completingNow && statusResult?.outcome === 'changed') {
         try {
           await sendCompletionPush?.({ jobId });

@@ -1331,9 +1331,12 @@ export function createMockSupabaseClient() {
           id: `mock-protocol-email-${Date.now()}`,
           job_id: job.id,
           protocol_id: protocol.id,
+          protocol_storage_path: protocol.storage_path,
+          protocol_signed_at: protocol.signed_at || null,
           recipient_email: job.email,
           sender_email: 'biuro@wawis.pl',
           status: 'sent',
+          sent_at: nowIso(),
           created_at: nowIso(),
         });
         return { data: { ok: true, senderEmail: 'biuro@wawis.pl', recipientEmail: job.email }, error: null };

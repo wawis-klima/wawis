@@ -1,3 +1,12 @@
+## 15.60
+- **Aplikacja pyta o wysłanie protokołu do klienta** (właściciel 28.12.2026). Zaraz po zakończeniu montażu na telefonie pojawia się „Wysłać protokół do klienta?” z adresem i jednym przyciskiem. Sama niczego nie wysyła.
+- Powód: mail da się wysłać dopiero po „Zakończ”, a wtedy montaż znika z listy „W trakcie” i trzeba go było szukać w „Zakończonych”.
+- To samo pytanie jest po podpisaniu protokołu na montażu już zakończonym oraz po poprawce, gdy klient ma wcześniejszą wersję. Nie ma go, gdy brakuje adresu, protokół już poszedł albo wynik wysyłki jest niepotwierdzony.
+- **Przy protokole widać „E-mail do klienta: wysłany” (data i adres) albo „niewysłany”** — na telefonie i na komputerze. Dane z dziennika serwera; gdy nie uda się ich odczytać, nie ma żadnego napisu.
+- Przed zakończeniem montażu przycisk maila w protokole jest wyłączony i mówi, co dalej (wcześniej kończył się błędem).
+- Naprawione: po odrzuconej wysyłce kolejne kliknięcia powtarzały stary błąd bez nowej próby; drugie kliknięcie po udanej wysyłce mówiło „został wysłany”, choć nic nie wychodziło — teraz mówi, że mail był już wysłany.
+- Baza, uprawnienia, funkcja wysyłki i treść maila bez zmian. Testy: `smoke-protocol-email-prompt-v1560`, E2E `mobile-protocol-email-prompt-v1560` (także silnik Safari), `desktop-protocol-email-status-v1560`.
+
 ## 15.59
 - **Numer telefonu wklejony z kontaktów iPhone'a przechodzi** (właściciel 28.12.2026: „nawet jak podam numer telefonu poprawny, to nie mogę zapisać zlecenia”). iPhone dokłada do kopiowanego numeru niewidoczne znaki i sprawdzenie z 15.16 odrzucało poprawny numer komunikatem „Podaj numer telefonu klienta”.
 - Numer jest czyszczony w polu, przy sprawdzaniu i przy zapisie: znika to, czego nie widać, nietypowe spacje i myślniki zamieniają się na zwykłe. Do bazy trafia czysty numer.

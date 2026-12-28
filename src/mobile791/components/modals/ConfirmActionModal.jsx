@@ -26,7 +26,8 @@ const VARIANT_CONFIG = {
 
 // 13.59: Inline layout intentionally has NO .modal/.formModal/.row/.btn classes.
 // Those shared mobile styles (and PWA cached CSS) previously caused the giant stacked dialog.
-const FINISH_PANEL = {
+// 15.60: te same style ma okno „Wysłać protokół do klienta?” (ProtocolEmailPrompt).
+export const FINISH_PANEL = {
   boxSizing: "border-box",
   display: "block",
   width: "min(360px, calc(100vw - 40px))",
@@ -41,15 +42,15 @@ const FINISH_PANEL = {
   borderRadius: "18px",
   boxShadow: "0 16px 38px rgba(16,32,58,.18)",
 };
-const FINISH_TITLE = {
+export const FINISH_TITLE = {
   margin: 0, color: "var(--wr-text-c-10203a)", fontSize: "20px",
   fontWeight: 800, lineHeight: 1.2, letterSpacing: "-.015em",
 };
-const FINISH_MESSAGE = {
+export const FINISH_MESSAGE = {
   margin: "8px 0 0", color: "var(--wr-text-c-62748b)",
   fontSize: "14px", lineHeight: 1.4,
 };
-const FINISH_ACTIONS = {
+export const FINISH_ACTIONS = {
   display: "grid",
   gridTemplateColumns: "minmax(0, .94fr) minmax(0, 1.34fr)",
   gap: "8px", alignItems: "stretch",
@@ -64,12 +65,12 @@ const FINISH_BUTTON_BASE = {
   whiteSpace: "nowrap", textAlign: "center",
   borderRadius: "12px", cursor: "pointer",
 };
-const FINISH_CANCEL = {
+export const FINISH_CANCEL = {
   ...FINISH_BUTTON_BASE,
   background: "var(--wr-bg-white)", border: "1px solid var(--wr-line-c-c9d3e3)",
   color: "var(--wr-text-c-10203a)", fontWeight: 500,
 };
-const FINISH_CONFIRM = {
+export const FINISH_CONFIRM = {
   ...FINISH_BUTTON_BASE,
   background: "var(--wr-bg-c-dcecff)", border: "1px solid var(--wr-line-c-b7d4ff)",
   color: "var(--wr-text-c-10203a)", fontWeight: 700,

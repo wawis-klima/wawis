@@ -61,7 +61,9 @@ export function getOrCreateProtocolEmailAttempt({ userId = '', job, record, reci
   const identity = getAttemptIdentity({ userId, job, record, recipientEmail });
   const stored = loadStoredProtocolEmailAttempt(identity);
   // A pending operation cannot be discarded by a second click or forceNew.
-  if (stored?.requestKey && (!forceNew || !stored.completed)) return stored;
+  // 15.60: próba jednoznacznie odrzucona (serwer potwierdził, że nic nie wyszło) nie blokuje kolejnej —
+  // wcześniej ten sam klucz zwracał stary błąd przy każdym następnym kliknięciu.
+  if (stored?.requestKey && !stored.rejected && (!forceNew || !stored.completed)) return stored;
   const attempt = { identity, ownerUserId: userId, requestKey: createRequestKey(),
     jobId: normalizeText(job?.id), protocolId: normalizeText(record?.id),
     protocolStoragePath: normalizeText(record?.storage_path), recipientEmail: normalizeProtocolEmail(recipientEmail),
@@ -135,7 +137,7 @@ export async function sendJobProtocolEmail({ supabase, job, record, forceNewAtte
   if (error) {
     const payload = await getInvokeErrorPayload(error);
     if (payload?.requestKey && payload.requestKey !== requestKey) persistProtocolEmailAttempt({...attempt,requestKey:payload.requestKey});
-    if (payload?.definitive) clearProtocolEmailAttempt(requestKey);
+    if (payload?.definitive) persistProtocolEmailAttempt({ ...attempt, completed: true, rejected: true });
     const message = await getInvokeErrorMessage(error, payload);
     if (payload?.pending || payload?.providerResultUnknown) {
       throw createProtocolEmailPendingError(message, requestKey);
@@ -147,7 +149,7 @@ export async function sendJobProtocolEmail({ supabase, job, record, forceNewAtte
     throw createProtocolEmailPendingError(normalizeText(data?.error || data?.message), requestKey);
   }
   if (!data?.ok) {
-    if (data?.definitive) clearProtocolEmailAttempt(requestKey);
+    if (data?.definitive) persistProtocolEmailAttempt({ ...attempt, completed: true, rejected: true });
     throw new Error(normalizeText(data?.error) || "Serwer nie potwierdził wysłania protokołu.");
   }
 
@@ -157,4 +159,17 @@ export async function sendJobProtocolEmail({ supabase, job, record, forceNewAtte
     recipientEmail: normalizeProtocolEmail(data.recipientEmail || recipientEmail),
     senderEmail: normalizeProtocolEmail(data.senderEmail || JOB_PROTOCOL_EMAIL_SENDER),
   };
+}
+
+// 15.60: serwer rozpoznaje powtórzone kliknięcie i nie wysyła drugi raz — mówimy to wprost,
+// zamiast „Protokół został wysłany”.
+export function describeProtocolEmailResult(result) {
+  if (result?.reconciled) {
+    const sentAt = new Date(result.sentAt || "");
+    const when = Number.isNaN(sentAt.getTime()) ? "" : ` (${new Intl.DateTimeFormat("pl-PL", {
+      timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+    }).format(sentAt)})`;
+    return `Ten protokół był już wysłany do ${result.recipientEmail}${when}. Nie wysłano go drugi raz.`;
+  }
+  return `Protokół został wysłany z ${result.senderEmail} do ${result.recipientEmail}.`;
 }
