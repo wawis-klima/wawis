@@ -92,13 +92,13 @@ test.describe('14.72: kod z telefonu — iPhone', () => {
     await loginWithoutReset(page, ADMIN);
     const challenge = page.getByTestId('mfa-challenge');
     await expect(challenge).toBeVisible();
-    await expect(page.getByRole('button', { name: /Wyloguj użytkownika/ })).toHaveCount(0);
+    await expect(page.getByTestId('user-menu')).toHaveCount(0);
     const input = challenge.getByLabel('Kod z telefonu');
     await expect(input).toHaveAttribute('inputmode', 'numeric');
     await expect(input).toHaveAttribute('autocomplete', 'one-time-code');
     await input.fill(CODE);
     await challenge.getByRole('button', { name: 'Potwierdź' }).click();
-    await expect(page.getByRole('button', { name: /Wyloguj użytkownika/ })).toBeVisible();
+    await expect(page.getByTestId('user-menu')).toBeVisible();
     await expect(page.getByTestId('mfa-challenge')).toHaveCount(0);
   });
 

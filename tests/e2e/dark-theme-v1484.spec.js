@@ -4,7 +4,7 @@
 // Zrzuty ekranów (test-results/…/*.png) służą do przeglądu wyglądu przed wdrożeniem.
 import { devices, expect, test } from '@playwright/test';
 import { ADMIN, WORKER, loginWithoutReset, resetMockSupabase } from './mock-helpers.js';
-import { expectReadable, shot } from './dark-theme-helpers.js';
+import { expectReadable, shot, toggleAdminTheme } from './dark-theme-helpers.js';
 
 const { defaultBrowserType: _defaultBrowserType, ...iphone14 } = devices['iPhone 14'];
 test.use(iphone14);
@@ -13,9 +13,11 @@ test.describe('@mobile 14.84 motyw ciemny', () => {
   test('administrator: przełącznik, zapamiętanie wyboru i czytelność głównych ekranów', async ({ page }, testInfo) => {
     await resetMockSupabase(page);
     await loginWithoutReset(page, ADMIN);
-    const toggle = page.getByTestId('theme-toggle');
-    await expect(toggle).toBeVisible();
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    // 15.62: przełącznik administratora jest w menu pod inicjałami.
+    const menu = page.getByTestId('user-menu');
+    const toggle = page.getByRole('menuitemcheckbox', { name: 'Tryb ciemny' });
+    await menu.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
     await expect(page.getByRole('button', { name: 'Synchronizuj dane' })).toHaveCount(0);
     await shot(page, testInfo, '00-jasny-lista');
@@ -24,8 +26,9 @@ test.describe('@mobile 14.84 motyw ciemny', () => {
 
     await toggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toggle).toHaveAttribute('aria-label', 'Włącz tryb jasny');
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expectReadable(await shot(page, testInfo, '00-ciemny-menu'), 'menu pod inicjałami');
+    await menu.click();
     const cardBg = () => page.locator('.mobileJobCard').first().evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(await cardBg()).toBe('rgb(24, 24, 26)');
     expect(await page.evaluate(() => document.querySelector('meta[name="theme-color"]')?.getAttribute('content'))).toBe('#141416'); // 15.01: kolor tła strony w trybie ciemnym
@@ -46,7 +49,13 @@ test.describe('@mobile 14.84 motyw ciemny', () => {
     // Zapamiętanie po ponownym uruchomieniu.
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByTestId('theme-toggle')).toHaveAttribute('aria-pressed', 'true');
+    await menu.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await menu.click();
+    await page.getByTestId('work-time-open').click();
+    await expect(page.getByTestId('work-time-at-work')).toBeVisible();
+    expectReadable(await shot(page, testInfo, '03b-ciemny-godziny'), 'godziny');
+    await page.locator('.moduleSwitcherMobile button[data-module="jobs"]').click();
 
     await page.locator('.wawisVersionDiagnosticsButton').click();
     await expect(page.getByTestId('diagnostics-actions-card')).toBeVisible();
@@ -60,7 +69,7 @@ test.describe('@mobile 14.84 motyw ciemny', () => {
     await page.reload();
 
     // Powrót do jasnego: bez atrybutu, wygląd jak przed 14.84, wybór zapamiętany.
-    await page.getByTestId('theme-toggle').click();
+    await toggleAdminTheme(page);
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
     await page.reload();
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
@@ -70,8 +79,12 @@ test.describe('@mobile 14.84 motyw ciemny', () => {
   test('pracownik: ciemna lista i szczegóły są czytelne', async ({ page }, testInfo) => {
     await resetMockSupabase(page);
     await loginWithoutReset(page, WORKER);
-    await page.getByTestId('theme-toggle').click();
+    const toggle = page.getByTestId('theme-toggle');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle).toHaveAttribute('aria-label', 'Włącz tryb jasny');
     expectReadable(await shot(page, testInfo, '10-pracownik-lista'), 'lista pracownika');
     await page.locator('.statusActionButton[title="W trakcie"]').click();
     await page.getByText('Klient Testowy B', { exact: true }).click();

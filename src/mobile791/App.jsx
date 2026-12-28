@@ -65,6 +65,7 @@ const JobFormModal = lazy(() => import("./components/modals/JobFormModal.jsx"));
 const FuelPanel = lazy(() => import("../components/fuel/FuelPanel.jsx"));
 // 15.57: rysowanie po zdjęciu montażu.
 const PhotoDrawEditor = lazy(() => import("./components/photo-draw/PhotoDrawEditor.jsx"));
+const WorkTimePanel = lazy(() => import("../components/work-time/WorkTimePanel.jsx"));
 const PricelistPanel = lazy(() => import("./components/pricelist/PricelistPanel.jsx"));
 const QrStickerResolver = lazy(() => import("./components/qr/QrStickerResolver.jsx"));
 
@@ -280,7 +281,7 @@ export default function App() {
   // ustawiamy dopiero po wczytaniu profilu — strażnik ról poniżej działa bez zmian.
   const [restoredPosition] = useState(() => splitRestoredPosition(restorePositionAfterUpdate({
     fallbackModule: "jobs", fallbackSection: "orders",
-    allowedModules: ["jobs", "contractors", "fuel", "devices", "pricelist", "calendar"],
+    allowedModules: ["jobs", "contractors", "fuel", "devices", "pricelist", "calendar", "worktime"],
   }), { fallbackModule: "jobs", fallbackSection: "orders", workerModules: ["jobs", "fuel", "pricelist"] }));
   const initialPosition = restoredPosition.initial;
   const pendingAdminPositionRef = useRef(restoredPosition.adminPending);
@@ -1547,6 +1548,8 @@ export default function App() {
             refreshAll={refreshAll}
             sessionUser={sessionUser}
             logout={logout}
+            onOpenWorkTime={isAdmin ? () => setActiveModule("worktime") : null}
+            supabase={supabase}
             query={query}
             setQuery={setQuery}
             profile={profile}
@@ -1624,6 +1627,8 @@ export default function App() {
               />
             ) : activeModule === "pricelist" && isMobile ? (
               <PricelistPanel />
+            ) : activeModule === "worktime" && isAdmin ? (
+              <WorkTimePanel supabase={supabase} isMobile />
             ) : activeModule === "fuel" ? (
               <FuelPanel key={sessionUser?.id || "signed-out"} userId={sessionUser?.id || ""}
                 supabase={supabase}

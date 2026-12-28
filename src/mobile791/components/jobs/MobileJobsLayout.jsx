@@ -12,6 +12,8 @@ import "./swipeable-job-card.css";
 import "./mobile-interactions-v1307.css";
 import InlineJobDetailsMotion from "./InlineJobDetailsMotion.jsx";
 import PendingDeviceDraftsBar from "../devices/PendingDeviceDraftsBar.jsx";
+import AdminUserMenu from "./AdminUserMenu.jsx";
+import WorkTimeClockButton from "./WorkTimeClockButton.jsx";
 import PhotoSyncStatus from "../PhotoSyncStatus.jsx";
 import OfflineBanner from "../OfflineBanner.jsx";
 
@@ -40,6 +42,8 @@ export default function MobileJobsLayout({
   refreshAll,
   sessionUser,
   logout,
+  onOpenWorkTime = null,
+  supabase = null,
   query,
   setQuery,
   profile,
@@ -196,17 +200,23 @@ export default function MobileJobsLayout({
             <IconPlus />
           </button>
 
-          <button
-            type="button"
-            className="mobileActionBtn wawisOneLineAction wawisThemeToggle"
-            onClick={handleToggleTheme}
-            title={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"}
-            aria-label={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"}
-            aria-pressed={theme === "dark"}
-            data-testid="theme-toggle"
-          >
-            {theme === "dark" ? <IconSun /> : <IconMoon />}
-          </button>
+          {/* 15.62 (decyzja właściciela 28.12.2026): administrator ma w tym miejscu zegar z „Godzinami”, a tryb ciemny
+              i wylogowanie w menu pod inicjałami. U pracownika wszystko zostaje po staremu. */}
+          {isAdmin ? (
+            <WorkTimeClockButton supabase={supabase} onOpen={onOpenWorkTime} />
+          ) : (
+            <button
+              type="button"
+              className="mobileActionBtn wawisOneLineAction wawisThemeToggle"
+              onClick={handleToggleTheme}
+              title={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"}
+              aria-label={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"}
+              aria-pressed={theme === "dark"}
+              data-testid="theme-toggle"
+            >
+              {theme === "dark" ? <IconSun /> : <IconMoon />}
+            </button>
+          )}
 
           <div className="wawisOneLinePushSlot" aria-label="Powiadomienia push">{pushControl}</div>
 
@@ -221,15 +231,19 @@ export default function MobileJobsLayout({
             <IconFilter />
           </button>
 
-          <button
-            type="button"
-            className={`wawisUserInitialsBadge ${getBadgeColorClass(profile.full_name)}`}
-            title={`Wyloguj: ${profile.full_name}`}
-            aria-label={`Wyloguj użytkownika ${profile.full_name}`}
-            onClick={logout}
-          >
-            {getProfileInitials(profile)}
-          </button>
+          {isAdmin ? (
+            <AdminUserMenu profile={profile} initials={getProfileInitials(profile)} theme={theme} onToggleTheme={handleToggleTheme} onLogout={logout} />
+          ) : (
+            <button
+              type="button"
+              className={`wawisUserInitialsBadge ${getBadgeColorClass(profile.full_name)}`}
+              title={`Wyloguj: ${profile.full_name}`}
+              aria-label={`Wyloguj użytkownika ${profile.full_name}`}
+              onClick={logout}
+            >
+              {getProfileInitials(profile)}
+            </button>
+          )}
         </div>
 
         {/* 15.32: pasek, gdy ten telefon nie dostaje powiadomień PUSH (tylko przy wyłączonym PUSH). */}

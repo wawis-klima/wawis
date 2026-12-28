@@ -99,7 +99,7 @@ export default function AppAuthenticatedLayout({
       {errorMsg ? <div className="errorBox">{errorMsg}</div> : null}
 
       <div
-        className={`twoCol twoColDesktopStatusLeft ${["center360", "sms", "contractors", "devices", "calendar", "diagnostics", "fuel", "requests", "leaktests", "quotes", "verification"].includes(activeModule) || isDesktopJobsListOnly ? "singleModuleColumn" : ""} ${isDesktopJobsSplitScroll ? "desktopJobsSplitScroll" : ""}`}
+        className={`twoCol twoColDesktopStatusLeft ${["center360", "sms", "contractors", "devices", "calendar", "diagnostics", "fuel", "requests", "leaktests", "quotes", "verification", "worktime"].includes(activeModule) || isDesktopJobsListOnly ? "singleModuleColumn" : ""} ${isDesktopJobsSplitScroll ? "desktopJobsSplitScroll" : ""}`}
       >
         <div
           ref={desktopJobsListPaneRef}

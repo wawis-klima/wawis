@@ -2,7 +2,7 @@
 // taki sam jak jej plakietka w kartach montaży — w trybie jasnym i ciemnym.
 import { devices, expect, test } from '@playwright/test';
 import { ADMIN, WORKER, loginWithoutReset, resetMockSupabase } from './mock-helpers.js';
-import { shot } from './dark-theme-helpers.js';
+import { shot, toggleAdminTheme } from './dark-theme-helpers.js';
 
 const { defaultBrowserType: _defaultBrowserType, ...iphone14 } = devices['iPhone 14'];
 test.use(iphone14);
@@ -35,7 +35,8 @@ for (const [label, user] of [['administrator', ADMIN], ['pracownik', WORKER]]) {
     expect(light.top).toEqual(light.card);
     await shot(page, testInfo, `${label}-jasny`);
 
-    await page.getByTestId('theme-toggle').click();
+    if (user === ADMIN) await toggleAdminTheme(page);
+    else await page.getByTestId('theme-toggle').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     const dark = await compareWithCardBadge(page);
     expect(dark.cls).toBe(light.cls);
@@ -61,7 +62,7 @@ test('@mobile 14.93 czerwona plakietka (Piotr Wasik) czytelna w obu motywach', a
   });
   const light = await read();
   expect(light).toEqual({ bg: 'rgb(254, 226, 226)', color: 'rgb(153, 27, 27)' });
-  await page.getByTestId('theme-toggle').click();
+  await toggleAdminTheme(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const dark = await read();
   expect(dark).toEqual({ bg: 'rgb(63, 21, 21)', color: 'rgb(234, 134, 134)' });

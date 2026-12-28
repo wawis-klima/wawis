@@ -1,0 +1,17 @@
+/* WAWIS 15.62 — zegar „Godziny” i menu pod inicjałami w górnym pasku administratora (telefon). */
+.mobileJobsShellV959 .wawisWorkTimeButton { position: relative; overflow: visible !important; }
+.mobileJobsShellV959 .wawisWorkTimeButton svg { width: 21px; height: 21px; }
+.wawisWorkTimeCount { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+  background: var(--wr-bg-green-600); color: var(--wr-text-white); font-size: 11px; font-weight: 800; line-height: 1; box-sizing: border-box; }
+.wawisUserMenuList { position: fixed; z-index: 1200; width: 230px; padding: 6px; border-radius: 16px; border: 1px solid var(--wr-line-c-cbdcf6);
+  background: var(--wr-bg-white); color: var(--wr-text-c-10203a); box-shadow: 0 14px 34px rgb(15 23 42 / .22); }
+.wawisUserMenuName { margin: 0; padding: 8px 10px 6px; font-size: 13px; color: var(--wr-text-slate-500); }
+.wawisUserMenuItem { width: 100%; min-height: 48px; padding: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: 12px; background: transparent;
+  color: inherit; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
+.wawisUserMenuItem + .wawisUserMenuItem { border-top: 1px solid var(--wr-line-c-dbe6f2); border-radius: 0 0 12px 12px; }
+.wawisUserMenuItem:active { background: var(--wr-bg-slate-50); }
+.wawisUserMenuSwitch { position: relative; flex: 0 0 44px; height: 26px; border-radius: 13px; background: var(--wr-bg-slate-500); }
+.wawisUserMenuSwitch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--wr-bg-white); transition: transform .15s ease; }
+.wawisUserMenuSwitch.on { background: var(--wr-bg-green-600); }
+.wawisUserMenuSwitch.on::after { transform: translateX(18px); }
+@media (prefers-reduced-motion: reduce) { .wawisUserMenuSwitch::after { transition: none; } }

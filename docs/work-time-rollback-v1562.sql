@@ -1,0 +1,14 @@
+-- WAWIS 15.62 — wycofanie rejestratora godzin. UWAGA: kasuje zapisane godziny pracy; najpierw kopia.
+-- Uruchamia wyłącznie właściciel po osobnej decyzji. Funkcję serwera time-clock usuwa się osobno w panelu Supabase.
+begin;
+do $do$
+declare v_sig text;
+begin
+  for v_sig in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                where n.nspname in ('public', 'private') and p.proname like '%work_time%\_v1562' loop
+    execute format('drop function if exists %s cascade', v_sig);
+  end loop;
+end
+$do$;
+drop table if exists public.work_time_changes, public.work_time_punches, public.work_time_entries, public.work_time_cards, public.work_time_devices;
+commit;

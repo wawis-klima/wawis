@@ -60,6 +60,7 @@ const FuelPanel = lazy(() => import("./components/fuel/FuelPanel.jsx"));
 const ServiceRequestsPanel = lazy(() => import("./components/service-requests/ServiceRequestsPanel.jsx"));
 const LeakTestsPanel = lazy(() => import("./components/leak-tests/LeakTestsPanel.jsx"));
 // 15.05: moduł „Wyceny” (etap 1, tylko administrator na komputerze).
+const WorkTimePanel = lazy(() => import("./components/work-time/WorkTimePanel.jsx"));
 const QuotesPanel = lazy(() => import("./components/quotes/QuotesPanel.jsx"));
 // 15.17: „Kontrola montaży” — zakończone montaże bez urządzenia, daty montażu albo protokołu (tylko odczyt).
 const JobVerificationPanel = lazy(() => import("./components/verification/JobVerificationPanel.jsx"));
@@ -154,7 +155,7 @@ export default function App() {
   // ustawiamy dopiero po wczytaniu profilu — strażnik ról poniżej działa bez zmian.
   const [restoredPosition] = useState(() => splitRestoredPosition(restorePositionAfterUpdate({
     fallbackModule: "center360",
-    allowedModules: ["center360", "jobs", "contractors", "fuel", "sms", "devices", "calendar", "diagnostics", "requests", "leaktests", "quotes", "verification"],
+    allowedModules: ["center360", "jobs", "contractors", "fuel", "sms", "devices", "calendar", "diagnostics", "requests", "leaktests", "quotes", "verification", "worktime"],
   }), { fallbackModule: "center360", workerModules: ["jobs", "fuel"] }));
   const initialPosition = restoredPosition.initial;
   const pendingAdminPositionRef = useRef(restoredPosition.adminPending);
@@ -1221,6 +1222,8 @@ export default function App() {
               <LeakTestsPanel supabase={supabase} />
             ) : activeModule === "quotes" ? (
               <QuotesPanel supabase={supabase} />
+            ) : activeModule === "worktime" ? (
+              <WorkTimePanel supabase={supabase} onLogout={logout} />
             ) : activeModule === "verification" ? (
               <JobVerificationPanel supabase={supabase} jobs={jobs} onOpenJob={handleOpenJobFromSms} onBack={() => handleDesktopNavigation("center360", "center360")} />
             ) : activeModule === "requests" ? (

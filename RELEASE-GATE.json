@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.61",
+  "version": "15.62",
   "scope": "full",
-  "release_branch": "release/v15.61",
+  "release_branch": "release/v15.62",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Decyzja właściciela 28.12.2026: po zakończeniu montażu protokół sam idzie do klienta mailem, a na ekranie widać wynik; przed zakończeniem w protokole samo „Drukuj”, po zakończeniu „Wyślij ponownie”. Dotyczy obszarów chronionych: ekran protokołu i synchronizacja offline (samo powiadomienie o zakończeniu). Baza, uprawnienia i funkcje serwera bez zmian."
+    "notes": "Zgoda właściciela 28.12.2026: godziny pracy z rejestratora na iPadzie przy wejściu (breloki), widoczne tylko dla administratora; u pracowników bez zmian. Dotyczy obszarów chronionych: nowe tabele work_time_* z uprawnieniami, funkcje bazy tylko dla administratora i jedna nowa funkcja serwera time-clock (wgrane 28.12.2026 za zgodą). Istniejące tabele, dane, uprawnienia i funkcje bez zmian (odcisk uprawnień przed = po)."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.61",
+    "source_branch": "release/v15.62",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.61.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.62.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.61: automatyczny mail z protokołem po zakończeniu montażu",
-    "release_ci": "WAWIS PR checks + smoke-protocol-email-auto-v1561",
-    "postdeploy": "Vercel READY/15.61; aplikacja startuje bez błędów."
+    "code": "15.62: godziny pracy z rejestratora przy wejściu",
+    "release_ci": "WAWIS PR checks + smoke-work-time-v1562 + smoke-work-time-db-v1562",
+    "postdeploy": "Vercel READY/15.62; aplikacja startuje bez błędów; funkcja time-clock odpowiada."
   }
 }

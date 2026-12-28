@@ -5,7 +5,7 @@
 // w kodzie aplikacji. Plik trafia tylko do atrap i testów — aplikacja go nie importuje.
 // Odświeżenie: po każdej zmianie uprawnień, tabel, funkcji bazy albo funkcji serwera na produkcji.
 
-export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-26'; // 15.56: wybór SMS-ów dla urządzeń spoza montaży — 1 funkcja dla administratora; 15.51: przeglądy po SMS — 2 funkcje dla administratora; 15.41: kosz zleceń — 2 funkcje dla administratora, funkcja serwera job-recycle-bin-purge; 15.42: + podgląd karty z kosza; 15.43: właściciel usunął testową funkcję serwera sms-stage4-bundle-probe (23 funkcje)
+export const PRODUCTION_ACCESS_SNAPSHOT_DATE = '2026-12-28'; // 15.62: godziny pracy — 5 tabel bez dostępu wprost, 8 funkcji dla administratora, funkcja serwera time-clock; 15.56: wybór SMS-ów dla urządzeń spoza montaży — 1 funkcja dla administratora; 15.51: przeglądy po SMS — 2 funkcje dla administratora; 15.41: kosz zleceń — 2 funkcje dla administratora, funkcja serwera job-recycle-bin-purge; 15.42: + podgląd karty z kosza; 15.43: właściciel usunął testową funkcję serwera sms-stage4-bundle-probe (23 funkcje)
 
 // Tabele public: S = SELECT, I = INSERT, U = UPDATE, D = DELETE dla roli `authenticated`;
 // małe litery = uprawnienie tylko do wybranych kolumn, „-” = brak.
@@ -52,6 +52,11 @@ export const PRODUCTION_TABLE_ACCESS = Object.freeze({
   services: 'SIUD',
   sms_log: '----',
   sms_settings: '----',
+  work_time_cards: '----',
+  work_time_changes: '----',
+  work_time_devices: '----',
+  work_time_entries: '----',
+  work_time_punches: '----',
 });
 
 // Funkcje bazy (schemat public), które konto aplikacji może wywołać (`EXECUTE` dla `authenticated`).
@@ -68,6 +73,8 @@ admin_list_devices_with_contractor_v2 admin_list_ended_reminder_dismissals_v1514
 admin_restore_deleted_job admin_set_device_sms_plan_v1556 admin_set_fuel_purchase_price_v1389 admin_set_job_vat_invoice_issued admin_set_sms_followup_v1551 admin_set_sms_phone_v1515
 admin_set_user_blocked_v1476 admin_sms_followups_v1551 admin_sync_device_from_job admin_sync_devices_from_jobs admin_team_status_v1535 admin_update_device_status
 admin_upsert_contractor admin_upsert_device admin_upsert_nameplate_product admin_upsert_sms_settings
+admin_work_time_assign_card_v1562 admin_work_time_cancel_entry_v1562 admin_work_time_create_device_v1562 admin_work_time_overview_v1562
+admin_work_time_revoke_card_v1562 admin_work_time_revoke_device_v1562 admin_work_time_save_entry_v1562 admin_work_time_status_v1562
 calculate_service_due_date change_job_status_guarded current_user_can_access_job current_user_can_edit_job
 current_user_can_finalize_job current_user_can_view_job current_user_can_write_job_protocol current_user_is_admin
 current_user_is_staff current_user_mfa_ok get_fuel_tank_status get_mobile_change_batch get_mobile_change_head
@@ -96,7 +103,7 @@ backup-watchdog fakturownia-client fuel-reference-prices generate-service-sms-qu
 purge-service-visit push-delivery-receipt push-stall-alert qr-service-request quote-public quote-send
 send-assignment-push send-fuel-entry-push send-job-protocol-email send-protocol-signed-push send-service-sms
 send-service-visit-assignment-push send-service-visit-completed-push send-service-visit-protocol-email
-smsapi-delivery-webhook
+smsapi-delivery-webhook time-clock
 `.trim().split(/\s+/));
 
 // Tabele z prawem zmiany tylko wybranych kolumn (mała litera „u” powyżej) — dozwolone kolumny.

@@ -114,3 +114,12 @@
     min-width: 40px !important;
   }
 }
+
+/* WAWIS 15.62 — po dodaniu „Godzin” menu ma 12 pozycji; w najniższym oknie wiersze o 1 px niższe, żeby nadal się nie przewijało. */
+@media (min-width: 901px) and (max-height: 700px) {
+  .adminDesktopSidebarLightPremium .adminDesktopNavItem {
+    min-height: 35px !important;
+    padding-top: 1px !important;
+    padding-bottom: 1px !important;
+  }
+}

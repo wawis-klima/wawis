@@ -17,6 +17,7 @@ import { requestUpdateReload } from './modules/update-reload-guard.js'
 import { readQrCodeFromLocation } from './modules/qr-stickers.js'
 import { shouldShowPublicQrPage } from './public-qr/public-qr-api.js'
 import { isStaffPreview, readQuoteTokenFromLocation } from './public-quote/public-quote-api.js'
+import { readTimeClockDevice } from './time-clock/time-clock-device.js'
 
 // WAWIS 14.20: klient (bez sesji pracownika) po zeskanowaniu naklejki QR widzi publiczną stronę zgłoszenia,
 // a nie ekran logowania. Bez service workera i sprawdzania wersji — to nie jest instalacja aplikacji.
@@ -33,6 +34,12 @@ const publicQrMode = typeof window !== 'undefined' && (() => {
 // bez liczenia otwarcia). Bez service workera i sprawdzania wersji, jak strona naklejki QR.
 const publicQuoteToken = typeof window !== 'undefined' ? readQuoteTokenFromLocation() : ''
 const publicQuoteMode = Boolean(publicQuoteToken)
+
+// WAWIS 15.62: iPad z uruchomionym rejestratorem godzin zawsze otwiera ekran odbijania (bez logowania). Pracuje offline
+// i sam pobiera nowe wersje, więc zostaje przy service workerze. Bez klucza urządzenia nic się nie zmienia.
+const timeClockDevice = typeof window !== 'undefined' && !publicQrMode && !publicQuoteMode ? (() => {
+  try { return readTimeClockDevice(window.localStorage) } catch { return null }
+})() : null
 
 const VERSION_CHECK_COOLDOWN_MS = 5000
 let versionCheckInFlight = false
@@ -181,9 +188,21 @@ async function bootPublicQuote() {
   )
 }
 
+async function bootTimeClock() {
+  window.__wawisBootTrace?.mark?.('imports')
+  const { default: TimeClockPage } = await import('./time-clock/TimeClockPage.jsx')
+  window.__wawisBootTrace?.mark?.('render-requested')
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <TimeClockPage device={timeClockDevice} checkVersion={checkLiveVersion} />
+    </React.StrictMode>
+  )
+}
+
 async function boot() {
   if (publicQuoteMode) return bootPublicQuote()
   if (publicQrMode) return bootPublicQr()
+  if (timeClockDevice) return bootTimeClock()
   window.__wawisBootTrace?.mark?.('imports')
   const useMobile791 = isMobileRuntime()
   // 14.84: motyw zapamiętany na urządzeniu, ustawiony przed załadowaniem ekranów (bez mignięcia jasnego).
@@ -236,6 +255,9 @@ async function boot() {
     await import('./mobile791/components/photo-draw/photo-draw-button.css')
     // 15.60: „E-mail do klienta: wysłany / niewysłany” pod protokołem.
     await import('./mobile791/components/protocol-email-status.css')
+    // 15.62: zegar i menu administratora w górnym pasku oraz ekran „Godziny”.
+    await import('./mobile791/components/jobs/admin-toolbar.css')
+    await import('./components/work-time/work-time.css')
   }
 
   window.__wawisBootTrace?.mark?.('styles-ready')
