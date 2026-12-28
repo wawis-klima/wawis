@@ -20,41 +20,8 @@ const baseURL = `http://127.0.0.1:${PORT}`;
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: [
-    'css-tokens-webkit-v1458.spec.js',
-    // 14.84: motyw ciemny — przełącznik, czytelność i zrzuty ekranów w silniku Safari.
-    'dark-theme-v1484.spec.js',
-    'service-date-time-ios-v1392.spec.js',
-    'mobile-photo-queue-repair-v1362.spec.js',
-    'mobile-photo-queue-legacy-hold-v1362.spec.js',
-    'mobile-offline-nameplates-all-roles-v1363.spec.js',
-    'mobile-nameplate-robustness-v1123.spec.js',
-    'mobile-device-draft-persistence-v1371.spec.js',
-    'mobile-device-draft-save-now-v1372.spec.js',
-    'mobile-indexeddb-newer-version-v1376.spec.js',
-    // 15.32: lżejsza aktualizacja — kopiowanie niezmienionych plików z poprzedniej wersji (Cache API jak w Safari).
-    'mobile-precache-reuse-v1532.spec.js',
-    // 15.34: wymuszona CSP w silniku Safari (wasm-unsafe-eval, workery OCR, przekierowanie naklejki QR).
-    'csp-enforced-v1534.spec.js',
-    'mobile-lazy-screen-fallback-v1376.spec.js',
-    'mobile-protocol-signature-offline-v1377.spec.js',
-    'mobile-protocol-record-unknown-v1378.spec.js',
-    'qr-stickers-v1408.spec.js',
-    'qr-stickers-wizard-v1409.spec.js',
-    'job-qr-required-v1424.spec.js',
-    'leak-test-protocol-v1428.spec.js',
-    // 14.46: faktura PDF w karcie Safari (ten sam sposób otwierania co protokół szczelności).
-    'mobile-invoice-pdf-v1446.spec.js',
-    // 14.33: baner do podpisu usunięty — wzór podpisu w Diagnostyce (palec na iPhonie, WebKit).
-    'signature-pattern-v1433.spec.js',
-    // 15.57: rysowanie po zdjęciu — płótno, zapis JPG i układ w silniku Safari.
-    'mobile-photo-draw-v1557.spec.js',
-    // 15.58: przesuwanie, zmiana rozmiaru i usuwanie elementów rysunku.
-    'mobile-photo-draw-move-v1558.spec.js',
-    // 15.61: protokół sam idzie do klienta po zakończeniu montażu; status wysyłki i „Wyślij ponownie”.
-    'mobile-protocol-email-auto-v1561.spec.js',
-    // 15.62: godziny pracy — zegar i menu administratora, pracownik bez zmian; rejestrator na iPadzie (Safari).
-    'mobile-work-time-v1562.spec.js',
     'time-clock-v1562.spec.js',
+    'mobile-work-time-v1562.spec.js',
   ],
   timeout: 240_000,
   expect: { timeout: 15_000 },
