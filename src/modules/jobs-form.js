@@ -8,6 +8,7 @@ import {
 import { applyAutoLinkedContractorToJobForm } from './job-contractors.js';
 import { DEVICE_TYPE_SINGLE, ensureJobFormDevices, getJobDeviceRows, serializeJobDevicesToFields } from './job-devices.js';
 import { insertJobIdempotently } from './job-create-idempotency.js';
+import { cleanPhoneText, hasClientPhone } from './phone-text.js';
 
 export const EMPTY_JOB_FORM = {
   create_operation_id: '',
@@ -344,12 +345,6 @@ async function resolveJobFormForSave({ supabase, form = {}, contractors = [], is
 // 15.16: numer telefonu obowiązkowy przy nowym montażu (to samo sprawdzenie co w contractors.js).
 const CLIENT_PHONE_REQUIRED_MESSAGE = 'Podaj numer telefonu klienta (np. 600 100 200). Bez numeru nie zapiszemy nowego klienta ani montażu.';
 
-function hasClientPhone(value) {
-  const raw = String(value ?? '').trim();
-  if (!raw || !/^[0-9+()\s./-]+$/.test(raw)) return false;
-  return raw.replace(/\D+/g, '').length >= 9;
-}
-
 function requireClientPhone(value) {
   if (!hasClientPhone(value)) throw new Error(CLIENT_PHONE_REQUIRED_MESSAGE);
 }
@@ -357,10 +352,10 @@ function requireClientPhone(value) {
 // 15.16: numer telefonu obowiązkowy przy nowym montażu. Administrator może wybrać klienta z katalogu — wtedy
 // bierzemy jego numer, jeśli w formularzu nie wpisano innego (montaż i przypomnienia SMS dostają ten numer).
 function withRequiredClientPhone(form = {}, contractors = [], isAdmin = false) {
-  const typed = normalizeJobText(form.phone);
+  const typed = cleanPhoneText(form.phone);
   if (typed) {
     requireClientPhone(typed);
-    return form;
+    return { ...form, phone: typed }; // 15.59: do bazy trafia numer bez niewidocznych znaków
   }
   if (isAdmin) {
     const linkedId = normalizeJobText(applyAutoLinkedContractorToJobForm(form, contractors).form.contractor_id);
@@ -526,7 +521,7 @@ export function buildJobEditChangeSet({ form = {}, baseJob = {}, isAdmin = false
   const nextEmail = normalizeEditText(form.email);
   if (nextEmail !== normalizeEditText(baseJob.email)) add('email', nextEmail, baseJob.email);
 
-  const nextPhone = normalizeEditText(form.phone);
+  const nextPhone = cleanPhoneText(form.phone);
   const baseFormPhone = normalizeEditText(baseJob.sms_recipient_phone || baseJob.phone);
   if (nextPhone !== baseFormPhone) {
     add('phone', nextPhone, baseJob.phone);

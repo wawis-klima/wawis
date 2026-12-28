@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.59 — numer telefonu z niewidocznymi znakami (zgłoszenie właściciela z iPhone'a 28.12.2026)
+
+- Kontakty iPhone'a kopiują numer z U+202A…U+202C (także U+2066…U+2069, U+200B, U+2011). Na ekranie numer wygląda poprawnie, więc sam wzorzec znaków odrzucał dobry numer.
+- Jedyne miejsce reguły numeru klienta: `src/modules/phone-text.js`. Nie kopiować wzorca do innych plików; każde pole telefonu klienta czyści wartość przez `cleanPhoneInput`.
+- `cleanPhoneInput` nie przycina spacji i zwraca zwykły tekst bez zmian — inaczej kursor skacze podczas pisania.
+- Test wpisujący numer z klawiatury tego nie wykryje. Dowód: `smoke-phone-text-v1559`, E2E `mobile-phone-paste-v1559` (wklejenie ze schowka).
+
 ## 15.58 — przesuwanie elementów rysunku (zgłoszenie właściciela z iPhone'a 28.12.2026)
 
 - Dotknięcie istniejącej jednostki/agregatu zawsze ją chwyta, nigdy nie stawia drugiej na niej. Po postawieniu elementu narzędzie przechodzi w „Przesuń”.
