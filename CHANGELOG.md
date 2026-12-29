@@ -1,3 +1,9 @@
+## 15.65
+- **„Godziny”: informacja, gdy dwa breloki odbito prawie jednocześnie** (do 5 sekund; właściciel 29.12.2026, żeby ktoś nie odbijał się za kolegę). „Dziś” pokazuje osoby, godzinę i odstęp, a „Miesiąc” zlicza, które pary się powtarzają.
+- To spokojna wskazówka, nie alarm: rano wszyscy przychodzą na 7:00 i mogą po prostu wejść razem. Liczą się tylko odbicia z breloka, nie godziny wpisane ręcznie.
+- Widzi to tylko administrator w „Godzinach”. Nie ma tego na iPadzie, przy zegarze ani na wydruku dla księgowej.
+- Bez kamery i bez rozpoznawania twarzy. Baza, uprawnienia i funkcje serwera bez zmian.
+
 ## 15.64
 - **Na iPadzie przy wejściu nie da się już otworzyć całej aplikacji** (właściciel 28.12.2026: „ma być tylko rejestrator, żeby nikt nie mógł nic pokombinować”). Zniknął przycisk „Otwórz całą aplikację”: administrator po zalogowaniu widzi tylko „Uruchom rejestrator” i „Wyloguj”.
 - Ekran odbijania, telefony, komputery, baza i uprawnienia bez zmian. Uruchomiony rejestrator działa dalej bez ponownego logowania.

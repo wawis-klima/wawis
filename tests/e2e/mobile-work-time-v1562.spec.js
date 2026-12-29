@@ -109,6 +109,30 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(page.getByRole('button', { name: /Uruchom rejestrator/ })).toHaveCount(0);
   });
 
+  test('15.65: dwa breloki prawie jednocześnie — spokojna informacja dziś i podsumowanie par w miesiącu', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.getByTestId('work-time-open').click();
+    await expect(page.getByTestId('work-time-at-work')).toBeVisible();
+    await expect(page.getByTestId('work-time-close-today')).toHaveCount(0);
+    await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+      const row = (id) => store.work_time_entries.find((item) => item.id === id);
+      row('e-2').started_at = new Date(new Date(row('e-1').started_at).getTime() + 3000).toISOString();
+      row('e-4').started_at = new Date(new Date(row('e-3').started_at).getTime() + 2000).toISOString();
+    }));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    const today = page.getByTestId('work-time-close-today');
+    await expect(today).toContainText('6:58: Ewa Testowa i Jan Próbny (odstęp 3 s)');
+    await expect(today).toContainText('Mogli po prostu wejść razem.');
+    await page.getByRole('tab', { name: 'Miesiąc' }).click();
+    const month = page.getByTestId('work-time-close-month');
+    await expect(month.locator('summary')).toContainText('Dwa breloki prawie jednocześnie: 2 razy');
+    await month.locator('summary').click();
+    await expect(month).toContainText('Ewa Testowa i Jan Próbny: 2 razy');
+    await expect(month).toContainText('23.12 o 7:00 (2 s), 28.12 o 6:58 (3 s)');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
   test('administrator: menu pod inicjałami — tryb ciemny i wylogowanie', async ({ page }) => {
     await login(page, ADMIN);
     const menu = page.getByTestId('user-menu');
