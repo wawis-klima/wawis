@@ -10,5 +10,5 @@ begin
   end loop;
 end
 $do$;
-drop table if exists public.work_time_changes, public.work_time_punches, public.work_time_entries, public.work_time_cards, public.work_time_devices;
+drop table if exists public.work_time_leave_limits, public.work_time_absences, public.work_time_changes, public.work_time_punches, public.work_time_entries, public.work_time_cards, public.work_time_devices;
 commit;

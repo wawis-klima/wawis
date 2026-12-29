@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.68",
+  "version": "15.69",
   "scope": "full",
-  "release_branch": "release/v15.68",
+  "release_branch": "release/v15.69",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Decyzja właściciela 29.12.2026: czas pracy liczony do najbliższego kwadransa, przyjście 10–20 minut przed 7:00 od 7:00, o 6:30 i wcześniej od przyjścia. Migracja 20261229102500 (nowa prywatna funkcja licząca i suma w funkcji odbicia) wymaga osobnego „tak” właściciela przed scaleniem. Zapisane godziny, tabele i uprawnienia bez zmian."
+    "notes": "Decyzja właściciela 29.12.2026: dni wolne (urlop, L4), święta, nadgodziny i limit urlopu w „Godzinach”. Migracja 20261229133000: dwie nowe tabele bez dostępu wprost i cztery funkcje administratora; z istniejących zmienia się tylko odczyt „Godzin” (dwie dodatkowe informacje). Zgoda na tabelę dni wolnych jest; tabela limitów urlopu wymaga osobnego „tak” przed scaleniem."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.68",
+    "source_branch": "release/v15.69",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.68; treść funkcji na produkcji = repozytorium.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.69; tabele i funkcje na produkcji = repozytorium.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.68: czas pracy liczony do kwadransa",
+    "code": "15.69: dni wolne, święta, nadgodziny i limit urlopu",
     "release_ci": "WAWIS PR checks + smoke-work-time-db-v1562",
-    "postdeploy": "Vercel READY/15.68; aplikacja startuje bez błędów."
+    "postdeploy": "Vercel READY/15.69; aplikacja startuje bez błędów."
   }
 }

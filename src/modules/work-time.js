@@ -2,8 +2,9 @@
 // Wszystkie godziny są w czasie polskim, bez względu na ustawienia urządzenia. Pokazujemy prawdziwe
 // godziny odbić, a czas pracy liczymy do najbliższego kwadransa (15.68) — zasada w countedSpan, ta sama co w bazie.
 import { dayName, formatDayLabel, formatMinutes, showTime, warsawParts } from '../time-clock/time-clock-format.js';
+import { holidayName } from './polish-holidays.js';
 
-export { dayName, formatDayLabel, formatMinutes, showTime, warsawParts };
+export { dayName, formatDayLabel, formatMinutes, holidayName, showTime, warsawParts };
 export const WORK_START = '07:00'; // właściciel 28.12.2026: „zawsze zaczynają w firmie rano o 7”
 export const DAY_CLOSES_AT = '05:00'; // wpis nadal otwarty po 5:00 następnego ranka = zapomniane wyjście (tak samo liczy baza)
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
@@ -11,6 +12,7 @@ const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'l
 export const timeToMinutes = (time) => { const [hours, minutes] = String(time).split(':').map(Number); return hours * 60 + minutes; };
 export const showDate = (date) => { const [year, month, day] = String(date).split('-'); return `${day}.${month}.${year}`; };
 export const isWeekday = (date) => { const day = new Date(`${date}T12:00:00Z`).getUTCDay(); return day >= 1 && day <= 5; };
+export const isWorkday = (date) => isWeekday(date) && !holidayName(date);
 export function shiftDate(date, days) {
   const next = new Date(`${date}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + days);
@@ -78,7 +80,7 @@ export const isMissingEnd = (entry, now = Date.now()) => Boolean(entry) && !entr
 
 /** Minuty spóźnienia pierwszego wejścia w dzień roboczy (0 = o czasie). */
 export function lateMinutes(date, firstStart) {
-  if (!isWeekday(date)) return 0;
+  if (!isWorkday(date)) return 0;
   const start = warsawParts(firstStart);
   return start && start.date === date ? Math.max(0, timeToMinutes(start.time) - timeToMinutes(WORK_START)) : 0;
 }
@@ -104,9 +106,121 @@ function describeEntry(entry, now) {
 
 const samePerson = (person, entry) => (entry.profile_id ? entry.profile_id === person.id : person.id === `name:${entry.person_name}`);
 
-/** Pracownicy z brelokiem albo z godzinami; osoby po usunięciu konta zostają pod nazwiskiem z wpisu. */
+// ---------- 15.69: dni wolne, święta i norma (właściciel 29.12.2026) ----------
+export const DAY_MINUTES = 8 * 60; // pełny etat: 8 godzin od poniedziałku do piątku
+// Rodzaj, pełna nazwa, krótka nazwa do tabeli i wydruku. „time_off” nie zmniejsza normy: odbiera się godziny już przepracowane.
+export const ABSENCE_KINDS = [
+  ['vacation', 'Urlop', 'Urlop'], ['sick', 'L4 (zwolnienie lekarskie)', 'L4'], ['unpaid', 'Urlop bezpłatny', 'Urlop bezpłatny'],
+  ['time_off', 'Wolne za nadgodziny lub święto', 'Odbiór wolnego'], ['other', 'Inna nieobecność', 'Nieobecność'],
+];
+export const absenceLabel = (absence) => (absence.kind === 'other' && absence.note ? absence.note : ABSENCE_KINDS.find(([kind]) => kind === absence.kind)?.[2] || 'Wolne');
+const covers = (absence, date) => absence.date_from <= date && absence.date_to >= date;
+export function countWorkdays(from, to) {
+  let count = 0;
+  for (let date = from; date <= to; date = shiftDate(date, 1)) if (isWorkday(date)) count += 1;
+  return count;
+}
+/** Święta miesiąca i norma na pełny etat; święto w sobotę też zmniejsza normę o 8 godzin (art. 130 § 2 Kodeksu pracy). */
+export function monthNorm(month) {
+  const { from, to } = monthRange(month);
+  const holidays = [];
+  let days = 0;
+  for (let date = from; date <= to; date = shiftDate(date, 1)) {
+    const name = holidayName(date);
+    const saturday = new Date(`${date}T12:00:00Z`).getUTCDay() === 6;
+    if (name) holidays.push({ date, name });
+    if (isWorkday(date)) days += 1; else if (name && saturday) days -= 1;
+  }
+  return { days, minutes: days * DAY_MINUTES, holidays };
+}
+
+/**
+ * Norma i różnica jednej osoby w miesiącu, liczone do wczoraj (dziś dopiero po odbiciu wyjścia) i od pierwszego dnia pracownika.
+ * Urlop, L4 i inna nieobecność zmniejszają normę o ten dzień. Dni z brakującym wyjściem pomijamy, dopóki nie zostaną uzupełnione.
+ * Dni robocze bez godzin i bez wolnego trafiają na listę „bez wpisu” i liczą się jako brak 8 godzin.
+ */
+export function buildBalance({ person, days, absences, month, now }) {
+  if (person.role !== 'Pracownik' && !person.removed) return null;
+  const range = monthRange(month);
+  const today = warsawParts(new Date(now)).date;
+  const known = [...days.map((day) => day.date), ...absences.map((absence) => (absence.date_to < range.to ? absence.date_to : range.to))].sort();
+  const since = person.since || [...days.map((day) => day.date), ...absences.map((absence) => absence.date_from)].sort()[0];
+  const until = person.cards?.length ? today : known.at(-1); // bez breloka (odszedł z firmy) norma kończy się na ostatnim wpisie
+  if (!since || !until) return null;
+  const from = since > range.from ? since : range.from;
+  const to = [range.to, until, today].sort()[0];
+  if (from > to) return null;
+  let norm = 0;
+  let worked = 0;
+  const blank = [];
+  for (let date = from; date <= to; date = shiftDate(date, 1)) {
+    const day = days.find((item) => item.date === date);
+    const absence = absences.find((item) => covers(item, date));
+    if (day?.missingEnd || day?.open || (date === today && !day && !absence)) continue;
+    const minutes = day?.minutes || 0;
+    worked += minutes;
+    const excused = Boolean(absence) && absence.kind !== 'time_off';
+    if (isWorkday(date)) {
+      norm += excused ? Math.min(DAY_MINUTES, minutes) : DAY_MINUTES;
+      if (!day && !absence) blank.push(date);
+    } else if (holidayName(date) && !excused && new Date(`${date}T12:00:00Z`).getUTCDay() === 6) norm -= DAY_MINUTES;
+  }
+  norm = Math.max(0, norm);
+  return { from, to, full: from === range.from && to === range.to, norm, worked, difference: worked - norm, blank };
+}
+export const formatHours = (minutes) => (minutes % 60 ? formatMinutes(minutes) : `${minutes / 60} h`);
+const shortDate = (date) => showDate(date).slice(0, 5);
+export const NORM_NOTE = 'Norma: pełny etat, 8 godzin w każdy dzień roboczy. Urlop, L4 i inne nieobecności ją zmniejszają, wolne za nadgodziny lub święto nie. Święto w sobotę zmniejsza ją o 8 godzin.';
+export const holidaysText = (norm) => norm.holidays.map(({ date, name }) => `${shortDate(date)} ${name}`).join(', ');
+/** „Norma 40 h (22.12–28.12), nadgodziny 3 h 15 min”; zakres dat tylko wtedy, gdy nie jest to pełny miesiąc. */
+export function balanceText(balance) {
+  const span = balance.full ? '' : ` (${balance.from === balance.to ? '' : `${shortDate(balance.from)}–`}${shortDate(balance.to)})`;
+  const difference = balance.difference > 0 ? `nadgodziny ${formatMinutes(balance.difference)}` : balance.difference < 0 ? `brakuje ${formatMinutes(-balance.difference)}` : 'bez nadgodzin';
+  return `Norma ${formatHours(balance.norm)}${span}, ${difference}`;
+}
+/** Dni wolne w miesiącu według rodzaju: „Urlop: 4 dni, L4: 1 dzień” (tylko dni robocze). */
+export function absenceTotals(absences) {
+  const sums = new Map();
+  for (const absence of absences) sums.set(absence.label, (sums.get(absence.label) || 0) + absence.workdays);
+  return [...sums].map(([label, days]) => `${label}: ${daysText(days)}`);
+}
+
+// Urlop na rok (właściciel 29.12.2026: „ile mu zostało z zeszłego roku urlopu i ile ma dni urlopu na dany rok”). Zmniejsza go tylko
+// rodzaj „Urlop”, wyłącznie o dni robocze. Zaległe dni schodzą pierwsze; termin 30.09 wynika z art. 168 Kodeksu pracy.
+export const daysText = (count) => `${count} ${Math.abs(count) === 1 ? 'dzień' : 'dni'}`;
+export function buildLeave(people, leave, now = Date.now()) {
+  const { year } = leave;
+  const today = warsawParts(new Date(now)).date;
+  const inYear = (absence, wanted) => {
+    const from = absence.date_from > `${wanted}-01-01` ? absence.date_from : `${wanted}-01-01`;
+    const to = absence.date_to < `${wanted}-12-31` ? absence.date_to : `${wanted}-12-31`;
+    if (from > to) return null;
+    const past = to < today ? to : today;
+    return { ...absence, from, to, label: absenceLabel(absence), workdays: countWorkdays(from, to), taken: countWorkdays(from, past) };
+  };
+  return people.filter((person) => person.role === 'Pracownik').sort((left, right) => left.name.localeCompare(right.name, 'pl')).map((person) => {
+    const own = (leave.absences || []).filter((absence) => absence.profile_id === person.id);
+    const limitOf = (wanted) => (leave.limits || []).find((limit) => limit.profile_id === person.id && limit.year === wanted) || null;
+    const used = (wanted) => own.map((absence) => inYear(absence, wanted)).filter((absence) => absence?.kind === 'vacation').reduce((sum, absence) => sum + absence.workdays, 0);
+    const absences = own.map((absence) => inYear(absence, year)).filter(Boolean);
+    const vacations = absences.filter((absence) => absence.kind === 'vacation');
+    const limit = limitOf(year);
+    const before = limitOf(year - 1);
+    const total = vacations.reduce((sum, absence) => sum + absence.workdays, 0);
+    const taken = vacations.reduce((sum, absence) => sum + absence.taken, 0);
+    return {
+      person, limit, vacations, taken, planned: total - taken,
+      others: absences.filter((absence) => absence.kind !== 'vacation'),
+      left: limit ? limit.carried + limit.days - total : null,
+      overdue: limit ? Math.max(0, limit.carried - total) : 0,
+      suggested: { carried: before ? Math.max(0, before.carried + before.days - used(year - 1)) : null, days: before ? before.days : null },
+    };
+  });
+}
+
+/** Pracownicy z brelokiem, godzinami albo wolnym; osoby po usunięciu konta zostają pod nazwiskiem z wpisu. */
 export function listPeople(overview) {
-  const entries = overview?.entries || [];
+  const entries = [...(overview?.entries || []), ...(overview?.absences || [])];
   const known = overview?.people || [];
   const removed = [...new Set(entries.filter((entry) => !entry.profile_id || !known.some((person) => person.id === entry.profile_id)).map((entry) => entry.person_name))]
     .map((name) => ({ id: `name:${name}`, name, role: '', cards: [], removed: true }));
@@ -135,18 +249,19 @@ export function buildToday(overview, now = Date.now()) {
     const entries = own.filter((entry) => entry.work_date === today || entry.open);
     const open = entries.find((entry) => entry.open) || null;
     const first = entries.find((entry) => entry.work_date === today);
+    const absence = (overview?.absences || []).find((item) => samePerson(person, item) && covers(item, today)) || null;
     return {
-      person, entries,
-      state: open ? 'work' : entries.length ? 'done' : 'none',
+      person, entries, absence,
+      state: open ? 'work' : entries.length ? 'done' : absence ? 'off' : isWorkday(today) ? 'none' : 'free',
       late: first ? lateMinutes(today, first.started_at) : 0,
       minutes: entries.reduce((sum, entry) => sum + (entry.open ? Math.max(0, toMinute(now) - entry.countedStart) : entry.minutes), 0),
       hasCard: Boolean(person.cards?.length),
     };
   });
-  const expected = rows.filter((row) => row.hasCard);
+  const expected = rows.filter((row) => (row.hasCard && row.state === 'none') || row.entries.length); // urlop, L4 i dzień wolny nie są „do odbicia”
   const missing = (overview?.entries || []).map((entry) => describeEntry(entry, now)).filter((entry) => entry.missingEnd)
     .sort((left, right) => String(left.started_at).localeCompare(String(right.started_at)));
-  return { date: today, rows, atWork: rows.filter((row) => row.state === 'work').length, expected: expected.length, missing, close: findClosePunches(overview, (date) => date === today), silentDevice: findSilentDevice(overview) };
+  return { date: today, holiday: holidayName(today), rows, atWork: rows.filter((row) => row.state === 'work').length, expected: expected.length, missing, close: findClosePunches(overview, (date) => date === today), silentDevice: findSilentDevice(overview) };
 }
 
 /**
@@ -200,6 +315,7 @@ export function monthRange(month) {
 export const monthLabel = (month) => { const [year, number] = month.split('-').map(Number); return `${MONTHS[number - 1]} ${year}`; };
 
 export function buildMonth(overview, month, now = Date.now()) {
+  const range = monthRange(month);
   const people = listPeople(overview).map((person) => {
     const entries = (overview?.entries || [])
       .filter((entry) => samePerson(person, entry) && String(entry.work_date).startsWith(month))
@@ -217,15 +333,22 @@ export function buildMonth(overview, month, now = Date.now()) {
       day.missingEnd ||= entry.missingEnd;
       day.open ||= entry.open;
     }
+    const absences = (overview?.absences || []).filter((absence) => samePerson(person, absence) && absence.date_from <= range.to && absence.date_to >= range.from)
+      .map((absence) => {
+        const from = absence.date_from > range.from ? absence.date_from : range.from;
+        const to = absence.date_to < range.to ? absence.date_to : range.to;
+        return { ...absence, from, to, label: absenceLabel(absence), workdays: countWorkdays(from, to) };
+      })
+      .sort((left, right) => left.from.localeCompare(right.from));
     return {
-      person, days,
+      person, days, absences, balance: buildBalance({ person, days, absences, month, now }),
       minutes: days.reduce((sum, day) => sum + day.minutes, 0),
       lateDays: days.filter((day) => day.late > 0).length,
       lateMinutes: days.reduce((sum, day) => sum + day.late, 0),
       missing: days.filter((day) => day.missingEnd).length,
     };
-  }).filter((row) => row.days.length || (!row.person.removed && (row.person.role === 'Pracownik' || row.person.cards?.length)));
-  return { month, people, minutes: people.reduce((sum, row) => sum + row.minutes, 0), close: groupClosePunches(findClosePunches(overview, (date) => date.startsWith(month))) };
+  }).filter((row) => row.days.length || row.absences.length || (!row.person.removed && (row.person.role === 'Pracownik' || row.person.cards?.length)));
+  return { month, norm: monthNorm(month), people, minutes: people.reduce((sum, row) => sum + row.minutes, 0), close: groupClosePunches(findClosePunches(overview, (date) => date.startsWith(month))) };
 }
 
 // ---------- Baza ----------
@@ -248,6 +371,12 @@ export const saveWorkTimeEntry = ({ supabase, entryId = null, profileId = null, 
   p_entry_id: entryId, p_profile_id: profileId, p_started_at: startedAt, p_ended_at: endedAt, p_reason: reason,
 }));
 export const cancelWorkTimeEntry = ({ supabase, entryId, reason }) => call(() => supabase.rpc('admin_work_time_cancel_entry_v1562', { p_entry_id: entryId, p_reason: reason }));
+export const saveWorkTimeAbsence = ({ supabase, absenceId = null, profileId = null, kind, from, to, note = '' }) => call(() => supabase.rpc('admin_work_time_save_absence_v1569', {
+  p_absence_id: absenceId, p_profile_id: profileId, p_kind: kind, p_from: from, p_to: to, p_note: note,
+}));
+export const cancelWorkTimeAbsence = ({ supabase, absenceId }) => call(() => supabase.rpc('admin_work_time_cancel_absence_v1569', { p_absence_id: absenceId }));
+export const loadWorkTimeLeave = ({ supabase, year }) => call(() => supabase.rpc('admin_work_time_leave_v1569', { p_year: year }));
+export const saveWorkTimeLeave = ({ supabase, profileId, year, carried, days }) => call(() => supabase.rpc('admin_work_time_save_leave_v1569', { p_profile_id: profileId, p_year: year, p_carried: carried, p_days: days }));
 export const assignWorkTimeCard = ({ supabase, profileId, card }) => call(() => supabase.rpc('admin_work_time_assign_card_v1562', { p_profile_id: profileId, p_card: card }));
 export const revokeWorkTimeCard = ({ supabase, cardId }) => call(() => supabase.rpc('admin_work_time_revoke_card_v1562', { p_card_id: cardId }));
 export const createWorkTimeDevice = ({ supabase, name }) => call(() => supabase.rpc('admin_work_time_create_device_v1562', { p_name: name }));

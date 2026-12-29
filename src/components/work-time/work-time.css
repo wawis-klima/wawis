@@ -17,6 +17,9 @@
 .wtLink { min-height: 40px; padding: 6px 2px; border: 0; background: none; color: var(--wr-text-blue-700); font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .wtToday, .wtMonth, .wtCards { display: grid; gap: 14px; min-width: 0; }
 .wtSummary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.wtSummaryActions { display: flex; gap: 8px; }
+.wtPanel--mobile .wtSummaryActions { width: 100%; }
+.wtPanel--mobile .wtSummaryActions .btn { flex: 1; }
 .wtSummaryDay { color: var(--wr-text-c-526172); font-size: 14px; }
 .wtSummaryBig { font-size: 24px; font-weight: 800; }
 .wtMissing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--wr-line-c-f3d38a); border-radius: 14px;
@@ -35,6 +38,9 @@
   font: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
 .wtPanel--mobile .wtTime { min-height: 44px; }
 .wtTime--missing { border-color: var(--wr-line-red-300); background: var(--wr-bg-red-50); color: var(--wr-text-red-700); }
+.wtTime--off { border-color: var(--wr-line-blue-300); background: var(--wr-bg-blue-50); color: var(--wr-text-blue-700); }
+.wtOver { color: var(--wr-text-red-700); }
+.wtBalance { font-size: 13px; font-weight: 700; color: var(--wr-text-c-10203a); }
 .wtLate { color: var(--wr-text-c-72510d); font-size: 13px; font-weight: 700; }
 .wtMonthBar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
 .wtMonthNav, .wtMonthActions { display: flex; align-items: center; gap: 8px; }

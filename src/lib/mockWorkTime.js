@@ -10,17 +10,20 @@ const newId = () => `00000000-0000-4000-9000-${String((sequence += 1) + Date.now
 export const WORK_TIME_MOCK_RPC = Object.freeze([
   'admin_work_time_status_v1562', 'admin_work_time_overview_v1562', 'admin_work_time_save_entry_v1562', 'admin_work_time_cancel_entry_v1562',
   'admin_work_time_assign_card_v1562', 'admin_work_time_revoke_card_v1562', 'admin_work_time_create_device_v1562', 'admin_work_time_revoke_device_v1562',
+  'admin_work_time_save_absence_v1569', 'admin_work_time_cancel_absence_v1569', 'admin_work_time_leave_v1569', 'admin_work_time_save_leave_v1569',
 ]);
 
 export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) {
   if (!isAdmin) return fail('Godziny pracy widzi tylko administrator.', '42501');
-  for (const table of ['work_time_entries', 'work_time_cards', 'work_time_devices', 'work_time_unknown_cards']) if (!Array.isArray(store[table])) store[table] = [];
+  for (const table of ['work_time_entries', 'work_time_cards', 'work_time_devices', 'work_time_unknown_cards', 'work_time_absences', 'work_time_leave_limits']) if (!Array.isArray(store[table])) store[table] = [];
   const nowMs = new Date(now).getTime();
   const people = (store.profiles || []).filter((person) => ['Administrator', 'Pracownik'].includes(person.role));
   const active = store.work_time_entries.filter((entry) => !entry.cancelled_at);
   const adminName = (store.profiles || []).find((person) => person.id === userId)?.full_name || 'Administrator';
   const view = ({ id, profile_id, person_name, work_date, started_at, ended_at, start_source, end_source }) => ({ id, profile_id, person_name, work_date, started_at, ended_at, start_source, end_source });
   const reason = String(payload.p_reason || '').trim();
+  const absences = store.work_time_absences.filter((row) => !row.cancelled_at);
+  const absenceView = ({ id, profile_id, person_name, kind, date_from, date_to, note }) => ({ id, profile_id, person_name, kind, date_from, date_to, note: note || '' });
   switch (name) {
     case 'admin_work_time_status_v1562':
       return ok({ at_work: new Set(active.filter((entry) => isOpenNow(entry, nowMs)).map((entry) => entry.profile_id)).size });
@@ -28,9 +31,11 @@ export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) 
       return ok({
         server_time: now,
         people: people.map((person) => ({ id: person.id, name: person.full_name || person.email, role: person.role,
+          since: [...active.filter((row) => row.profile_id === person.id).map((row) => row.work_date), ...absences.filter((row) => row.profile_id === person.id).map((row) => row.date_from)].sort()[0] || null,
           cards: store.work_time_cards.filter((card) => card.profile_id === person.id && !card.revoked_at).map((card) => ({ id: card.id, tail: card.card_uid.slice(-4), created_at: card.created_at })) })),
         entries: active.filter((entry) => (entry.work_date >= payload.p_from && entry.work_date <= payload.p_to) || !entry.ended_at)
           .sort((left, right) => left.started_at.localeCompare(right.started_at)).map((entry) => ({ ...view(entry), changes: entry.changes || [] })),
+        absences: absences.filter((row) => row.date_from <= payload.p_to && row.date_to >= payload.p_from).sort((left, right) => left.date_from.localeCompare(right.date_from)).map(absenceView),
         unknown_cards: store.work_time_unknown_cards.filter((row) => !store.work_time_cards.some((card) => card.card_uid === row.uid && !card.revoked_at)).map((row) => ({ uid: row.uid, tail: row.uid.slice(-4), at: row.at })),
         devices: store.work_time_devices.filter((device) => !device.revoked_at).map(({ id, name: label, created_at, last_seen_at }) => ({ id, name: label, created_at, last_seen_at })),
       });
@@ -65,6 +70,45 @@ export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) 
       if (!entry) return fail('Nie znaleziono tego wpisu.', 'P0002');
       entry.cancelled_at = now;
       return ok({ id: entry.id, cancelled: true });
+    }
+    case 'admin_work_time_save_absence_v1569': {
+      const note = String(payload.p_note || '').trim();
+      if (!payload.p_from || !payload.p_to) return fail('Podaj pierwszy i ostatni dzień.', '22023');
+      if (payload.p_to < payload.p_from) return fail('Ostatni dzień nie może być przed pierwszym.', '22023');
+      if (payload.p_kind === 'other' && note.length < 3) return fail('Wpisz, co to za nieobecność.', '22023');
+      const before = payload.p_absence_id ? absences.find((row) => row.id === payload.p_absence_id) : null;
+      if (payload.p_absence_id && !before) return fail('Nie znaleziono tego wolnego.', 'P0002');
+      const person = people.find((row) => row.id === (before?.profile_id || payload.p_profile_id));
+      if (!person) return fail('Wybierz pracownika.', '22023');
+      const other = absences.find((row) => row.id !== before?.id && row.profile_id === person.id && row.date_from <= payload.p_to && row.date_to >= payload.p_from);
+      const show = (date) => date.split('-').reverse().join('.');
+      if (other) return fail(`Ta osoba ma już wolne w tych dniach: ${show(other.date_from)}–${show(other.date_to)}.`, '22023');
+      if (before) before.cancelled_at = now;
+      const absence = { id: newId(), profile_id: person.id, person_name: person.full_name, kind: payload.p_kind, date_from: payload.p_from, date_to: payload.p_to, note, created_at: now };
+      store.work_time_absences.push(absence);
+      return ok(absenceView(absence));
+    }
+    case 'admin_work_time_leave_v1569':
+      return ok({
+        year: payload.p_year,
+        limits: store.work_time_leave_limits.filter((row) => [payload.p_year - 1, payload.p_year].includes(row.year)).map((row) => ({ profile_id: row.profile_id, year: row.year, carried: row.carried_days, days: row.year_days })),
+        absences: absences.filter((row) => row.date_from <= `${payload.p_year}-12-31` && row.date_to >= `${payload.p_year - 1}-01-01`).sort((left, right) => left.date_from.localeCompare(right.date_from)).map(absenceView),
+      });
+    case 'admin_work_time_save_leave_v1569': {
+      const { p_profile_id: profileId, p_year: year, p_carried: carried, p_days: days } = payload;
+      if (!Number.isInteger(carried) || carried < 0 || carried > 99) return fail('Zaległy urlop: wpisz liczbę dni od 0 do 99.', '22023');
+      if (!Number.isInteger(days) || days < 0 || days > 60) return fail('Urlop na ten rok: wpisz liczbę dni od 0 do 60.', '22023');
+      const person = people.find((row) => row.id === profileId);
+      if (!person) return fail('Nie znaleziono pracownika.', 'P0002');
+      store.work_time_leave_limits = store.work_time_leave_limits.filter((row) => row.profile_id !== profileId || row.year !== year);
+      store.work_time_leave_limits.push({ profile_id: profileId, person_name: person.full_name, year, carried_days: carried, year_days: days });
+      return ok({ profile_id: profileId, year, carried, days });
+    }
+    case 'admin_work_time_cancel_absence_v1569': {
+      const absence = absences.find((row) => row.id === payload.p_absence_id);
+      if (!absence) return fail('Nie znaleziono tego wolnego.', 'P0002');
+      absence.cancelled_at = now;
+      return ok({ id: absence.id, cancelled: true });
     }
     case 'admin_work_time_assign_card_v1562': {
       const uid = String(payload.p_card || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();

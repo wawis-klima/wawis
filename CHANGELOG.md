@@ -1,3 +1,12 @@
+## 15.69
+- **Dni wolne: urlop, L4 i inne** (właściciel 29.12.2026: „L4, no i urlopy też, żebym mógł gdzieś zaznaczać”). W „Godzinach” jest przycisk „Dodaj wolne”: osoba, rodzaj i daty od–do. Osoba na urlopie lub L4 nie jest już pokazywana jako „Nie odbił się”.
+- **Święta wpisują się same**, razem z ruchomymi i Wigilią. Nie trzeba ich co roku uzupełniać.
+- **Nadgodziny**: w „Miesiącu” przy każdym widać normę i różnicę, np. „Norma 152 h, nadgodziny 6 h 00 min”. Norma to 8 godzin w każdy dzień roboczy. Urlop i L4 ją zmniejszają, a święto w sobotę obniża o 8 godzin. Liczy się od pierwszego dnia pracownika do wczoraj.
+- **Dzień bez odbicia i bez wolnego** jest oznaczony „Bez wpisu”. Jedno dotknięcie i wpisuje się wolne albo brakujące godziny.
+- **Limit urlopu** (właściciel 29.12.2026: „ile mu zostało z zeszłego roku urlopu i ile ma dni urlopu na dany rok”). Nowa zakładka „Urlopy”: dwie liczby na osobę, a aplikacja sama liczy, ile wykorzystał, ile zaplanował i ile zostało. Za rok podpowie, ile przeszło.
+- **Wydruk dla księgowej** ma święta, dni wolne, normę i różnicę. Do pięciu osób mieści się na jednej stronie.
+- Baza: dwie nowe tabele, niedostępne wprost dla nikogo, i cztery funkcje tylko dla administratora. Godziny, odbicia i uprawnienia bez zmian. Ekran iPada bez zmian. U pracowników nic się nie zmienia.
+
 ## 15.68
 - **Czas pracy liczy się do najbliższego kwadransa** (właściciel 29.12.2026: „zaokrąglamy”), raz w górę, raz w dół: 15:07 to 15:00, a 15:10 to 15:15.
 - **Przyjście 10–20 minut przed 7:00 liczy się od 7:00.** Kto przyjdzie o 6:30, 6:00 albo wcześniej, ma liczone od przyjścia.
