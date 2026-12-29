@@ -35,8 +35,8 @@ const publicQrMode = typeof window !== 'undefined' && (() => {
 const publicQuoteToken = typeof window !== 'undefined' ? readQuoteTokenFromLocation() : ''
 const publicQuoteMode = Boolean(publicQuoteToken)
 
-// WAWIS 15.62: iPad z uruchomionym rejestratorem godzin zawsze otwiera ekran odbijania (bez logowania). Pracuje offline
-// i sam pobiera nowe wersje, więc zostaje przy service workerze. Bez klucza urządzenia nic się nie zmienia.
+// WAWIS 15.62: iPad z uruchomionym rejestratorem godzin zawsze otwiera ekran odbijania (bez logowania). Pracuje offline,
+// więc zostaje przy service workerze. Bez klucza urządzenia nic się nie zmienia.
 const timeClockDevice = typeof window !== 'undefined' && !publicQrMode && !publicQuoteMode ? (() => {
   try { return readTimeClockDevice(window.localStorage) } catch { return null }
 })() : null
@@ -104,7 +104,8 @@ async function pageMatchesLiveVersion() {
 }
 
 function installVersionResumeGuard() {
-  if (typeof window === 'undefined') return
+  // 15.66: iPad przy wejściu ma własne sprawdzanie (time-clock-updates.js).
+  if (typeof window === 'undefined' || timeClockDevice) return
   const run = (reason) => { checkLiveVersion(reason).catch(() => {}) }
   window.addEventListener('pageshow', () => run('pageshow'))
   window.addEventListener('focus', () => run('focus'))
@@ -118,7 +119,8 @@ function installVersionResumeGuard() {
 function registerOfflineWorker() {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return
   let reloadingForWorkerUpdate = false
-  if (navigator.serviceWorker.controller) {
+  // 15.66: iPad przy wejściu nie przeładowuje się po zwykłym wydaniu WAWIS — tylko po nowym numerze rejestratora.
+  if (navigator.serviceWorker.controller && !timeClockDevice) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (reloadingForWorkerUpdate) return
       reloadingForWorkerUpdate = true
@@ -192,13 +194,16 @@ async function bootPublicQuote() {
 
 async function bootTimeClock() {
   window.__wawisBootTrace?.mark?.('imports')
-  const { default: TimeClockPage } = await import('./time-clock/TimeClockPage.jsx')
+  const [{ default: TimeClockPage }, { installTimeClockUpdates }] = await Promise.all([
+    import('./time-clock/TimeClockPage.jsx'), import('./time-clock/time-clock-updates.js'),
+  ])
   window.__wawisBootTrace?.mark?.('render-requested')
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
-      <TimeClockPage device={timeClockDevice} checkVersion={checkLiveVersion} />
+      <TimeClockPage device={timeClockDevice} />
     </React.StrictMode>
   )
+  installTimeClockUpdates()
 }
 
 async function boot() {

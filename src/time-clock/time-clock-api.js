@@ -1,6 +1,6 @@
 // WAWIS 15.62 — rejestrator godzin na iPadzie: klucz urządzenia, kolejka odbić i czytnik działający jak klawiatura.
 // iPad nie ma konta ani hasła. W pamięci trzyma tylko klucz, imiona do wyświetlenia i odbicia czekające na internet.
-import { formatMinutes, showTime, warsawParts } from '../modules/work-time.js';
+import { formatMinutes, showTime, warsawParts } from './time-clock-format.js';
 import { QUEUE_STORAGE_KEY, STATE_STORAGE_KEY } from './time-clock-device.js';
 
 const env = typeof import.meta !== 'undefined' && import.meta?.env ? import.meta.env : {};

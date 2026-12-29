@@ -94,7 +94,10 @@ test('15.64: na iPadzie mini nie ma wejścia do całej aplikacji — ani dla adm
   await expect(setup).toBeVisible();
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(page.locator('.adminDesktopSidebar, .moduleSwitcherMobile')).toHaveCount(0);
+  // 15.66: po wylogowaniu aplikacja sama wczytuje stronę od nowa — bez czekania na to test bywał przerywany (ERR_ABORTED).
+  const reloaded = page.waitForEvent('load');
   await setup.getByRole('button', { name: 'Wyloguj' }).click();
+  await reloaded;
   await expect(page.locator('input[name="email"]')).toBeVisible();
   await loginWithoutReset(page, WORKER);
   await expect(page.getByText('Aplikacja dla pracownika jest dostępna tylko na telefonie')).toBeVisible();
@@ -204,6 +207,35 @@ test('zgubiona odpowiedź, awaria serwera i wolna sieć nie zapisują odbicia dw
   await expect(tone(page)).toHaveAttribute('data-tone', 'wait');
   await expect(tone(page)).toHaveAttribute('data-tone', 'saved', { timeout: 6000 });
   await expect(tone(page)).toHaveAttribute('data-tone', 'end', { timeout: 6000 });
+});
+
+test('15.66: nowa wersja WAWIS nie przeładowuje iPada; nowy numer rejestratora tak, ale nie w trakcie odbicia', async ({ page }) => {
+  test.setTimeout(60_000);
+  await fakeServer(page);
+  let timeClock = null;
+  await page.route('**/app-version.json*', (route) => route.fulfill({ json: { version: '99.99' } }));
+  await page.route('**/time-clock-version.json*', (route) => (timeClock ? route.fulfill({ json: { version: timeClock } }) : route.continue()));
+  await openTimeClock(page);
+  await expect(page.getByTestId('time-clock-version')).toHaveText(/^Rejestrator \d+$/);
+  await page.evaluate(() => { window.__sameLoad = true; });
+  const poke = () => page.evaluate(() => { for (const type of ['focus', 'pageshow', 'online']) window.dispatchEvent(new Event(type)); document.dispatchEvent(new Event('visibilitychange')); });
+  const sameLoad = () => page.evaluate(() => window.__sameLoad === true).catch(() => null);
+  await poke();
+  await page.waitForTimeout(2500);
+  expect(await sameLoad()).toBe(true);
+
+  timeClock = '999';
+  await tap(page, '0011112222');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Dzień dobry, Jan');
+  await poke();
+  await page.waitForTimeout(1200);
+  expect(await sameLoad()).toBe(true); // komunikat jeszcze widać — przeładowanie czeka
+  await expect.poll(sameLoad, { timeout: 12_000 }).toBe(false);
+  await expect(page.getByTestId('time-clock-clock')).toBeVisible();
+  await page.evaluate(() => { window.__sameLoad = true; });
+  await poke();
+  await page.waitForTimeout(2500);
+  expect(await sameLoad()).toBe(true); // bez pętli
 });
 
 test('odłączony iPad przestaje zapisywać i wraca do logowania dopiero po dotknięciu przycisku', async ({ page }) => {

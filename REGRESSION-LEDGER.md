@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.66 — iPad przy wejściu bez zbędnych aktualizacji (właściciel 29.12.2026)
+
+- „Przy zwykłych aktualizacjach nie aktualizować niepotrzebnie, żeby nam się tam nic nie zmieniało.” iPad z kluczem rejestratora nie używa `installVersionResumeGuard` ani przeładowania po `controllerchange`; sprawdza tylko `/time-clock-version.json`.
+- Zmiana ekranu iPada (`src/time-clock/`: strona, style, api, device, format, updates) wymaga podniesienia `TIME_CLOCK_VERSION`, `public/time-clock-version.json` i `scripts/time-clock-fingerprint.json`. Pilnuje `smoke-time-clock-freeze-v1566`. Nie podnosić numeru bez potrzeby i zawsze powiedzieć o tym właścicielowi.
+- Ekran iPada nie importuje nic z reszty aplikacji poza `update-reload-guard.js`. Wspólne napisy czasu są w `time-clock-format.js`, a `work-time.js` bierze je stamtąd.
+- iPad może tygodniami działać na starej stronie, więc funkcja serwera `time-clock` musi przyjmować także starsze zapytania. Zmiana jej odpowiedzi wymaga nowego numeru rejestratora.
+- Test „15.64: na iPadzie mini…” miał wyścig także na `main` (4 z 14 prób): po „Wyloguj” aplikacja celowo wczytuje stronę od nowa, a test otwierał ją w tej samej chwili. Test czeka teraz na to wczytanie.
+
 ## 15.65 — dwa breloki prawie jednocześnie (właściciel 29.12.2026)
 
 - Właściciel wybrał wersję bez kamery. Odcisk palca, wzór twarzy i porównywanie twarzy odpadają: to dane biometryczne, a UODO wyklucza je przy ewidencji czasu pracy. Zwykłe zdjęcie przy odbiciu tylko po osobnej decyzji właściciela i po sprawdzeniu prawnym.
