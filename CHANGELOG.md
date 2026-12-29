@@ -1,3 +1,9 @@
+## 15.66
+- **iPad przy wejściu nie odświeża się przy zwykłych aktualizacjach WAWIS** (właściciel 29.12.2026: „żeby nam się tam nic nie zmieniało”). Rejestrator ma własny numer, widoczny na dole ekranu („Rejestrator 1”). iPad wczytuje się od nowa tylko wtedy, gdy zmieni się ten numer, i nigdy w trakcie czyjegoś odbicia.
+- Nowy test pilnuje, żeby nikt nie zmienił ekranu iPada przy okazji innej poprawki: bez świadomego podniesienia numeru rejestratora wydanie nie przejdzie.
+- Po wyłączeniu i włączeniu iPad pobiera aktualną stronę, ale ekran odbijania jest ten sam, dopóki numer rejestratora się nie zmieni. Odbicia czekające na internet zostają.
+- Telefony i komputery aktualizują się jak dotąd. Baza, uprawnienia i funkcje serwera bez zmian.
+
 ## 15.65
 - **„Godziny”: informacja, gdy dwa breloki odbito prawie jednocześnie** (do 5 sekund; właściciel 29.12.2026, żeby ktoś nie odbijał się za kolegę). „Dziś” pokazuje osoby, godzinę i odstęp, a „Miesiąc” zlicza, które pary się powtarzają.
 - To spokojna wskazówka, nie alarm: rano wszyscy przychodzą na 7:00 i mogą po prostu wejść razem. Liczą się tylko odbicia z breloka, nie godziny wpisane ręcznie.

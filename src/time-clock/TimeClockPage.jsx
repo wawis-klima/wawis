@@ -1,12 +1,13 @@
 // WAWIS 15.62 — ekran rejestratora godzin na iPadzie przy wejściu do firmy. Tylko zegar i odbijanie breloków:
 // bez logowania, klientów, montaży, zapisanych godzin i listy pracowników. Spóźnień tu nie pokazujemy.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { APP_VERSION } from '../version.js';
-import { formatDayLabel, showTime, warsawParts } from '../modules/work-time.js';
+import { blockUpdateReload } from '../modules/update-reload-guard.js';
+import { formatDayLabel, showTime, warsawParts } from './time-clock-format.js';
 import {
   callTimeClock, cardHash, createCardReader, describePunch, readKioskState, readQueue, writeKioskState, writeQueue,
 } from './time-clock-api.js';
 import { forgetTimeClockDevice } from './time-clock-device.js';
+import { TIME_CLOCK_VERSION } from './time-clock-version.js';
 import './time-clock.css';
 
 const RESULT_MS = 4500;
@@ -23,7 +24,7 @@ function newClientId() {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 }
 
-export default function TimeClockPage({ device, storage = window.localStorage, checkVersion = null }) {
+export default function TimeClockPage({ device, storage = window.localStorage }) {
   const [now, setNow] = useState(() => Date.now());
   const [screen, setScreen] = useState(null);
   const [online, setOnline] = useState(() => navigator.onLine !== false);
@@ -123,7 +124,6 @@ export default function TimeClockPage({ device, storage = window.localStorage, c
     const clock = setInterval(() => setNow(Date.now()), 1000);
     const retry = setInterval(() => { if (readQueue(storage).length) void flush(); }, RETRY_MS);
     const state = setInterval(() => { void refreshState(); }, STATE_MS);
-    const version = setInterval(() => { checkVersion?.('time-clock'); }, 30 * 60_000);
     const wake = () => { if (document.visibilityState === 'visible') void refreshState(); };
     const lost = () => setOnline(false);
     window.addEventListener('online', wake);
@@ -131,13 +131,16 @@ export default function TimeClockPage({ device, storage = window.localStorage, c
     document.addEventListener('visibilitychange', wake);
     void refreshState();
     return () => {
-      for (const timer of [clock, retry, state, version]) clearInterval(timer);
+      for (const timer of [clock, retry, state]) clearInterval(timer);
       window.removeEventListener('online', wake);
       window.removeEventListener('offline', lost);
       document.removeEventListener('visibilitychange', wake);
     };
-  }, [checkVersion, flush, refreshState, storage]);
+  }, [flush, refreshState, storage]);
   useEffect(() => () => clearTimeout(screenTimerRef.current), []);
+  // Dopóki ktoś się odbija, iPad się nie przeładuje.
+  const busy = Boolean(screen);
+  useEffect(() => (busy ? blockUpdateReload('time-clock-punch') : undefined), [busy]);
 
   // Czytnik przedstawia się jako klawiatura. Ukryte pole trzyma fokus (bez klawiatury ekranowej), a klawisze łapie całe okno.
   useEffect(() => {
@@ -209,7 +212,7 @@ export default function TimeClockPage({ device, storage = window.localStorage, c
       <footer className="tcFooter">
         <span className={online ? 'tcOnline' : 'tcOffline'} data-testid="time-clock-connection">{online ? 'Połączono' : 'Brak internetu — odbicia zapisują się na iPadzie'}</span>
         {waiting ? <span data-testid="time-clock-waiting">Czeka na wysłanie: {waiting}</span> : null}
-        <span>WAWIS {APP_VERSION}</span>
+        <span data-testid="time-clock-version">Rejestrator {TIME_CLOCK_VERSION}</span>
       </footer>
     </main>
   );

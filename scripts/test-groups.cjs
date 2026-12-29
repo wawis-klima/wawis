@@ -94,6 +94,7 @@ const GROUPS = {
     'node scripts/smoke-service-client-add-v1555.mjs',
     'node scripts/smoke-device-sms-plan-v1556.mjs',
     'node scripts/smoke-work-time-v1562.mjs',
+    'node scripts/smoke-time-clock-freeze-v1566.mjs',
     'node scripts/smoke-work-time-db-v1562.mjs',
     'node scripts/smoke-photo-draw-v1557.mjs',
     'node scripts/smoke-photo-draw-move-v1558.mjs',

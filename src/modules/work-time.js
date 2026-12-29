@@ -1,39 +1,20 @@
 // WAWIS 15.62 — godziny pracy (tylko administrator). Liczenie i odczyt; zapis wyłącznie przez funkcje bazy ze śladem poprawek.
 // Wszystkie godziny są w czasie polskim, bez względu na ustawienia urządzenia. Czas pracy = różnica pokazanych minut,
 // żeby suma zawsze zgadzała się z tym, co widać na ekranie i wydruku.
-const ZONE = 'Europe/Warsaw';
+import { dayName, formatDayLabel, formatMinutes, showTime, warsawParts } from '../time-clock/time-clock-format.js';
+
+export { dayName, formatDayLabel, formatMinutes, showTime, warsawParts };
 export const WORK_START = '07:00'; // właściciel 28.12.2026: „zawsze zaczynają w firmie rano o 7”
 export const DAY_CLOSES_AT = '05:00'; // wpis nadal otwarty po 5:00 następnego ranka = zapomniane wyjście (tak samo liczy baza)
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
-const MONTHS_OF = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
-const DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
-
-const partsFormat = new Intl.DateTimeFormat('en-CA', {
-  timeZone: ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-});
-
-export function warsawParts(value) {
-  const date = value instanceof Date ? value : new Date(value ?? NaN);
-  if (Number.isNaN(date.getTime())) return null;
-  const parts = Object.fromEntries(partsFormat.formatToParts(date).map((part) => [part.type, part.value]));
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
-}
 
 export const timeToMinutes = (time) => { const [hours, minutes] = String(time).split(':').map(Number); return hours * 60 + minutes; };
-export const showTime = (time) => String(time || '').replace(/^0/, '');
 export const showDate = (date) => { const [year, month, day] = String(date).split('-'); return `${day}.${month}.${year}`; };
-export const dayName = (date) => DAYS[new Date(`${date}T12:00:00Z`).getUTCDay()];
-export const formatDayLabel = (date) => `${dayName(date)}, ${Number(date.slice(8, 10))} ${MONTHS_OF[Number(date.slice(5, 7)) - 1]}`;
 export const isWeekday = (date) => { const day = new Date(`${date}T12:00:00Z`).getUTCDay(); return day >= 1 && day <= 5; };
 export function shiftDate(date, days) {
   const next = new Date(`${date}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + days);
   return next.toISOString().slice(0, 10);
-}
-
-export function formatMinutes(minutes) {
-  const total = Math.max(0, Math.round(Number(minutes) || 0));
-  return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')} min`;
 }
 
 /** Data i godzina w Polsce → chwila ISO (z uwzględnieniem czasu letniego). */
