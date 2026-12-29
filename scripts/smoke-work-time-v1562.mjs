@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildEntryTimes, buildMonth, buildToday, findClosePunches, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, shiftMonth, warsawParts, warsawToIso,
+  buildEntryTimes, buildMonth, buildToday, findClosePunches, findSilentDevice, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, shiftMonth, warsawParts, warsawToIso,
 } from '../src/modules/work-time.js';
 import { buildMonthPrintHtml } from '../src/modules/work-time-print.js';
 import { callTimeClock, createCardReader, describePunch, isCard, normalizeCard, readQueue, writeQueue } from '../src/time-clock/time-clock-api.js';
@@ -104,6 +104,19 @@ assert.deepEqual(await failure(answer(200, undefined)), [200, true]);
 assert.deepEqual(await failure(async () => { throw new TypeError('offline'); }), [0, true]);
 assert.equal(describePunch({ outcome: 'end', name: 'Jan', at: '2026-12-28T14:32:00Z', day_minutes: 514 }).note, 'Dziś 8 h 34 min');
 assert.equal(describePunch({ outcome: 'saved', name: '', at: '2026-12-28T14:32:00Z' }).title, 'Zapisano');
+// 15.67: pomyłkowe przyłożenie rano mówi, że start już jest, i co zrobić, gdy ktoś naprawdę wychodzi.
+assert.deepEqual(describePunch({ outcome: 'repeat', name: 'Jan', at: '2026-12-28T05:58:00Z', previous: 'start', early: true }), { tone: 'repeat', title: 'Jan', big: 'Już odbite: start 6:58', note: 'Wychodzisz wcześniej? Zgłoś to szefowi.' });
+assert.equal(describePunch({ outcome: 'repeat', name: 'Jan', at: '2026-12-28T05:58:00Z', previous: 'start' }).note, '');
+
+// ---------- 15.67: iPad milczy ----------
+const seenAt = (last, extra = {}) => ({ server_time: '2026-12-29T07:40:00Z', devices: [{ id: 'd', name: 'iPad przy wejściu', created_at: '2026-12-28T07:00:00Z', last_seen_at: last }], ...extra });
+assert.equal(findSilentDevice(seenAt('2026-12-29T07:36:00Z')), null, 'łączy się co 5 minut');
+assert.equal(findSilentDevice(seenAt('2026-12-29T07:26:00Z')), null, 'dwa pominięte połączenia to jeszcze nie awaria');
+assert.deepEqual(findSilentDevice(seenAt('2026-12-29T07:16:51Z')), { name: 'iPad przy wejściu', lastSeenAt: '2026-12-29T07:16:51Z' });
+assert.deepEqual(findSilentDevice(seenAt(null)), { name: 'iPad przy wejściu', lastSeenAt: null });
+assert.equal(findSilentDevice({ server_time: '2026-12-29T07:40:00Z', devices: [] }), null, 'bez uruchomionego iPada nie ma ostrzeżenia');
+assert.equal(findSilentDevice({ server_time: '2026-12-29T07:40:00Z', devices: [...seenAt('2026-12-28T05:00:00Z').devices, { id: 'e', name: 'nowy', created_at: '2026-12-29T07:00:00Z', last_seen_at: '2026-12-29T07:39:00Z' }] }), null, 'stary nieodłączony wpis nie straszy');
+assert.equal(findSilentDevice(undefined), null);
 
 // ---------- Pracownik bez zmian, administrator z zegarem ----------
 const layout = read('src/mobile791/components/jobs/MobileJobsLayout.jsx');

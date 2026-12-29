@@ -9,7 +9,10 @@ body { margin: 0; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; -we
 .tcPage--repeat { background: var(--wr-bg-slate-500); }
 .tcPage--saved { background: var(--wr-bg-amber-50); color: var(--wr-text-c-72510d); }
 .tcPage--unknown { background: var(--wr-bg-red-700); }
-.tcReaderField { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; }
+/* 15.67: niewidoczne pole czytnika leży na całym ekranie — dotknięcie trafia prosto w nie. Na iPadOS 15 tylko prawdziwe
+   dotknięcie pola pewnie łączy je z klawiaturą (czytnikiem); wcześniej dotknięcie obok pola je odłączało. */
+.tcReaderField { position: absolute; top: 0; left: 0; z-index: 1; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 0; border: 0; opacity: 0;
+  background: transparent; color: transparent; caret-color: transparent; font-size: 16px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: none; cursor: default; }
 .tcIdle p, .tcResult p { margin: 0; }
 .tcClock { font-size: clamp(110px, 26vw, 260px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .tcDate { margin-top: 10px !important; font-size: clamp(26px, 4.4vw, 44px); color: var(--wr-text-slate-400); }
@@ -17,6 +20,6 @@ body { margin: 0; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; -we
 .tcResultTitle { font-size: clamp(40px, 8vw, 84px); font-weight: 800; line-height: 1.1; }
 .tcResultBig { margin-top: 22px !important; font-size: clamp(56px, 12vw, 130px); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .tcResultNote { margin-top: 26px !important; font-size: clamp(24px, 4.4vw, 44px); line-height: 1.3; }
-.tcButton { margin-top: 36px; min-height: 60px; padding: 14px 30px; border: 2px solid currentColor; border-radius: 16px; background: transparent; color: inherit; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+.tcButton { position: relative; z-index: 2; margin-top: 36px; min-height: 60px; padding: 14px 30px; border: 2px solid currentColor; border-radius: 16px; background: transparent; color: inherit; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
 .tcFooter { position: absolute; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; font-size: 18px; opacity: .85; }
 .tcPage--idle .tcOffline { color: var(--wr-text-orange-500); font-weight: 700; }

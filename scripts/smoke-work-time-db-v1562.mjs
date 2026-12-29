@@ -8,6 +8,7 @@ import { describeDatabaseError, parseRequest } from '../supabase/functions/time-
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const MIGRATION = 'supabase/migrations/20261228190000_work_time_v1562.sql';
+const REPEAT = 'supabase/migrations/20261229083000_work_time_early_repeat_v1567.sql';
 const harness = read('scripts/audit-v1089/rebuild-rehearsal.mjs');
 const platformSql = harness.match(/const platformSql = `([\s\S]*?)`;/)[1].replace(/\\\\/g, '\\');
 const db = new PGlite();
@@ -28,6 +29,17 @@ const ACCESS = `select coalesce(string_agg(x, E'\n' order by x), '') from (
 const accessBefore = await one(ACCESS);
 await apply(read(MIGRATION));
 await apply(read(MIGRATION)); // drugie wykonanie niczego nie psuje
+// 15.67 zmienia treść dokładnie jednej funkcji; wycofanie przywraca ją co do znaku.
+const BODIES = "select string_agg(p.oid::regprocedure::text || ' ' || md5(p.prosrc) || ' ' || coalesce(p.proacl::text, ''), E'\n' order by p.oid::regprocedure::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private')";
+const bodiesBefore = (await one(BODIES)).split('\n');
+await apply(read(REPEAT));
+await apply(read(REPEAT));
+const bodiesAfter = (await one(BODIES)).split('\n');
+assert.deepEqual(bodiesAfter.filter((line) => !bodiesBefore.includes(line)).map((line) => line.split('(')[0]), ['work_time_punch_v1562']);
+assert.equal(bodiesAfter.length, bodiesBefore.length);
+await db.exec(read('docs/work-time-rollback-v1567.sql'));
+assert.deepEqual((await one(BODIES)).split('\n'), bodiesBefore);
+await apply(read(REPEAT));
 assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
 
 // ---------- Uprawnienia ----------
@@ -127,6 +139,35 @@ const late = await at(`(($$${day}$$::date - 6) + time '20:00') at time zone 'Eur
 assert.equal((await punch('0012345678', { at: late, offline: true })).outcome, 'start');
 assert.equal((await punch('0012345678', { at: await at(`(($$${day}$$::date - 5) + time '01:15') at time zone 'Europe/Warsaw'`), offline: true })).outcome, 'end', 'powrót po północy też');
 await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' and started_at < '${base}'`);
+
+// ---------- 15.67: drugie przyłożenie rano to pomyłka, nie koniec pracy ----------
+{
+  await db.exec(`delete from public.work_time_punches where profile_id = '${JAN}' and punched_at < '${base}'`); // odbicia poprzednich scenariuszy
+  const on = (days, time) => at(`(($$${day}$$::date - ${days}) + time '${time}') at time zone 'Europe/Warsaw'`);
+  const tap = async (days, time) => punch('0012345678', { at: await on(days, time), offline: true });
+  assert.equal((await tap(3, '06:58:10')).outcome, 'start');
+  for (const time of ['07:01', '07:58', '08:05', '08:28']) {
+    const again = await tap(3, time);
+    assert.deepEqual([again.outcome, again.previous, again.early, Date.parse(again.at)], ['repeat', 'start', true, Date.parse(await on(3, '06:58:10'))], `${time}: już odbite`);
+  }
+  const finish = await tap(3, '15:32');
+  assert.deepEqual([finish.outcome, finish.day_minutes, finish.early], ['end', 514, undefined], 'pomyłki rano nie zmieniają godzin');
+  // Tego samego dnia powrót i szybkie wyjście liczą się normalnie: zasada dotyczy tylko pierwszego wejścia.
+  assert.equal((await tap(3, '17:00')).outcome, 'start');
+  assert.deepEqual([(await tap(3, '17:25')).outcome], ['end']);
+  // Zapomniane poranne odbicie: 15:00 i 15:30 to nie jest dzień pracy — zostaje „brak wyjścia” do uzupełnienia.
+  assert.equal((await tap(4, '15:00')).outcome, 'start');
+  assert.equal((await tap(4, '15:30')).outcome, 'repeat');
+  // Po półtorej godzinie wyjście działa (np. nagła choroba).
+  assert.equal((await tap(5, '07:00')).outcome, 'start');
+  assert.equal((await tap(5, '08:31')).outcome, 'end');
+  // Usunięty wpis próbny nie udaje pierwszego wejścia.
+  assert.equal((await tap(6, '06:00')).outcome, 'start');
+  await db.exec(`update public.work_time_entries set cancelled_at = now() where profile_id = '${JAN}' and started_at = '${await on(6, '06:00')}'`);
+  assert.equal((await tap(6, '07:00')).outcome, 'start');
+  assert.equal((await tap(6, '08:00')).outcome, 'repeat');
+  await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' and started_at < '${base}'`);
+}
 
 // Przy połączeniu liczy się zegar serwera, nie iPada.
 const online = await punch('AB12CD34', { at: await at(`now() - interval '3 hours'`) });

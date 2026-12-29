@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.66",
+  "version": "15.67",
   "scope": "full",
-  "release_branch": "release/v15.66",
+  "release_branch": "release/v15.67",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Prośba właściciela 29.12.2026: iPad z rejestratorem nie przeładowuje się przy zwykłych wydaniach, tylko przy nowym numerze rejestratora. Obszar chroniony: mechanizm aktualizacji, wyłącznie na iPadzie z kluczem rejestratora. Telefony, komputery, baza, uprawnienia i funkcje serwera bez zmian."
+    "notes": "Zgoda właściciela 29.12.2026 na 15.67 ze zmianą w bazie: drugie przyłożenie breloka w 90 minut od pierwszego wejścia dnia = „Już odbite”. Migracja 20261229083000 zmienia treść jednej funkcji (work_time_punch_v1562); tabele, dane, uprawnienia i funkcje serwera bez zmian. Do tego czytnik po dotknięciu ekranu iPada i ostrzeżenie o ciszy iPada w „Dziś”."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.66",
+    "source_branch": "release/v15.67",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.66, /time-clock-version.json = 1.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.67, /time-clock-version.json = 2; treść funkcji na produkcji = repozytorium.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.66: iPad przy wejściu bez zbędnych aktualizacji",
-    "release_ci": "WAWIS PR checks + smoke-time-clock-freeze-v1566",
-    "postdeploy": "Vercel READY/15.66; aplikacja startuje bez błędów."
+    "code": "15.67: rejestrator — pomyłkowe przyłożenie, czytnik, cisza iPada",
+    "release_ci": "WAWIS PR checks + smoke-work-time-db-v1562",
+    "postdeploy": "Vercel READY/15.67; aplikacja startuje bez błędów."
   }
 }

@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.67 — pomyłkowe przyłożenie, czytnik i cisza iPada (audyt i decyzje właściciela 29.12.2026)
+
+- „Przyłożenie po 3 minutach czy godzinie … trzeba napisać, że już odbite.” Przez 90 minut od pierwszego wejścia dnia drugie przyłożenie to `repeat` z `early: true`, nie `end` (`work_time_punch_v1562`, migracja v1567). Tylko pierwsze wejście dnia: powrót o 15:00 i wyjście o 15:30 to normalny wpis. Nie skracać bez decyzji właściciela.
+- Skutek uboczny jest zamierzony: kto zapomni odbić się rano i przyłoży brelok o 15:00 i 15:30, zostaje z „brak wyjścia” do uzupełnienia, zamiast po cichu dostać 30 minut pracy.
+- Próba na żywo: „Do widzenia” w 90 minut od startu można zobaczyć tylko po poprawieniu godziny startu w „Godzinach”.
+- Pole czytnika zajmuje cały ekran iPada (przezroczyste). Nie zmniejszać go do 1 px: dotknięcie obok pola zabiera mu fokus, a na iPadOS 15 programowe ustawienie fokusu nie zawsze łączy pole z klawiaturą. Bez `preventDefault()` na `touchstart` — w WebKit blokuje to klawiaturę sprzętową. Przyciski na tym ekranie muszą mieć `z-index` wyższy niż pole.
+- „Dziś” ostrzega na podstawie `last_seen_at` i czasu serwera z tej samej odpowiedzi. Liczy się ostatnio używane urządzenie, więc stary nieodłączony wpis nie straszy.
+
 ## 15.66 — iPad przy wejściu bez zbędnych aktualizacji (właściciel 29.12.2026)
 
 - „Przy zwykłych aktualizacjach nie aktualizować niepotrzebnie, żeby nam się tam nic nie zmieniało.” iPad z kluczem rejestratora nie używa `installVersionResumeGuard` ani przeładowania po `controllerchange`; sprawdza tylko `/time-clock-version.json`.

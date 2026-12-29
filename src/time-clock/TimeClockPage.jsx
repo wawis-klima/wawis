@@ -149,12 +149,25 @@ export default function TimeClockPage({ device, storage = window.localStorage })
     const field = inputRef.current;
     const typed = () => { for (const key of field?.value || '') reader.key({ key }); if (field) field.value = ''; };
     const focus = () => { if (document.activeElement !== field) field?.focus({ preventScroll: true }); };
+    // 15.67: po powrocie na ekran pole bywa zaznaczone tylko pozornie — łączymy je od nowa; utracone wraca od razu, nie po 3 s.
+    const again = () => { if (document.visibilityState === 'visible') { field?.blur(); focus(); } };
+    let lost = null;
+    const blurred = () => { clearTimeout(lost); lost = setTimeout(focus, 0); };
     window.addEventListener('keydown', keydown);
     window.addEventListener('pointerup', focus);
+    document.addEventListener('visibilitychange', again);
     field?.addEventListener('input', typed);
+    field?.addEventListener('blur', blurred);
     focus();
     const keep = setInterval(focus, 3000);
-    return () => { reader.dispose(); clearInterval(keep); window.removeEventListener('keydown', keydown); window.removeEventListener('pointerup', focus); field?.removeEventListener('input', typed); };
+    return () => {
+      reader.dispose(); clearInterval(keep); clearTimeout(lost);
+      window.removeEventListener('keydown', keydown);
+      window.removeEventListener('pointerup', focus);
+      document.removeEventListener('visibilitychange', again);
+      field?.removeEventListener('input', typed);
+      field?.removeEventListener('blur', blurred);
+    };
   }, [handleCard]);
 
   // Ekran nie gaśnie, jeśli iPad to obsługuje (iPadOS 16.4+); w starszych decyduje „Automatyczna blokada: Nigdy”.

@@ -123,6 +123,18 @@ function CloseMonth({ groups }) {
   );
 }
 
+// 15.67: iPad milczy ponad 15 minut (rozładowany, bez Wi-Fi albo zamknięty) — bez tego nikt by tego nie zauważył.
+function SilentDevice({ device, date }) {
+  if (!device) return null;
+  const seen = device.lastSeenAt ? warsawParts(device.lastSeenAt) : null;
+  const since = seen ? `nie łączy się od ${seen.date === date ? '' : `${showDate(seen.date).slice(0, 5)}, `}${showTime(seen.time)}` : 'jeszcze się nie połączył';
+  return (
+    <div className="wtMissing" role="status" data-testid="work-time-device-silent">
+      <span><strong>{device.name} {since}.</strong> Lista może być niepełna. Sprawdź ładowarkę i Wi-Fi. Odbicia zapisane na iPadzie wyślą się same.</span>
+    </div>
+  );
+}
+
 function TodayTab({ overview, now, onEdit, onAdd }) {
   const today = buildToday(overview, now);
   return (
@@ -134,6 +146,7 @@ function TodayTab({ overview, now, onEdit, onAdd }) {
         </div>
         <button type="button" className="btn" onClick={() => onAdd(today.date)}>Dodaj godziny</button>
       </div>
+      <SilentDevice device={today.silentDevice} date={today.date} />
       {today.missing.map((entry) => {
         const person = listPeople(overview).find((item) => item.id === entry.profile_id) || { id: '', name: entry.person_name };
         return (

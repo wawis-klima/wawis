@@ -86,7 +86,7 @@ export function describePunch(result) {
   if (result.outcome === 'end') {
     return { tone: 'end', title: `Do widzenia, ${result.name}`, big: `Koniec ${time}`, note: Number.isFinite(result.day_minutes) ? `Dziś ${formatMinutes(result.day_minutes)}` : '' };
   }
-  if (result.outcome === 'repeat') return { tone: 'repeat', title: result.name, big: `Już odbite: ${result.previous === 'end' ? 'koniec' : 'start'} ${time}`, note: '' };
+  if (result.outcome === 'repeat') return { tone: 'repeat', title: result.name, big: `Już odbite: ${result.previous === 'end' ? 'koniec' : 'start'} ${time}`, note: result.early ? 'Wychodzisz wcześniej? Zgłoś to szefowi.' : '' };
   if (result.outcome === 'covered') return { tone: 'repeat', title: result.name, big: `Zapisane ${time}`, note: '' };
   if (result.outcome === 'saved') return { tone: 'saved', title: result.name || 'Zapisano', big: `Zapisane ${time}`, note: 'Brak internetu. Odbicie wyśle się samo.' };
   return { tone: 'unknown', title: 'Nieznany brelok', big: result.card_tail ? `Numer …${result.card_tail}` : 'Spróbuj ponownie', note: 'Zgłoś się do szefa.' };

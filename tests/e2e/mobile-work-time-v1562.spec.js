@@ -133,6 +133,23 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
+  test('15.67: iPad milczy ponad 15 minut — ostrzeżenie w „Dziś”, znika po połączeniu', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    const seen = (at) => page.evaluate((value) => { window.__KLIMA_MOCK_SUPABASE__.mutate((store) => { store.work_time_devices[0].last_seen_at = value; }); document.dispatchEvent(new Event('visibilitychange')); }, at);
+    await page.getByTestId('work-time-open').click();
+    await expect(page.getByTestId('work-time-at-work')).toBeVisible();
+    const warning = page.getByTestId('work-time-device-silent');
+    await expect(warning).toHaveCount(0);
+    await seen('2026-12-28T07:16:00Z');
+    await expect(warning).toContainText('iPad przy wejściu nie łączy się od 8:16.');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await seen('2026-12-27T19:24:00Z');
+    await expect(warning).toContainText('nie łączy się od 27.12, 20:24.');
+    await seen('2026-12-28T11:29:00Z');
+    await expect(warning).toHaveCount(0);
+  });
+
   test('administrator: menu pod inicjałami — tryb ciemny i wylogowanie', async ({ page }) => {
     await login(page, ADMIN);
     const menu = page.getByTestId('user-menu');

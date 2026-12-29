@@ -86,6 +86,19 @@ export function listPeople(overview) {
     .sort((left, right) => left.name.localeCompare(right.name, 'pl'));
 }
 
+/**
+ * 15.67: iPad przy wejściu łączy się co 5 minut. Gdy milczy ponad 15 minut, administrator widzi to w „Dziś”
+ * (właściciel 29.12.2026). Liczy się ostatnio używany iPad i czas serwera, więc telefon bez internetu nie wywoła fałszywego alarmu.
+ */
+export const DEVICE_SILENT_MINUTES = 15;
+export function findSilentDevice(overview) {
+  const seen = (device) => new Date(device.last_seen_at || device.created_at).getTime();
+  const device = (overview?.devices || []).slice().sort((left, right) => seen(right) - seen(left))[0];
+  if (!device || !overview.server_time) return null;
+  const silent = new Date(overview.server_time).getTime() - seen(device) > DEVICE_SILENT_MINUTES * 60_000;
+  return silent ? { name: device.name, lastSeenAt: device.last_seen_at || null } : null;
+}
+
 export function buildToday(overview, now = Date.now()) {
   const today = warsawParts(new Date(now)).date;
   const rows = listPeople(overview).map((person) => {
@@ -104,7 +117,7 @@ export function buildToday(overview, now = Date.now()) {
   const expected = rows.filter((row) => row.hasCard);
   const missing = (overview?.entries || []).map((entry) => describeEntry(entry, now)).filter((entry) => entry.missingEnd)
     .sort((left, right) => String(left.started_at).localeCompare(String(right.started_at)));
-  return { date: today, rows, atWork: rows.filter((row) => row.state === 'work').length, expected: expected.length, missing, close: findClosePunches(overview, (date) => date === today) };
+  return { date: today, rows, atWork: rows.filter((row) => row.state === 'work').length, expected: expected.length, missing, close: findClosePunches(overview, (date) => date === today), silentDevice: findSilentDevice(overview) };
 }
 
 /**
