@@ -1,3 +1,10 @@
+## 15.67
+- **Drugie przyłożenie breloka rano nie kończy pracy** (właściciel 29.12.2026: „na pewno nie będzie to, że pracownik był tylko godzinę w pracy, więc trzeba napisać, że już odbite”). Przez 90 minut od pierwszego wejścia w danym dniu iPad pokazuje „Już odbite: start 6:58”, a godziny się nie zmieniają. Kto naprawdę wychodzi wcześniej, widzi „Zgłoś to szefowi”, a godzinę wpisuje administrator.
+- Zasada dotyczy tylko pierwszego wejścia dnia. Powrót po południu i szybkie wyjście liczą się normalnie.
+- **Dotknięcie ekranu iPada nie odłącza już czytnika.** Wcześniej na starszym iPadzie czytnik mógł po dotknięciu na chwilę przestać reagować.
+- **„Dziś” ostrzega, gdy iPad przy wejściu nie łączy się ponad 15 minut**, i podaje od kiedy.
+- Baza: zmieniona treść jednej funkcji (odbicie). Tabele, dane i uprawnienia bez zmian. Rejestrator ma numer 2, więc iPad raz wczyta się od nowa.
+
 ## 15.66
 - **iPad przy wejściu nie odświeża się przy zwykłych aktualizacjach WAWIS** (właściciel 29.12.2026: „żeby nam się tam nic nie zmieniało”). Rejestrator ma własny numer, widoczny na dole ekranu („Rejestrator 1”). iPad wczytuje się od nowa tylko wtedy, gdy zmieni się ten numer, i nigdy w trakcie czyjegoś odbicia.
 - Nowy test pilnuje, żeby nikt nie zmienił ekranu iPada przy okazji innej poprawki: bez świadomego podniesienia numeru rejestratora wydanie nie przejdzie.

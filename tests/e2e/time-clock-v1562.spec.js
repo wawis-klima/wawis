@@ -44,6 +44,7 @@ async function fakeServer(page) {
       let result;
       if (!name) result = { outcome: 'unknown', at, card_tail: body.card.slice(-4) };
       else if (started === undefined) { server.open.set(body.card, at); result = { outcome: 'start', name, at }; }
+      else if (server.early) result = { outcome: 'repeat', name, at: started, previous: 'start', early: true };
       else if (server.repeat) result = { outcome: 'repeat', name, at: started, previous: 'start' };
       else { server.open.delete(body.card); result = { outcome: 'end', name, at, day_minutes: 512 }; }
       server.results.set(body.clientId, result);
@@ -207,6 +208,29 @@ test('zgubiona odpowiedź, awaria serwera i wolna sieć nie zapisują odbicia dw
   await expect(tone(page)).toHaveAttribute('data-tone', 'wait');
   await expect(tone(page)).toHaveAttribute('data-tone', 'saved', { timeout: 6000 });
   await expect(tone(page)).toHaveAttribute('data-tone', 'end', { timeout: 6000 });
+});
+
+test('15.67: dotknięcie ekranu nie odłącza czytnika; pomyłkowe drugie przyłożenie mówi, że start już jest', async ({ page }) => {
+  const server = await fakeServer(page);
+  await openTimeClock(page);
+  const field = page.getByTestId('time-clock-reader');
+  await page.evaluate(() => { window.__blurs = 0; document.querySelector('[data-testid="time-clock-reader"]').addEventListener('blur', () => { window.__blurs += 1; }); });
+  for (const [x, y] of [[380, 400], [20, 20], [740, 1000]]) {
+    await page.touchscreen.tap(x, y);
+    expect(await page.evaluate(() => [document.activeElement?.dataset?.testid, window.__blurs])).toEqual(['time-clock-reader', 0]);
+  }
+  // Utracone zaznaczenie wraca od razu, a po powrocie na ekran łączy się od nowa.
+  await field.evaluate((node) => node.blur());
+  await expect(field).toBeFocused({ timeout: 1000 });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(field).toBeFocused({ timeout: 1000 });
+  await tap(page, '0011112222');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Dzień dobry, Jan');
+  server.early = true;
+  await tap(page, '0011112222');
+  await expect(page.getByTestId('time-clock-big')).toHaveText('Już odbite: start 12:30');
+  await expect(page.getByTestId('time-clock-note')).toHaveText('Wychodzisz wcześniej? Zgłoś to szefowi.');
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth, document.documentElement.scrollHeight <= window.innerHeight])).toEqual([true, true]);
 });
 
 test('15.66: nowa wersja WAWIS nie przeładowuje iPada; nowy numer rejestratora tak, ale nie w trakcie odbicia', async ({ page }) => {
