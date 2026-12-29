@@ -123,7 +123,45 @@ export function buildToday(overview, now = Date.now()) {
   const expected = rows.filter((row) => row.hasCard);
   const missing = (overview?.entries || []).map((entry) => describeEntry(entry, now)).filter((entry) => entry.missingEnd)
     .sort((left, right) => String(left.started_at).localeCompare(String(right.started_at)));
-  return { date: today, rows, atWork: rows.filter((row) => row.state === 'work').length, expected: expected.length, missing };
+  return { date: today, rows, atWork: rows.filter((row) => row.state === 'work').length, expected: expected.length, missing, close: findClosePunches(overview, (date) => date === today) };
+}
+
+/**
+ * 15.65: breloki dwóch osób odbite niemal jednocześnie (właściciel 29.12.2026). To tylko wskazówka dla administratora:
+ * rano wszyscy przychodzą na 7:00, więc para mogła po prostu wejść razem. Liczą się wyłącznie odbicia z breloka,
+ * nie godziny wpisane ręcznie. Bez kamery i bez danych biometrycznych (art. 22(1b) Kodeksu pracy, stanowisko UODO).
+ */
+export const CLOSE_PUNCH_SECONDS = 5;
+export function findClosePunches(overview, matches = () => true) {
+  const punches = [];
+  for (const entry of overview?.entries || []) {
+    const person = entry.profile_id || `name:${entry.person_name}`;
+    const name = (overview?.people || []).find((item) => item.id === entry.profile_id)?.name || entry.person_name;
+    if (entry.start_source === 'card' && entry.started_at) punches.push({ person, name, at: new Date(entry.started_at).getTime() });
+    if (entry.end_source === 'card' && entry.ended_at) punches.push({ person, name, at: new Date(entry.ended_at).getTime() });
+  }
+  punches.sort((left, right) => left.at - right.at);
+  const pairs = [];
+  punches.forEach((first, index) => {
+    for (let next = index + 1; next < punches.length && punches[next].at - first.at <= CLOSE_PUNCH_SECONDS * 1000; next += 1) {
+      const second = punches[next];
+      const moment = warsawParts(first.at);
+      if (second.person === first.person || !moment || !matches(moment.date)) continue;
+      const [one, two] = [first, second].sort((left, right) => left.name.localeCompare(right.name, 'pl') || left.person.localeCompare(right.person));
+      pairs.push({ key: `${one.person}|${two.person}`, names: `${one.name} i ${two.name}`, date: moment.date, time: moment.time, seconds: Math.round((second.at - first.at) / 1000) });
+    }
+  });
+  return pairs;
+}
+
+/** Te same pary razem, najczęstsze pierwsze — dopiero powtarzanie się pary coś mówi. */
+export function groupClosePunches(pairs) {
+  const groups = new Map();
+  for (const pair of pairs) {
+    if (!groups.has(pair.key)) groups.set(pair.key, { key: pair.key, names: pair.names, moments: [] });
+    groups.get(pair.key).moments.push(pair);
+  }
+  return [...groups.values()].sort((left, right) => right.moments.length - left.moments.length || left.names.localeCompare(right.names, 'pl'));
 }
 
 export const monthOf = (value = Date.now()) => warsawParts(new Date(value)).date.slice(0, 7);
@@ -164,7 +202,7 @@ export function buildMonth(overview, month, now = Date.now()) {
       missing: days.filter((day) => day.missingEnd).length,
     };
   }).filter((row) => row.days.length || (!row.person.removed && (row.person.role === 'Pracownik' || row.person.cards?.length)));
-  return { month, people, minutes: people.reduce((sum, row) => sum + row.minutes, 0) };
+  return { month, people, minutes: people.reduce((sum, row) => sum + row.minutes, 0), close: groupClosePunches(findClosePunches(overview, (date) => date.startsWith(month))) };
 }
 
 // ---------- Baza ----------

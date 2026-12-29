@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.65 — dwa breloki prawie jednocześnie (właściciel 29.12.2026)
+
+- Właściciel wybrał wersję bez kamery. Odcisk palca, wzór twarzy i porównywanie twarzy odpadają: to dane biometryczne, a UODO wyklucza je przy ewidencji czasu pracy. Zwykłe zdjęcie przy odbiciu tylko po osobnej decyzji właściciela i po sprawdzeniu prawnym.
+- Informacja jest neutralna („mogli wejść razem”) i tylko dla administratora w „Godzinach” — nie na iPadzie, nie przy zegarze, nie na wydruku.
+- Liczone na ekranie z istniejących wpisów (`findClosePunches`, 5 s, tylko źródło `card`), bez zmian w bazie.
+
 ## 15.64 — iPad przy wejściu tylko do odbijania (właściciel 28.12.2026)
 
 - „Ma być tylko rejestrator, żeby nikt nie mógł nic pokombinować.” Na iPadzie z podpisem „iPad” administrator nie ma wejścia do całej aplikacji. Nie przywracać przycisku z 15.63.

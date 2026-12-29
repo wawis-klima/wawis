@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildEntryTimes, buildMonth, buildToday, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, shiftMonth, warsawParts, warsawToIso,
+  buildEntryTimes, buildMonth, buildToday, findClosePunches, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, shiftMonth, warsawParts, warsawToIso,
 } from '../src/modules/work-time.js';
 import { buildMonthPrintHtml } from '../src/modules/work-time-print.js';
 import { callTimeClock, createCardReader, describePunch, isCard, normalizeCard, readQueue, writeQueue } from '../src/time-clock/time-clock-api.js';
@@ -115,6 +115,28 @@ assert.match(mobileApp, /!isAdmin && !\["jobs", "fuel", "pricelist"\]\.includes\
 // Ekran iPada: tylko odbijanie — bez klienta bazy, montaży i kontrahentów.
 for (const file of ['TimeClockPage.jsx', 'time-clock-api.js', 'time-clock-device.js']) assert.doesNotMatch(read(`src/time-clock/${file}`), /supabase\.js|supabase-js|contractors|jobs/, file);
 assert.match(read('src/main.jsx'), /if \(timeClockDevice\) return bootTimeClock\(\)/);
+
+// ---------- 15.65: dwa breloki prawie jednocześnie ----------
+const second = (time, extra) => new Date(new Date(at('2026-12-28', time)).getTime() + extra * 1000).toISOString();
+const punched = (person, started_at, ended_at, extra = {}) => ({ id: `${person}${started_at}`, profile_id: person, person_name: person, work_date: '2026-12-28', started_at, ended_at, start_source: 'card', end_source: ended_at ? 'card' : null, changes: [], ...extra });
+const crowd = { people: overview.people, entries: [
+  punched('jan', second('06:58', 10), second('15:30', 0)), punched('ewa', second('06:58', 13), second('15:30', 6)),
+  punched('szef', second('06:58', 18), null),
+] };
+assert.deepEqual(findClosePunches(crowd).map((pair) => [pair.names, pair.time, pair.seconds]), [['Ewa i Jan', '06:58', 3], ['Ewa i Szef', '06:58', 5]], 'do 5 sekund; 6 i 8 sekund już nie');
+assert.deepEqual(findClosePunches({ people: [], entries: [punched('jan', second('06:58', 0), second('06:58', 4))] }), [], 'ta sama osoba to nie para');
+assert.deepEqual(findClosePunches({ people: [], entries: [punched('jan', second('06:58', 0), null), punched('ewa', second('06:58', 1), null, { start_source: 'admin' })] }), [], 'godziny wpisane ręcznie się nie liczą');
+assert.deepEqual(findClosePunches({ people: [], entries: [punched('jan', second('06:58', 0), second('15:30', 0)), punched('ewa', second('07:20', 0), second('15:30', 2))] }).map((pair) => pair.time), ['15:30'], 'wyjścia też');
+const crowdToday = buildToday(crowd, now);
+assert.equal(crowdToday.close.length, 2);
+assert.equal(buildToday(overview, now).close.length, 0);
+const crowdMonth = buildMonth(crowd, '2026-12', now);
+assert.deepEqual(crowdMonth.close.map((group) => [group.names, group.moments.length]), [['Ewa i Jan', 1], ['Ewa i Szef', 1]]);
+assert.deepEqual(buildMonth(crowd, '2026-11', now).close, []);
+assert.doesNotMatch(buildMonthPrintHtml(crowdMonth, now), /jednocześnie|odstęp/, 'księgowa tego nie widzi');
+// Nigdy kamera ani rozpoznawanie twarzy (UODO: danych biometrycznych nie wolno używać do ewidencji czasu pracy).
+for (const file of ['src/time-clock/TimeClockPage.jsx', 'src/time-clock/time-clock-api.js', 'src/modules/work-time.js']) assert.doesNotMatch(read(file), /getUserMedia|FaceDetector|mediaDevices/, file);
+assert.doesNotMatch(read('src/time-clock/TimeClockPage.jsx') + read('src/mobile791/components/jobs/WorkTimeClockButton.jsx'), /ClosePunch/, 'na iPadzie i przy zegarze nic nie pokazujemy');
 
 // ---------- 15.63: iPad mini podaje się za telefon ----------
 assert.equal(isIpadUserAgent('Mozilla/5.0 (iPad; CPU OS 15_8_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'), true);

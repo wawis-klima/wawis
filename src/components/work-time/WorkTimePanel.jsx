@@ -92,6 +92,37 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
   );
 }
 
+const times = (count) => (count === 1 ? '1 raz' : `${count} razy`);
+const CLOSE_NOTE = 'Mogli po prostu wejść razem. Zwróć uwagę, gdy ta sama para powtarza się często.';
+
+// 15.65: spokojna informacja, nie alarm — bez licznika przy zegarze i bez wydruku.
+function CloseToday({ pairs }) {
+  if (!pairs.length) return null;
+  return (
+    <div className="wtClose" data-testid="work-time-close-today">
+      <strong>Dwa breloki prawie jednocześnie</strong>
+      {pairs.map((pair) => <p key={`${pair.key}-${pair.time}-${pair.seconds}`}>{showTime(pair.time)}: {pair.names} (odstęp {pair.seconds} s)</p>)}
+      <p className="wtMuted">{CLOSE_NOTE}</p>
+    </div>
+  );
+}
+
+function CloseMonth({ groups }) {
+  if (!groups.length) return null;
+  const total = groups.reduce((sum, group) => sum + group.moments.length, 0);
+  return (
+    <details className="wtPerson" data-testid="work-time-close-month">
+      <summary><strong>Dwa breloki prawie jednocześnie: {times(total)}</strong><span className="wtMuted">{CLOSE_NOTE}</span></summary>
+      {groups.map((group) => (
+        <div key={group.key} className="wtCloseGroup">
+          <strong>{group.names}: {times(group.moments.length)}</strong>
+          <span className="wtMuted">{group.moments.map((pair) => `${showDate(pair.date).slice(0, 5)} o ${showTime(pair.time)} (${pair.seconds} s)`).join(', ')}</span>
+        </div>
+      ))}
+    </details>
+  );
+}
+
 function TodayTab({ overview, now, onEdit, onAdd }) {
   const today = buildToday(overview, now);
   return (
@@ -133,6 +164,7 @@ function TodayTab({ overview, now, onEdit, onAdd }) {
           </li>
         ))}
       </ul>
+      <CloseToday pairs={today.close} />
       {today.rows.length ? null : <p className="wtMuted">Brak pracowników z brelokiem. Przypisz breloki w zakładce „Breloki i iPad”.</p>}
     </div>
   );
@@ -214,6 +246,7 @@ function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, o
         </div>
       )}
       {corrected ? <p className="wtMuted">* godziny poprawione ręcznie</p> : null}
+      <CloseMonth groups={report.close} />
     </div>
   );
 }
