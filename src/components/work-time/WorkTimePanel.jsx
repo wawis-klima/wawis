@@ -3,14 +3,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppModal from '../../mobile791/components/modals/AppModal.jsx';
 import {
-  COUNT_NOTE, assignWorkTimeCard, buildEntryTimes, buildMonth, buildToday, cancelWorkTimeEntry, dayName, entryMinutes, formatDayLabel, formatMinutes, listPeople,
-  loadWorkTime, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeEntry, shiftDate, shiftMonth, showDate, showTime, warsawParts,
+  ABSENCE_KINDS, COUNT_NOTE, NORM_NOTE, absenceLabel, absenceTotals, assignWorkTimeCard, balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, cancelWorkTimeAbsence, cancelWorkTimeEntry,
+  countWorkdays, dayName, daysText, entryMinutes, formatDayLabel, formatHours, formatMinutes, holidayName, holidaysText, listPeople, loadWorkTime, loadWorkTimeLeave, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeAbsence, saveWorkTimeEntry, saveWorkTimeLeave, shiftDate, shiftMonth, showDate, showTime, warsawParts,
 } from '../../modules/work-time.js';
 import { printMonth } from '../../modules/work-time-print.js';
 import { startTimeClock } from '../../time-clock/start-time-clock.js';
 import './work-time.css';
 
-const TABS = [['today', 'Dziś'], ['month', 'Miesiąc'], ['cards', 'Breloki i iPad']];
+const TABS = [['today', 'Dziś'], ['month', 'Miesiąc'], ['leave', 'Urlopy'], ['cards', 'Breloki i iPad']];
 const REFRESH_MS = 60_000;
 const range = (entry) => `${showTime(entry.from)}–${entry.to ? showTime(entry.to) : entry.open ? 'w pracy' : 'brak wyjścia'}${entry.nextDay ? ' (nast. dnia)' : ''}`;
 const stamp = (value) => { const parts = warsawParts(value); return parts ? `${showDate(parts.date).slice(0, 5)} o ${showTime(parts.time)}` : ''; };
@@ -97,6 +97,77 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
   );
 }
 
+// 15.69: urlop, L4 i inne wolne — cały dzień, od–do. Poprawka zostawia w bazie ślad poprzedniego wpisu.
+function AbsenceModal({ supabase, target, people, onClose, onSaved, onHours }) {
+  const { absence, person } = target;
+  const [form, setForm] = useState(() => ({
+    profileId: person?.id || '', kind: absence?.kind || 'vacation', from: absence?.date_from || target.date || '', to: absence?.date_to || target.date || '', note: absence?.note || '',
+  }));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [removing, setRemoving] = useState(false);
+  const set = (key) => (event) => {
+    const { value } = event.target;
+    setError('');
+    // Przesunięcie pierwszego dnia za ostatni przesuwa też ostatni, żeby nie trzeba było poprawiać obu.
+    setForm((current) => ({ ...current, [key]: value, ...(key === 'from' && value && (!current.to || current.to < value) ? { to: value } : {}) }));
+  };
+  const valid = form.from && form.to && form.from <= form.to && form.to <= shiftDate(form.from, 366);
+
+  async function run(kind, action) {
+    if (busy) return;
+    if (kind === 'save') {
+      if (!absence && !form.profileId) { setError('Wybierz pracownika.'); return; }
+      if (!form.from || !form.to) { setError('Podaj pierwszy i ostatni dzień.'); return; }
+      if (form.to < form.from) { setError('Ostatni dzień nie może być przed pierwszym.'); return; }
+      if (form.kind === 'other' && form.note.trim().length < 3) { setError('Wpisz, co to za nieobecność.'); return; }
+    }
+    setBusy(kind); setError('');
+    try { await action(); await onSaved(); } catch (failure) { setError(failure.message); setBusy(''); }
+  }
+  const save = () => run('save', () => saveWorkTimeAbsence({ supabase, absenceId: absence?.id || null, profileId: absence ? null : form.profileId, kind: form.kind, from: form.from, to: form.to, note: form.note.trim() }));
+
+  return (
+    <AppModal open onClose={busy ? undefined : onClose} contentClassName="card modal wtModal" closeOnOverlay={false}>
+      <div data-testid="work-time-absence-modal">
+        <h3 className="wtModalTitle">{absence ? `Popraw wolne: ${person.name}` : 'Dodaj wolne'}</h3>
+        {absence ? null : (
+          <label className="wtField">Pracownik
+            <select className="input" value={form.profileId} onChange={set('profileId')}>
+              <option value="">Wybierz…</option>
+              {people.filter((item) => !item.removed).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+        )}
+        <label className="wtField">Rodzaj
+          <select className="input" value={form.kind} onChange={set('kind')}>{ABSENCE_KINDS.map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}</select>
+        </label>
+        <div className="wtFieldRow">
+          <label className="wtField">Pierwszy dzień<input className="input" type="date" value={form.from} onChange={set('from')} /></label>
+          <label className="wtField">Ostatni dzień<input className="input" type="date" value={form.to} min={form.from || undefined} onChange={set('to')} /></label>
+        </div>
+        <p className="wtMuted" data-testid="work-time-absence-days">{valid ? `Dni robocze: ${countWorkdays(form.from, form.to)}` : ''}</p>
+        <label className="wtField">{form.kind === 'other' ? 'Co to za nieobecność' : 'Uwagi (niewymagane)'}<input className="input" type="text" maxLength={300} value={form.note} onChange={set('note')} /></label>
+        {error ? <p className="wtError" role="alert">{error}</p> : null}
+        <div className="wtModalActions">
+          <button type="button" className="btn" disabled={Boolean(busy)} onClick={onClose}>Anuluj</button>
+          <button type="button" className="btn primary" disabled={Boolean(busy)} onClick={save}>{busy === 'save' ? 'Zapisywanie…' : 'Zapisz'}</button>
+        </div>
+        {target.blank ? <button type="button" className="wtLink" onClick={() => onHours(person, target.date)}>Był w pracy? Wpisz godziny</button> : null}
+        {absence ? (removing ? (
+          <div className="wtRemove">
+            <p>Usunąć to wolne? Dni wrócą do normy.</p>
+            <div className="wtModalActions">
+              <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => setRemoving(false)}>Nie</button>
+              <button type="button" className="btn danger" disabled={Boolean(busy)} onClick={() => run('remove', () => cancelWorkTimeAbsence({ supabase, absenceId: absence.id }))}>{busy === 'remove' ? 'Usuwanie…' : 'Tak, usuń'}</button>
+            </div>
+          </div>
+        ) : <button type="button" className="wtLink" onClick={() => setRemoving(true)}>Usuń to wolne</button>) : null}
+      </div>
+    </AppModal>
+  );
+}
+
 const times = (count) => (count === 1 ? '1 raz' : `${count} razy`);
 const CLOSE_NOTE = 'Mogli po prostu wejść razem. Zwróć uwagę, gdy ta sama para powtarza się często.';
 
@@ -140,16 +211,27 @@ function SilentDevice({ device, date }) {
   );
 }
 
-function TodayTab({ overview, now, onEdit, onAdd }) {
+function stateLabel(row) {
+  if (row.state === 'work') return 'W pracy';
+  if (row.state === 'done') return 'Po pracy';
+  if (row.state === 'off') return absenceLabel(row.absence);
+  if (!row.hasCard) return 'Bez breloka';
+  return row.state === 'free' ? 'Wolne' : 'Nie odbił się';
+}
+
+function TodayTab({ overview, now, onEdit, onAdd, onAbsence }) {
   const today = buildToday(overview, now);
   return (
     <div className="wtToday">
       <div className="wtSummary">
         <div>
-          <div className="wtSummaryDay">{formatDayLabel(today.date)}</div>
+          <div className="wtSummaryDay">{formatDayLabel(today.date)}{today.holiday ? `, ${today.holiday}` : ''}</div>
           <div className="wtSummaryBig" data-testid="work-time-at-work">W pracy: {today.atWork}{today.expected ? ` z ${today.expected}` : ''}</div>
         </div>
-        <button type="button" className="btn" onClick={() => onAdd(today.date)}>Dodaj godziny</button>
+        <div className="wtSummaryActions">
+          <button type="button" className="btn" onClick={() => onAdd(today.date)}>Dodaj godziny</button>
+          <button type="button" className="btn" onClick={() => onAbsence({ date: today.date })}>Dodaj wolne</button>
+        </div>
       </div>
       <SilentDevice device={today.silentDevice} date={today.date} />
       {today.missing.map((entry) => {
@@ -166,8 +248,11 @@ function TodayTab({ overview, now, onEdit, onAdd }) {
           <li key={row.person.id} className="wtRow" data-testid="work-time-today-row" data-state={row.state}>
             <div className="wtRowHead">
               <strong>{row.person.name}</strong>
-              <span className={`wtState wtState--${row.state}`}>{row.state === 'work' ? 'W pracy' : row.state === 'done' ? 'Po pracy' : row.hasCard ? 'Nie odbił się' : 'Bez breloka'}</span>
+              <span className={`wtState wtState--${row.state}`}>{stateLabel(row)}</span>
             </div>
+            {row.absence ? (
+              <div className="wtRowBody"><button type="button" className="wtTime" onClick={() => onAbsence({ absence: row.absence, person: row.person })}>{absenceLabel(row.absence)}{row.absence.date_to > today.date ? ` do ${showDate(row.absence.date_to).slice(0, 5)}` : ', dziś'}</button></div>
+            ) : null}
             {row.entries.length ? (
               <div className="wtRowBody">
                 {row.entries.map((entry) => (
@@ -207,17 +292,47 @@ function DayCell({ day, person, onEdit }) {
   );
 }
 
+function AbsenceChip({ absence, person, onAbsence, long = false }) {
+  return (
+    <button type="button" className="wtTime wtTime--off" data-testid="work-time-absence" onClick={() => onAbsence({ absence, person })} aria-label={`Popraw wolne: ${person.name}, ${absence.label}, ${showDate(absence.date_from)}–${showDate(absence.date_to)}`}>
+      {absence.label}{long && absence.to > absence.from ? ` do ${showDate(absence.to).slice(0, 5)}` : ''}
+    </button>
+  );
+}
+
+// Dzień roboczy bez odbicia i bez wolnego: jedno dotknięcie i wybór, czy to było wolne, czy brakujące godziny.
+function BlankChip({ date, person, onAbsence }) {
+  return <button type="button" className="wtTime wtTime--missing" data-testid="work-time-blank" onClick={() => onAbsence({ person, date, blank: true })} aria-label={`Uzupełnij: ${person.name}, ${showDate(date)}`}>Bez wpisu</button>;
+}
+
 const totals = (row) => [
   `${row.days.length} ${row.days.length === 1 ? 'dzień' : 'dni'}`,
+  ...absenceTotals(row.absences),
   row.lateDays ? `spóźnienia: ${row.lateDays} (${row.lateMinutes} min)` : '',
   row.missing ? `brak wyjścia: ${row.missing}` : '',
+  row.balance?.blank.length ? `bez wpisu: ${row.balance.blank.length}` : '',
 ].filter(Boolean).join(', ');
 
-function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, onAdd }) {
+function PersonDays({ row, onEdit, onAbsence }) {
+  const items = [
+    ...row.days.map((day) => ({ key: `d-${day.date}`, date: day.date, body: <DayCell day={day} person={row.person} onEdit={onEdit} /> })),
+    ...row.absences.map((absence) => ({ key: absence.id, date: absence.from, body: <><AbsenceChip absence={absence} person={row.person} onAbsence={onAbsence} long /><span className="wtDayTotal">dni robocze: {absence.workdays}</span></> })),
+    ...(row.balance?.blank || []).map((date) => ({ key: `b-${date}`, date, body: <BlankChip date={date} person={row.person} onAbsence={onAbsence} /> })),
+  ].sort((left, right) => left.date.localeCompare(right.date));
+  return items.map((item) => (
+    <div key={item.key} className="wtDay">
+      <span className="wtDayName">{showDate(item.date).slice(0, 5)} <small>{dayName(item.date).slice(0, 3)}.</small></span>
+      <span className="wtDayBody">{item.body}</span>
+    </div>
+  ));
+}
+
+function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, onAdd, onAbsence }) {
   const report = buildMonth(overview, month, now);
   const { from, to } = monthRange(month);
   const dates = [];
   for (let date = from; date <= to; date = shiftDate(date, 1)) dates.push(date);
+  const startDate = month === monthOf(now) ? warsawParts(new Date(now)).date : from;
   const corrected = report.people.some((row) => row.days.some((day) => day.entries.some((entry) => entry.corrected)));
   return (
     <div className="wtMonth">
@@ -225,22 +340,20 @@ function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, o
         <div className="wtMonthNav">
           <button type="button" className="btn" aria-label="Poprzedni miesiąc" onClick={() => setMonth(shiftMonth(month, -1))}>‹</button>
           <strong data-testid="work-time-month">{monthLabel(month)}</strong>
-          <button type="button" className="btn" aria-label="Następny miesiąc" disabled={month >= monthOf(now)} onClick={() => setMonth(shiftMonth(month, 1))}>›</button>
+          <button type="button" className="btn" aria-label="Następny miesiąc" disabled={month >= shiftMonth(monthOf(now), 12)} onClick={() => setMonth(shiftMonth(month, 1))}>›</button>
         </div>
         <div className="wtMonthActions">
-          <button type="button" className="btn" onClick={() => onAdd(month === monthOf(now) ? warsawParts(new Date(now)).date : from)}>Dodaj godziny</button>
+          <button type="button" className="btn" onClick={() => onAdd(startDate)}>Dodaj godziny</button>
+          <button type="button" className="btn" onClick={() => onAbsence({ date: startDate })}>Dodaj wolne</button>
           {isMobile ? null : <button type="button" className="btn primary" disabled={loading || !report.people.length} onClick={() => printMonth(report)}>Drukuj</button>}
         </div>
       </div>
+      <p className="wtMuted" data-testid="work-time-norm">Norma miesiąca: {formatHours(report.norm.minutes)} ({report.norm.days} dni po 8 h).{report.norm.holidays.length ? ` Święta: ${holidaysText(report.norm)}.` : ''}</p>
       {!report.people.length ? <p className="wtMuted">{loading ? 'Ładowanie…' : 'Brak godzin w tym miesiącu.'}</p> : isMobile ? report.people.map((row) => (
         <details key={row.person.id} className="wtPerson" data-testid="work-time-month-person">
-          <summary><span className="wtRowHead"><strong>{row.person.name}</strong><strong>{formatMinutes(row.minutes)}</strong></span><span className="wtMuted">{totals(row)}</span></summary>
-          {row.days.map((day) => (
-            <div key={day.date} className="wtDay">
-              <span className="wtDayName">{showDate(day.date).slice(0, 5)} <small>{dayName(day.date).slice(0, 3)}.</small></span>
-              <span className="wtDayBody"><DayCell day={day} person={row.person} onEdit={onEdit} /></span>
-            </div>
-          ))}
+          <summary><span className="wtRowHead"><strong>{row.person.name}</strong><strong>{formatMinutes(row.minutes)}</strong></span><span className="wtMuted">{totals(row)}</span>
+            {row.balance ? <span className="wtBalance" data-testid="work-time-balance">{balanceText(row.balance)}</span> : null}</summary>
+          <PersonDays row={row} onEdit={onEdit} onAbsence={onAbsence} />
         </details>
       )) : (
         <div className="wtSheet" data-testid="work-time-sheet">
@@ -249,26 +362,120 @@ function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, o
             <tbody>
               {dates.map((date) => {
                 const weekend = [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
+                const holiday = holidayName(date);
                 return (
-                  <tr key={date} className={weekend ? 'wtWeekend' : ''}>
+                  <tr key={date} className={weekend || holiday ? 'wtWeekend' : ''}>
                     <th scope="row">{Number(date.slice(8))} <small>{dayName(date).slice(0, 3)}.</small></th>
                     {report.people.map((row) => {
                       const day = row.days.find((item) => item.date === date);
-                      return <td key={row.person.id}>{day ? <DayCell day={day} person={row.person} onEdit={onEdit} /> : null}</td>;
+                      const absence = weekend || holiday ? null : row.absences.find((item) => item.from <= date && item.to >= date);
+                      return (
+                        <td key={row.person.id}>
+                          {day ? <DayCell day={day} person={row.person} onEdit={onEdit} /> : null}
+                          {absence ? <AbsenceChip absence={absence} person={row.person} onAbsence={onAbsence} /> : null}
+                          {row.balance?.blank.includes(date) ? <BlankChip date={date} person={row.person} onAbsence={onAbsence} /> : null}
+                          {holiday && !day ? <span className="wtMuted">Święto</span> : null}
+                        </td>
+                      );
                     })}
                   </tr>
                 );
               })}
             </tbody>
             <tfoot><tr><th scope="row">Razem</th>{report.people.map((row) => (
-              <td key={row.person.id}><strong>{formatMinutes(row.minutes)}</strong><span className="wtMuted">{row.days.length} {row.days.length === 1 ? 'dzień' : 'dni'}{row.missing ? `, brak wyjścia: ${row.missing}` : ''}</span>
+              <td key={row.person.id}><strong>{formatMinutes(row.minutes)}</strong><span className="wtMuted">{row.days.length} {row.days.length === 1 ? 'dzień' : 'dni'}{row.missing ? `, brak wyjścia: ${row.missing}` : ''}{row.balance?.blank.length ? `, bez wpisu: ${row.balance.blank.length}` : ''}</span>
+                {row.absences.length ? <span className="wtMuted">{absenceTotals(row.absences).join(', ')}</span> : null}
+                {row.balance ? <span className="wtBalance" data-testid="work-time-balance">{balanceText(row.balance)}</span> : null}
                 {row.lateDays ? <span className="wtLate">Spóźnienia: {row.lateDays} ({row.lateMinutes} min)</span> : null}</td>
             ))}</tr></tfoot>
           </table>
         </div>
       )}
-      {report.people.length ? <p className="wtMuted" data-testid="work-time-count-note">{corrected ? '* godziny poprawione ręcznie. ' : ''}{COUNT_NOTE}</p> : null}
+      {report.people.length ? <p className="wtMuted" data-testid="work-time-count-note">{corrected ? '* godziny poprawione ręcznie. ' : ''}{COUNT_NOTE} {NORM_NOTE}</p> : null}
       <CloseMonth groups={report.close} />
+    </div>
+  );
+}
+
+// 15.69: ile urlopu ma każdy na rok, ile wykorzystał i ile zostało.
+function LimitModal({ supabase, target, onClose, onSaved }) {
+  const { person, year, limit, suggested } = target;
+  const [form, setForm] = useState(() => ({ carried: String(limit?.carried ?? suggested.carried ?? ''), days: String(limit?.days ?? suggested.days ?? '') }));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (key) => (event) => { const value = event.target.value.replace(/\D/g, '').slice(0, 2); setError(''); setForm((current) => ({ ...current, [key]: value })); };
+  async function save() {
+    if (busy) return;
+    if (form.days === '') { setError(`Wpisz, ile dni urlopu ma na ${year}. Zwykle 20 albo 26.`); return; }
+    setBusy(true); setError('');
+    try { await saveWorkTimeLeave({ supabase, profileId: person.id, year, carried: Number(form.carried || 0), days: Number(form.days) }); await onSaved(); } catch (failure) { setError(failure.message); setBusy(false); }
+  }
+  return (
+    <AppModal open onClose={busy ? undefined : onClose} contentClassName="card modal wtModal" closeOnOverlay={false}>
+      <div data-testid="work-time-limit-modal">
+        <h3 className="wtModalTitle">Urlop {year}: {person.name}</h3>
+        <div className="wtFieldRow">
+          <label className="wtField">Zostało z {year - 1}<input className="input" type="text" inputMode="numeric" value={form.carried} placeholder="0" onChange={set('carried')} /></label>
+          <label className="wtField">Na rok {year}<input className="input" type="text" inputMode="numeric" value={form.days} placeholder="np. 26" onChange={set('days')} /></label>
+        </div>
+        {!limit && suggested.carried !== null ? <p className="wtMuted">Podpowiedź z {year - 1}. Sprawdź i zapisz.</p> : null}
+        {error ? <p className="wtError" role="alert">{error}</p> : null}
+        <div className="wtModalActions">
+          <button type="button" className="btn" disabled={busy} onClick={onClose}>Anuluj</button>
+          <button type="button" className="btn primary" disabled={busy} onClick={save}>{busy ? 'Zapisywanie…' : 'Zapisz'}</button>
+        </div>
+      </div>
+    </AppModal>
+  );
+}
+
+function LeaveTab({ supabase, overview, now, revision, onAbsence, onLimit }) {
+  const thisYear = Number(warsawParts(new Date(now)).date.slice(0, 4));
+  const [year, setYear] = useState(thisYear);
+  const [leave, setLeave] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    loadWorkTimeLeave({ supabase, year }).then((data) => { if (active) { setLeave(data); setError(''); } }, (failure) => { if (active) setError(failure.message); });
+    return () => { active = false; };
+  }, [supabase, year, revision]);
+  const ready = leave?.year === year;
+  const rows = ready ? buildLeave(overview.people || [], leave, now) : [];
+  return (
+    <div className="wtMonth">
+      <div className="wtMonthBar">
+        <div className="wtMonthNav">
+          <button type="button" className="btn" aria-label="Poprzedni rok" onClick={() => setYear(year - 1)}>‹</button>
+          <strong data-testid="work-time-leave-year">Urlopy {year}</strong>
+          <button type="button" className="btn" aria-label="Następny rok" disabled={year > thisYear} onClick={() => setYear(year + 1)}>›</button>
+        </div>
+      </div>
+      {error ? <p className="wtError" role="alert">{error}</p> : !ready ? <p className="wtMuted">Ładowanie…</p> : null}
+      {rows.map((row) => (
+        <section key={row.person.id} className="wtBox" data-testid="work-time-leave-person">
+          <div className="wtRowHead">
+            <h3>{row.person.name}</h3>
+            {row.limit ? <strong className={row.left < 0 ? 'wtOver' : ''} data-testid="work-time-leave-left">{row.left < 0 ? `przekroczony o ${daysText(-row.left)}` : `zostało ${daysText(row.left)}`}</strong> : null}
+          </div>
+          {row.limit ? <p className="wtMuted">Na {year}: {row.limit.days}, z {year - 1}: {row.limit.carried}. Wykorzystane: {row.taken}, zaplanowane: {row.planned}.</p>
+            : <p className="wtMuted">Wpisz, ile urlopu zostało z {year - 1} i ile jest na {year}.{row.taken + row.planned ? ` Zaznaczone: ${daysText(row.taken + row.planned)}.` : ''}</p>}
+          {row.overdue ? <p className="wtLate">{`Z ${year - 1} zostało ${daysText(row.overdue)}. Termin: 30.09.${year}.`}</p> : null}
+          {row.vacations.length ? (
+            <div className="wtRowBody">{row.vacations.map((absence) => (
+              <button key={absence.id} type="button" className="wtTime wtTime--off" onClick={() => onAbsence({ absence, person: row.person })} aria-label={`Popraw urlop: ${row.person.name}, ${showDate(absence.date_from)}–${showDate(absence.date_to)}`}>
+                {showDate(absence.from).slice(0, 5)}{absence.to > absence.from ? `–${showDate(absence.to).slice(0, 5)}` : ''} ({daysText(absence.workdays)})
+              </button>
+            ))}</div>
+          ) : null}
+          {row.others.length ? <p className="wtMuted">{absenceTotals(row.others).join(', ')}</p> : null}
+          <div className="wtSummaryActions">
+            <button type="button" className={`btn ${row.limit ? '' : 'primary'}`} onClick={() => onLimit({ person: row.person, year, limit: row.limit, suggested: row.suggested })}>{row.limit ? 'Zmień limit' : 'Wpisz limit'}</button>
+            <button type="button" className="btn" onClick={() => onAbsence({ person: row.person, date: '' })}>Dodaj wolne</button>
+          </div>
+        </section>
+      ))}
+      {ready && !rows.length ? <p className="wtMuted">Brak pracowników.</p> : null}
+      {ready ? <p className="wtMuted">Liczą się tylko dni robocze oznaczone jako „Urlop”. L4 i inne wolne nie zmniejszają urlopu.</p> : null}
     </div>
   );
 }
@@ -361,6 +568,7 @@ export default function WorkTimePanel({ supabase, isMobile = false, onLogout = n
   const [error, setError] = useState('');
   const [now, setNow] = useState(() => Date.now());
   const [target, setTarget] = useState(null);
+  const [revision, setRevision] = useState(0);
   const requestRef = useRef(0);
 
   const load = useCallback(async ({ silent = false } = {}) => {
@@ -388,9 +596,10 @@ export default function WorkTimePanel({ supabase, isMobile = false, onLogout = n
   }, [load]);
 
   const people = useMemo(() => (overview ? (overview.people || []).slice().sort((left, right) => left.name.localeCompare(right.name, 'pl')) : []), [overview]);
-  const reload = async () => { await load({ silent: true }); onChanged?.(); };
+  const reload = async () => { await load({ silent: true }); setRevision((value) => value + 1); onChanged?.(); };
   const edit = (person, entry) => setTarget({ person, entry });
   const add = (date) => setTarget({ person: null, entry: null, date });
+  const absence = (value) => setTarget({ type: 'absence', ...value });
 
   return (
     <section className={`card premiumCard wtPanel ${isMobile ? 'wtPanel--mobile' : ''}`} data-testid="work-time-panel">
@@ -400,10 +609,14 @@ export default function WorkTimePanel({ supabase, isMobile = false, onLogout = n
       </div>
       {error ? <div className="wtError" role="alert">{error} <button type="button" className="wtLink" onClick={() => load()}>Spróbuj ponownie</button></div> : null}
       {!overview ? (loading ? <p className="wtMuted">Ładowanie…</p> : null)
-        : tab === 'today' ? <TodayTab overview={overview} now={now} onEdit={edit} onAdd={add} />
-          : tab === 'month' ? <MonthTab overview={overview} month={month} setMonth={setMonth} now={now} isMobile={isMobile} loading={loading} onEdit={edit} onAdd={add} />
-            : <CardsTab supabase={supabase} overview={overview} isMobile={isMobile} reload={reload} onLogout={onLogout} />}
-      {target ? <EntryModal key={target.entry?.id || 'new'} supabase={supabase} target={target} people={people} onClose={() => setTarget(null)} onSaved={async () => { await reload(); setTarget(null); }} /> : null}
+        : tab === 'today' ? <TodayTab overview={overview} now={now} onEdit={edit} onAdd={add} onAbsence={absence} />
+          : tab === 'month' ? <MonthTab overview={overview} month={month} setMonth={setMonth} now={now} isMobile={isMobile} loading={loading} onEdit={edit} onAdd={add} onAbsence={absence} />
+            : tab === 'leave' ? <LeaveTab supabase={supabase} overview={overview} now={now} revision={revision} onAbsence={absence} onLimit={(value) => setTarget({ type: 'limit', ...value })} />
+              : <CardsTab supabase={supabase} overview={overview} isMobile={isMobile} reload={reload} onLogout={onLogout} />}
+      {target?.type === 'absence' ? <AbsenceModal key={target.absence?.id || `new-${target.date}`} supabase={supabase} target={target} people={people} onClose={() => setTarget(null)}
+        onSaved={async () => { await reload(); setTarget(null); }} onHours={(person, date) => setTarget({ person, entry: null, date })} /> : null}
+      {target?.type === 'limit' ? <LimitModal key={`${target.person.id}-${target.year}`} supabase={supabase} target={target} onClose={() => setTarget(null)} onSaved={async () => { await reload(); setTarget(null); }} /> : null}
+      {target && !target.type ? <EntryModal key={target.entry?.id || 'new'} supabase={supabase} target={target} people={people} onClose={() => setTarget(null)} onSaved={async () => { await reload(); setTarget(null); }} /> : null}
     </section>
   );
 }

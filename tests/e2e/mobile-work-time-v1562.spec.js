@@ -1,7 +1,7 @@
 // WAWIS 15.62 — godziny pracy na telefonie: zegar i menu tylko u administratora, u pracownika nic się nie zmienia.
 import { devices, expect, test } from '@playwright/test';
 import { ADMIN, WORKER, login } from './mock-helpers.js';
-import { NOW, seedWorkTime } from './work-time-helpers.js';
+import { NOW, entry, seedWorkTime } from './work-time-helpers.js';
 
 const { defaultBrowserType: _defaultBrowserType, ...iphone14 } = devices['iPhone 14'];
 test.use(iphone14);
@@ -132,6 +132,108 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(month).toContainText('Ewa Testowa i Jan Próbny: 2 razy');
     await expect(month).toContainText('23.12 o 7:00 (2 s), 28.12 o 6:58 (3 s)');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test('15.69: urlop i L4 — dodanie, norma miesiąca, poprawka, nakładka i usunięcie', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.getByTestId('work-time-open').click();
+    await page.getByRole('button', { name: 'Dodaj wolne' }).click();
+    const modal = page.getByTestId('work-time-absence-modal');
+    await modal.getByLabel('Pracownik').selectOption({ label: 'Jan Próbny' });
+    await modal.getByLabel('Pierwszy dzień').fill('2027-01-04');
+    await expect(modal.getByLabel('Ostatni dzień')).toHaveValue('2027-01-04');
+    await modal.getByLabel('Ostatni dzień').fill('2027-01-08');
+    await expect(page.getByTestId('work-time-absence-days')).toHaveText('Dni robocze: 4'); // 6 stycznia to święto
+    await modal.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(modal).toHaveCount(0);
+
+    await page.getByRole('tab', { name: 'Miesiąc' }).click();
+    await page.getByRole('button', { name: 'Następny miesiąc' }).click();
+    await expect(page.getByTestId('work-time-month')).toHaveText('styczeń 2027');
+    await expect(page.getByTestId('work-time-norm')).toHaveText('Norma miesiąca: 152 h (19 dni po 8 h). Święta: 01.01 Nowy Rok, 06.01 Trzech Króli.');
+    const jan = page.getByTestId('work-time-month-person').filter({ hasText: 'Jan Próbny' });
+    await expect(jan).toContainText('Urlop: 4 dni');
+    await expect(jan.getByTestId('work-time-balance')).toHaveCount(0); // przyszłość nie jest jeszcze rozliczana
+    await jan.locator('summary').click();
+    const chip = jan.getByTestId('work-time-absence');
+    await expect(chip).toHaveText('Urlop do 08.01');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await chip.click();
+    await expect(modal).toContainText('Popraw wolne: Jan Próbny');
+    await modal.getByLabel('Rodzaj').selectOption({ label: 'L4 (zwolnienie lekarskie)' });
+    await modal.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(chip).toHaveText('L4 do 08.01');
+    await page.getByRole('button', { name: 'Dodaj wolne' }).click();
+    await modal.getByLabel('Pracownik').selectOption({ label: 'Jan Próbny' });
+    await modal.getByLabel('Pierwszy dzień').fill('2027-01-08');
+    await modal.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(modal.getByRole('alert')).toHaveText('Ta osoba ma już wolne w tych dniach: 04.01.2027–08.01.2027.');
+    await modal.getByRole('button', { name: 'Anuluj' }).click();
+    await chip.click();
+    await modal.getByRole('button', { name: 'Usuń to wolne' }).click();
+    await modal.getByRole('button', { name: 'Tak, usuń' }).click();
+    await expect(chip).toHaveCount(0);
+  });
+
+  test('15.69: limit urlopu — ile zostało z zeszłego roku, ile na ten i ile jeszcze', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.getByTestId('work-time-open').click();
+    await page.getByRole('tab', { name: 'Urlopy' }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(page.getByTestId('work-time-leave-year')).toHaveText('Urlopy 2026');
+    await page.getByRole('button', { name: 'Następny rok' }).click();
+    const ewa = page.getByTestId('work-time-leave-person').filter({ hasText: 'Ewa Testowa' });
+    await ewa.getByRole('button', { name: 'Wpisz limit' }).click();
+    const limit = page.getByTestId('work-time-limit-modal');
+    await limit.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(limit.getByRole('alert')).toContainText('Zwykle 20 albo 26');
+    await limit.getByLabel('Zostało z 2026').fill('3');
+    await limit.getByLabel('Na rok 2027').fill('26');
+    await limit.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(ewa.getByTestId('work-time-leave-left')).toHaveText('zostało 29 dni');
+    await expect(ewa).toContainText('Z 2026 zostało 3 dni. Termin: 30.09.2027.');
+    await ewa.getByRole('button', { name: 'Dodaj wolne' }).click();
+    const modal = page.getByTestId('work-time-absence-modal');
+    await expect(modal.getByLabel('Pracownik')).toHaveValue('e2e-ewa');
+    await modal.getByLabel('Pierwszy dzień').fill('2027-01-04');
+    await modal.getByLabel('Ostatni dzień').fill('2027-01-08');
+    await modal.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(ewa.getByTestId('work-time-leave-left')).toHaveText('zostało 25 dni');
+    await expect(ewa).toContainText('Wykorzystane: 0, zaplanowane: 4.');
+    await expect(ewa.getByRole('button', { name: /Popraw urlop/ })).toHaveText('04.01–08.01 (4 dni)');
+    await expect(ewa).not.toContainText('Termin');
+  });
+
+  test('15.69: „Dziś” z L4 i dzień bez wpisu, który można od razu uzupełnić', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.evaluate((entry) => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+      store.profiles.push({ id: 'e2e-ola', full_name: 'Ola Chora', email: 'e2e-ola@example.test', role: 'Pracownik' });
+      store.work_time_cards.push({ id: 'card-ola', profile_id: 'e2e-ola', person_name: 'Ola Chora', card_uid: '0077778888', created_at: '2026-12-01T08:00:00Z' });
+      store.work_time_entries.push(entry);
+      store.work_time_absences = [{ id: 'abs-ola', profile_id: 'e2e-ola', person_name: 'Ola Chora', kind: 'sick', date_from: '2026-12-28', date_to: '2026-12-30', note: '' }];
+    }), entry('e-9', 'e2e-ola', 'Ola Chora', '2026-12-21', '06:58', '15:02'));
+    await page.getByTestId('work-time-open').click();
+    await expect(page.getByTestId('work-time-at-work')).toHaveText('W pracy: 1 z 2'); // chora osoba nie jest „do odbicia”
+    await expect(row(page, 'Ola Chora')).toContainText('L4 do 30.12');
+    await expect(row(page, 'Ola Chora')).not.toContainText('Nie odbił się');
+    await page.getByRole('tab', { name: 'Miesiąc' }).click();
+    const ola = page.getByTestId('work-time-month-person').filter({ hasText: 'Ola Chora' });
+    await expect(ola).toContainText('L4: 3 dni, bez wpisu: 2');
+    await ola.locator('summary').click();
+    await ola.getByTestId('work-time-blank').first().click();
+    const modal = page.getByTestId('work-time-absence-modal');
+    await expect(modal.getByLabel('Pierwszy dzień')).toHaveValue('2026-12-22');
+    await modal.getByRole('button', { name: 'Był w pracy? Wpisz godziny' }).click();
+    const hours = page.getByTestId('work-time-entry-modal');
+    await expect(hours.getByLabel('Pracownik')).toHaveValue('e2e-ola');
+    await expect(hours.getByLabel('Dzień')).toHaveValue('2026-12-22');
+    await hours.getByLabel('Powód poprawki').fill('Zapomniała breloka');
+    await hours.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(ola).toContainText('bez wpisu: 1');
   });
 
   test('15.67: iPad milczy ponad 15 minut — ostrzeżenie w „Dziś”, znika po połączeniu', async ({ page }) => {

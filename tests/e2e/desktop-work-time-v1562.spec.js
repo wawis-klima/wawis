@@ -27,6 +27,10 @@ test('miesiąc: tabela dni i osób, poprawka z tabeli, wydruk na jednej stronie 
   await expect(day(23)).toContainText('7:00–brak wyjścia');
   await expect(day(28)).toContainText('Spóźnienie 12 min');
   await expect(sheet.locator('tfoot')).toContainText('13 h 15 min');
+  // 15.69: święta w tabeli i norma od pierwszego dnia pracownika (święto w sobotę 26.12 zmniejsza ją o 8 godzin).
+  await expect(day(24).locator('td')).toHaveText(['Święto', 'Święto', 'Święto']);
+  await expect(page.getByTestId('work-time-norm')).toContainText('Norma miesiąca: 160 h (20 dni po 8 h). Święta: 24.12 Wigilia, 25.12 Boże Narodzenie');
+  await expect(sheet.locator('tfoot')).toContainText('Norma 8 h (23.12–28.12), nadgodziny 5 h 15 min');
 
   await day(23).getByRole('button', { name: /Jan Próbny/ }).click();
   await modal(page).getByLabel('Do', { exact: true }).fill('15:00');
@@ -47,6 +51,8 @@ test('miesiąc: tabela dni i osób, poprawka z tabeli, wydruk na jednej stronie 
   await expect(paper.locator('tbody tr')).toHaveCount(31);
   await expect(paper.locator('tbody tr').nth(22)).toContainText('7:00–15:00 * 8 h 00 min');
   await expect(paper.locator('tfoot')).toContainText('16 h 00 min');
+  await expect(paper.locator('tfoot')).toContainText('+5 h 15 min');
+  await expect(paper.locator('tbody tr').nth(24)).toContainText('święto');
   await expect(paper.locator('body')).toContainText('* godziny poprawione ręcznie');
   await expect(paper.locator('body')).not.toContainText('późnieni');
   const pdf = await paper.pdf({ preferCSSPageSize: true, printBackground: true });

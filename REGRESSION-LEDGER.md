@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.69 — dni wolne, święta, nadgodziny i limit urlopu (właściciel 29.12.2026)
+
+- Zakres wybrał właściciel: dni wolne, święta, nadgodziny i limit urlopu. Powiadomienia o odbiciach, wysyłka do księgowej mailem i koszt montażu odrzucone („uciążliwe albo niepotrzebne”) — nie proponować ponownie bez pytania z jego strony.
+- Norma: pełny etat, 8 h w każdy dzień roboczy, minus 8 h za święto w sobotę (art. 130 § 2 KP). Zgodność z opublikowaną tabelą na 2027 (2008 h) sprawdza `smoke-work-time-v1562`. Święta liczy `src/modules/polish-holidays.js`; przy zmianie ustawy zmienić tylko ten plik.
+- Urlop, L4, urlop bezpłatny i inna nieobecność zmniejszają normę. „Wolne za nadgodziny lub święto” nie, bo zużywa już przepracowane godziny. Normę liczymy od pierwszego dnia z godzinami lub wolnym (`since`) do wczoraj; dziś dopiero po wyjściu. Dni z brakiem wyjścia pomijamy do czasu uzupełnienia.
+- Limit urlopu zmniejsza tylko rodzaj „Urlop”, tylko w dni robocze, osobno w każdym roku (urlop na przełomie lat się dzieli).
+- Dni wolne to dane o zdrowiu (L4): widzi je wyłącznie administrator, tabele bez dostępu wprost, nic nie trafia na iPada ani do pracowników. Poprawka zamyka stary wpis (`cancelled_at`) i dodaje nowy.
+
 ## 15.68 — liczenie czasu pracy do kwadransa (właściciel 29.12.2026)
 
 - „Zaokrąglamy.” „Może być sytuacja, że ktoś przychodzi na 6 albo 6:30 … jak najbardziej. Ale jeżeli jest to 10–15 do 20 minut, no to nie.” Odbicie z breloka: najbliższy kwadrans; wejście, które wypada na 6:45, liczy się od 7:00 (czyli odbicia 6:38–7:07), a 6:30 i wcześniej od przyjścia.

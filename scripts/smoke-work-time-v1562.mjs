@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildEntryTimes, buildMonth, buildToday, countedSpan, entryMinutes, findClosePunches, findSilentDevice, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, shiftMonth, warsawParts, warsawToIso,
+  balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, countWorkdays, countedSpan, entryMinutes, holidayName, monthNorm, shiftDate, findClosePunches, findSilentDevice, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, shiftMonth, warsawParts, warsawToIso,
 } from '../src/modules/work-time.js';
 import { buildMonthPrintHtml } from '../src/modules/work-time-print.js';
 import { callTimeClock, createCardReader, describePunch, isCard, normalizeCard, readQueue, writeQueue } from '../src/time-clock/time-clock-api.js';
@@ -90,6 +90,93 @@ assert.equal(entryMinutes({ started_at: at('2027-03-27', '22:00'), ended_at: at(
   assert.deepEqual([report.people[0].minutes, report.people[0].lateMinutes], [480 + 480, 12], 'spóźnienie nadal co do minuty');
   const paper = buildMonthPrintHtml(report, now);
   assert.ok(paper.includes('6:50–15:07 <span>8 h 00 min') && paper.includes('Godziny według odbić. Czas liczony do najbliższego kwadransa.'), 'księgowa widzi odbicia i zasadę liczenia');
+}
+
+// ---------- 15.69: święta, norma, dni wolne i nadgodziny ----------
+// Norma zgodna z opublikowaną tabelą na 2027 (2008 godzin) i grudniem 2026 (160 godzin, święto w sobotę 26.12).
+const NORM_2027 = [152, 160, 176, 176, 144, 176, 176, 176, 176, 168, 160, 168];
+assert.deepEqual(NORM_2027.map((_, index) => monthNorm(`2027-${String(index + 1).padStart(2, '0')}`).minutes / 60), NORM_2027);
+assert.deepEqual([monthNorm('2026-12').minutes / 60, monthNorm('2026-12').days], [160, 20]);
+assert.deepEqual(monthNorm('2027-01').holidays, [{ date: '2027-01-01', name: 'Nowy Rok' }, { date: '2027-01-06', name: 'Trzech Króli' }]);
+assert.deepEqual([holidayName('2027-03-29'), holidayName('2027-05-27'), holidayName('2024-12-24'), holidayName('2025-12-24'), holidayName('2027-01-04')], ['Poniedziałek Wielkanocny', 'Boże Ciało', '', 'Wigilia', '']);
+assert.equal(countWorkdays('2027-01-04', '2027-01-08'), 4, 'Trzech Króli nie jest dniem urlopu');
+assert.equal(lateMinutes('2027-01-06', '2027-01-06T08:00:00Z'), 0, 'w święto nie ma spóźnień');
+{
+  const jan27 = { id: 'jan', name: 'Jan', role: 'Pracownik', cards: [{ id: 'c1' }], since: '2026-12-30' };
+  const work = (date, from = '07:00', to = '15:00', extra = card) => entry(`w-${date}`, 'jan', date, from, to, extra);
+  const off = (kind, date_from, date_to, extra = {}) => ({ id: `a-${kind}-${date_from}`, profile_id: 'jan', person_name: 'Jan', kind, date_from, date_to, note: '', ...extra });
+  const balanceOf = (entries, absences, { month = '2027-01', at: when = ['2027-02-01', '12:00'], person = jan27 } = {}) =>
+    buildMonth({ people: [person], entries, absences }, month, new Date(at(...when)).getTime()).people[0];
+  const workdays = [];
+  for (let date = '2027-01-01'; date <= '2027-01-31'; date = shiftDate(date, 1)) if (countWorkdays(date, date)) workdays.push(date);
+  const all = workdays.map((date) => work(date));
+  const totals = (row) => [row.balance.norm / 60, row.balance.difference, row.balance.blank.length];
+  assert.deepEqual(totals(balanceOf(all, [])), [152, 0, 0], 'cały miesiąc po 8 godzin = zgodnie z normą');
+  assert.equal(balanceText(balanceOf(all, []).balance), 'Norma 152 h, bez nadgodzin');
+  // Godzina dłużej w dwa dni i sobota: to są nadgodziny.
+  const more = all.map((item) => (['2027-01-11', '2027-01-12'].includes(item.work_date) ? work(item.work_date, '07:00', '16:00') : item)).concat(work('2027-01-16', '08:00', '12:00'));
+  assert.deepEqual(totals(balanceOf(more, [])), [152, 120 + 240, 0]);
+  assert.equal(balanceText(balanceOf(more, []).balance), 'Norma 152 h, nadgodziny 6 h 00 min');
+  // Urlop i L4 zmniejszają normę; odbiór wolnego nie, bo zużywa nadgodziny; dzień bez niczego to 8 godzin mniej i „bez wpisu”.
+  const without = (...dates) => all.filter((item) => !dates.includes(item.work_date));
+  const week = ['2027-01-04', '2027-01-05', '2027-01-07', '2027-01-08'];
+  const vacation = balanceOf(without(...week), [off('vacation', '2027-01-04', '2027-01-08')]);
+  assert.deepEqual([...totals(vacation), vacation.absences[0].workdays, vacation.absences[0].label], [120, 0, 0, 4, 'Urlop']);
+  assert.deepEqual(totals(balanceOf(without(...week), [off('sick', '2027-01-04', '2027-01-10')])), [120, 0, 0]);
+  assert.deepEqual(totals(balanceOf(without('2027-01-11'), [off('time_off', '2027-01-11', '2027-01-11')])), [152, -480, 0]);
+  assert.deepEqual([...totals(balanceOf(without('2027-01-11'), [])), ...balanceOf(without('2027-01-11'), []).balance.blank], [152, -480, 1, '2027-01-11']);
+  assert.equal(balanceText(balanceOf(without('2027-01-11'), []).balance), 'Norma 152 h, brakuje 8 h 00 min');
+  // Wezwany na 3 godziny w czasie urlopu: ani nadgodziny, ani brak; na 10 godzin: 2 godziny ponad 8.
+  assert.equal(balanceOf([...without(...week), work('2027-01-05', '08:00', '11:00')], [off('vacation', '2027-01-04', '2027-01-08')]).balance.difference, 0);
+  assert.equal(balanceOf([...without(...week), work('2027-01-05', '07:00', '17:00')], [off('vacation', '2027-01-04', '2027-01-08')]).balance.difference, 120);
+  // W trakcie miesiąca: do wczoraj, a dziś dopiero po wyjściu. Zapomniane wyjście czeka na uzupełnienie i nie zaniża wyniku.
+  const until = (date) => all.filter((item) => item.work_date <= date);
+  assert.deepEqual([balanceOf(until('2027-01-11'), [], { at: ['2027-01-12', '10:00'] }).balance.norm / 60, balanceOf(until('2027-01-12'), [], { at: ['2027-01-12', '15:30'] }).balance.norm / 60], [40, 48]);
+  const running = [...until('2027-01-11'), work('2027-01-12', '07:00', null, { start_source: 'card' })];
+  assert.deepEqual(totals(balanceOf(running, [], { at: ['2027-01-12', '10:00'] })), [40, 0, 0]);
+  assert.equal(balanceText(balanceOf(running, [], { at: ['2027-01-12', '10:00'] }).balance), 'Norma 40 h (01.01–12.01), bez nadgodzin');
+  const forgotten = balanceOf([...without('2027-01-13'), work('2027-01-13', '07:00', null, { start_source: 'card' })], []);
+  assert.deepEqual([...totals(forgotten), forgotten.missing], [144, 0, 0, 1]);
+  // Nowy pracownik nie ma zaległości sprzed pierwszego dnia, a po oddaniu breloka norma się kończy.
+  assert.deepEqual(totals(balanceOf(all.filter((item) => item.work_date >= '2027-01-18'), [], { person: { ...jan27, since: '2027-01-18' } })), [80, 0, 0]);
+  assert.deepEqual(totals(balanceOf(until('2027-01-15'), [], { person: { ...jan27, cards: [] } })), [72, 0, 0]);
+  assert.equal(balanceOf(all, [], { person: { ...jan27, role: 'Administrator' } }).balance, null, 'właściciel nie ma normy');
+  assert.equal(balanceOf([], [], { person: { ...jan27, since: null } }).balance, null);
+  assert.equal(balanceOf([], [off('vacation', '2027-03-01', '2027-03-05')], { month: '2027-03' }).balance, null, 'zaplanowany urlop nie jest jeszcze rozliczany');
+  // Święto w sobotę: norma o 8 godzin niższa; dzień odebrany za nie bilansuje się do zera. L4 na cały miesiąc nie robi nadgodzin.
+  const may = [];
+  for (let date = '2027-05-01'; date <= '2027-05-31'; date = shiftDate(date, 1)) if (countWorkdays(date, date) && date !== '2027-05-28') may.push(work(date));
+  const june = { month: '2027-05', at: ['2027-06-01', '12:00'] };
+  assert.deepEqual(totals(balanceOf(may, [off('time_off', '2027-05-28', '2027-05-28')], june)), [144, 0, 0]);
+  assert.deepEqual(totals(balanceOf([], [off('sick', '2027-05-01', '2027-05-31')], june)), [0, 0, 0]);
+  // „Dziś”: osoba na urlopie i dzień świąteczny nie są „do odbicia”.
+  const todayOf = (date, absences = []) => buildToday({ people: [jan27], entries: [], absences }, new Date(at(date, '09:00')).getTime());
+  assert.deepEqual([todayOf('2027-01-05').rows[0].state, todayOf('2027-01-05').expected], ['none', 1]);
+  assert.deepEqual([todayOf('2027-01-05', [off('sick', '2027-01-04', '2027-01-08')]).rows[0].state, todayOf('2027-01-05', [off('sick', '2027-01-04', '2027-01-08')]).expected], ['off', 0]);
+  assert.deepEqual([todayOf('2027-01-06').rows[0].state, todayOf('2027-01-06').holiday, todayOf('2027-01-09').rows[0].state], ['free', 'Trzech Króli', 'free']);
+  // Wydruk: święta, wolne, norma i różnica; opis innej nieobecności jest zabezpieczony.
+  const paper = buildMonthPrintHtml(buildMonth({ people: [jan27], entries: without('2027-01-04', '2027-01-05', '2027-01-07'), absences: [off('vacation', '2027-01-04', '2027-01-05'), off('other', '2027-01-07', '2027-01-07', { note: 'Szkolenie <b>' })] }, '2027-01', new Date(at('2027-02-01', '12:00')).getTime()));
+  for (const text of ['<td>Urlop</td>', '<td>Szkolenie &lt;b&gt;</td>', '<span>święto</span>', '<th scope="row">Norma</th><td>128 h</td>', '<th scope="row">Różnica</th><td>0 h</td>', 'Urlop: 2 dni, Szkolenie &lt;b&gt;: 1 dzień', 'Norma miesiąca: 152 h (19 dni po 8 h). Święta: 01.01 Nowy Rok, 06.01 Trzech Króli.']) assert.ok(paper.includes(text), text);
+  assert.doesNotMatch(paper, /późnieni|bez wpisu/i);
+}
+
+// ---------- 15.69: limit urlopu ----------
+{
+  const people = [{ id: 'jan', name: 'Jan', role: 'Pracownik' }, { id: 'ewa', name: 'Ewa', role: 'Pracownik' }, { id: 'szef', name: 'Szef', role: 'Administrator' }];
+  const off = (person, kind, date_from, date_to) => ({ id: `${person}-${date_from}`, profile_id: person, person_name: person, kind, date_from, date_to, note: '' });
+  const leave = { year: 2027, limits: [{ profile_id: 'jan', year: 2027, carried: 3, days: 26 }, { profile_id: 'ewa', year: 2026, carried: 2, days: 20 }],
+    absences: [off('ewa', 'vacation', '2026-07-06', '2026-07-17'), off('ewa', 'vacation', '2026-12-28', '2027-01-05'), off('jan', 'vacation', '2027-01-04', '2027-01-08'), off('jan', 'sick', '2027-02-01', '2027-02-05'), off('jan', 'time_off', '2027-02-08', '2027-02-08'), off('jan', 'vacation', '2027-07-12', '2027-07-23')] };
+  const view = (when) => buildLeave(people, leave, new Date(at(when, '12:00')).getTime());
+  const [ewa, jan] = view('2027-01-05'); // alfabetycznie
+  assert.equal(view('2027-01-05').length, 2, 'właściciel nie ma limitu urlopu');
+  assert.deepEqual([jan.left, jan.taken, jan.planned, jan.overdue], [29 - 4 - 10, 2, 12, 0], 'L4 i odbiór wolnego nie zmniejszają urlopu; święto w środku też nie');
+  assert.deepEqual([view('2027-12-31')[1].taken, view('2027-12-31')[1].planned, view('2027-12-31')[1].left], [14, 0, 15]);
+  // Urlop na przełomie roku dzieli się między lata: 28–31.12 to 2026, 4–5.01 to 2027 (1.01 święto, 2–3.01 weekend).
+  assert.deepEqual([ewa.limit, ewa.left, ewa.taken + ewa.planned], [null, null, 2]);
+  assert.deepEqual(ewa.suggested, { carried: 22 - 10 - 4, days: 20 }, 'podpowiedź: ile przeszło z poprzedniego roku');
+  const fresh = buildLeave(people, { year: 2027, limits: [{ profile_id: 'jan', year: 2027, carried: 3, days: 2 }], absences: [off('jan', 'vacation', '2027-01-04', '2027-01-04')] }, now)[1];
+  assert.deepEqual([fresh.overdue, fresh.left, fresh.suggested.carried], [2, 4, null], 'zaległe dni schodzą pierwsze');
+  assert.equal(buildLeave(people, { year: 2027, limits: [{ profile_id: 'jan', year: 2027, carried: 0, days: 2 }], absences: [off('jan', 'vacation', '2027-01-11', '2027-01-15')] }, now)[1].left, -3, 'przekroczenie widać, nie znika');
 }
 
 // Błąd bazy po polsku przechodzi, techniczny i sieciowy — jedno zdanie.

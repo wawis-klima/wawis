@@ -11,6 +11,7 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const MIGRATION = 'supabase/migrations/20261228190000_work_time_v1562.sql';
 const REPEAT = 'supabase/migrations/20261229083000_work_time_early_repeat_v1567.sql';
 const ROUNDING = 'supabase/migrations/20261229102500_work_time_rounding_v1568.sql';
+const ABSENCES = 'supabase/migrations/20261229133000_work_time_absences_v1569.sql';
 const harness = read('scripts/audit-v1089/rebuild-rehearsal.mjs');
 const platformSql = harness.match(/const platformSql = `([\s\S]*?)`;/)[1].replace(/\\\\/g, '\\');
 const db = new PGlite();
@@ -64,10 +65,22 @@ await apply(read(ROUNDING));
   assert.equal(values.length, 8640);
   assert.deepEqual(cases.filter((item, index) => entryMinutes(item) !== values[index].minutes).slice(0, 5), []);
 }
+// 15.69: dwie tabele i pięć funkcji więcej; z istniejących zmienia się tylko odczyt „Godzin”. Wycofanie zostawia wpisane dni wolne.
+const bodies68 = (await one(BODIES)).split('\n');
+await apply(read(ABSENCES));
+await apply(read(ABSENCES));
+const bodies69 = (await one(BODIES)).split('\n');
+assert.deepEqual(bodies69.filter((line) => !bodies68.includes(line)).map((line) => line.split('(')[0]).sort(),
+  ['admin_work_time_cancel_absence_v1569', 'admin_work_time_leave_v1569', 'admin_work_time_overview_v1562', 'admin_work_time_save_absence_v1569', 'admin_work_time_save_leave_v1569', 'private.work_time_absence_json_v1569']);
+assert.equal(bodies69.length, bodies68.length + 5);
+await db.exec(read('docs/work-time-rollback-v1569.sql'));
+assert.deepEqual((await one(BODIES)).split('\n'), bodies68);
+assert.equal(await one("select count(*)::int from pg_class where relname in ('work_time_absences', 'work_time_leave_limits')"), 2);
+await apply(read(ABSENCES));
 assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
 
 // ---------- Uprawnienia ----------
-const tables = ['work_time_devices', 'work_time_cards', 'work_time_entries', 'work_time_punches', 'work_time_changes'];
+const tables = ['work_time_devices', 'work_time_cards', 'work_time_entries', 'work_time_punches', 'work_time_changes', 'work_time_absences', 'work_time_leave_limits'];
 for (const table of tables) {
   assert.equal(await one(`select relrowsecurity from pg_class where oid = 'public.${table}'::regclass`), true, `${table}: RLS`);
   for (const role of ['anon', 'authenticated']) {
@@ -79,7 +92,7 @@ for (const table of tables) {
 const functions = await rows(`select n.nspname, p.proname, p.oid::regprocedure::text as sig, p.prosecdef, p.proconfig::text as config,
   has_function_privilege('anon', p.oid, 'EXECUTE') as anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth, has_function_privilege('service_role', p.oid, 'EXECUTE') as service
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%work_time%'`);
-assert.equal(functions.length, 17); // 16 z 15.62 + licząca kwadranse z 15.68
+assert.equal(functions.length, 22); // 16 z 15.62, licząca kwadranse z 15.68, dni wolne i urlopy z 15.69 (5)
 for (const fn of functions) {
   const admin = fn.nspname === 'public' && fn.proname.startsWith('admin_');
   assert.equal(fn.anon, false, `${fn.sig}: niezalogowany nie wywoła`);
@@ -102,7 +115,7 @@ for (const [uid, name, role] of [[ADMIN, 'Anna Admin', 'Administrator'], [JAN, '
 }
 const as = (admin, uid) => db.exec(`select set_config('test.admin', '${admin ? 'yes' : ''}', false), set_config('test.uid', '${uid}', false)`);
 await as(false, JAN);
-for (const call of ['admin_work_time_status_v1562()', "admin_work_time_overview_v1562('2026-12-01', '2026-12-31')", `admin_work_time_save_entry_v1562(null, '${JAN}', now() - interval '2 hours', now(), 'próba')`,
+for (const call of ['admin_work_time_leave_v1569(2027)', `admin_work_time_save_leave_v1569('${JAN}', 2027, 0, 26)`, `admin_work_time_save_absence_v1569(null, '${JAN}', 'vacation', '2027-01-04', '2027-01-08', '')`, `admin_work_time_cancel_absence_v1569('${JAN}')`, 'admin_work_time_status_v1562()', "admin_work_time_overview_v1562('2026-12-01', '2026-12-31')", `admin_work_time_save_entry_v1562(null, '${JAN}', now() - interval '2 hours', now(), 'próba')`,
   `admin_work_time_cancel_entry_v1562('${JAN}', 'próba')`, `admin_work_time_assign_card_v1562('${JAN}', '12345678')`, `admin_work_time_revoke_card_v1562('${JAN}')`, "admin_work_time_create_device_v1562('x')", `admin_work_time_revoke_device_v1562('${JAN}')`]) {
   await fails(`select public.${call}`, [], /tylko administrator/, call);
 }
@@ -227,12 +240,60 @@ const change = view.entries.find((entry) => entry.id === ewa[0].id).changes[0];
 assert.deepEqual([change.action, change.by, change.reason, change.before.ended_at], ['edit', 'Anna Admin', 'Zapomniała się odbić', null]);
 assert.equal(await one('select count(*)::int from public.work_time_changes'), 3);
 
+// ---------- 15.69: dni wolne ----------
+const dayAt = (offset) => one('select ($1::date + $2::int)::text', [day, offset]);
+const absence = (person, kind, from, to, note = '', absenceId = null) => one('select public.admin_work_time_save_absence_v1569($1, $2, $3, $4, $5, $6)', [absenceId, person, kind, from, to, note]);
+const [d5, d9, d12] = [await dayAt(5), await dayAt(9), await dayAt(12)];
+const leave = await absence(JAN, 'vacation', d5, d9, '  Zimowy ');
+assert.deepEqual([leave.kind, leave.date_from, leave.date_to, leave.person_name, leave.note], ['vacation', d5, d9, 'Jan Testowy', 'Zimowy']);
+await assert.rejects(absence(JAN, 'sick', d9, d12), /ma już wolne w tych dniach: \d\d\.\d\d\.\d{4}–\d\d\.\d\d\.\d{4}\./);
+await absence(EWA, 'sick', d9, d12);
+for (const [args, pattern] of [
+  [[JAN, 'inne', d12, d12], /rodzaj wolnego/], [[JAN, null, d12, d12], /rodzaj wolnego/], [[JAN, 'vacation', d12, null], /pierwszy i ostatni/], [[JAN, 'vacation', d12, d9], /przed pierwszym/],
+  [[JAN, 'vacation', '2062-01-04', '2062-01-05'], /zwłaszcza rok/], [[JAN, 'other', d12, d12], /co to za nieobecność/], [[JAN, 'other', d12, d12, 'x'.repeat(301)], /za długi/],
+  [[null, 'vacation', d12, d12], /Wybierz pracownika/], [[WAITING, 'vacation', d12, d12], /Nie znaleziono pracownika/], [[JAN, 'vacation', d12, d12, '', id(999)], /Nie znaleziono tego wolnego/],
+]) await assert.rejects(absence(...args), pattern);
+const absences = async () => (await one('select public.admin_work_time_overview_v1562($1::date, $2::date)', [d9, d9])).absences;
+assert.deepEqual((await absences()).map((item) => [item.person_name, item.kind]), [['Jan Testowy', 'vacation'], ['Ewa Próbna', 'sick']], 'wolne widać w każdym dniu, który obejmuje');
+// Poprawka: nowy wpis zamiast starego (ślad zostaje), a własny stary termin nie blokuje zmiany.
+const moved = await absence(null, 'unpaid', d9, d12, '', leave.id);
+assert.deepEqual([moved.person_name, moved.kind, moved.date_from], ['Jan Testowy', 'unpaid', d9]);
+assert.deepEqual(await rows('select cancelled_by from public.work_time_absences where id = $1 and cancelled_at is not null', [leave.id]), [{ cancelled_by: ADMIN }]);
+await assert.rejects(absence(null, 'vacation', d5, d5, '', leave.id), /Nie znaleziono tego wolnego/, 'zamkniętego wpisu nie da się poprawić');
+await one('select public.admin_work_time_cancel_absence_v1569($1)', [moved.id]);
+await fails('select public.admin_work_time_cancel_absence_v1569($1)', [moved.id], /Nie znaleziono tego wolnego/);
+assert.deepEqual((await absences()).map((item) => item.kind), ['sick']);
+// Pierwszy dzień pracownika = pierwsze godziny albo pierwsze wolne; usunięte wpisy się nie liczą.
+const since = async (person) => (await range()).people.find((item) => item.id === person).since;
+const firstEntry = await one("select min(work_date)::text from public.work_time_entries where profile_id = $1 and cancelled_at is null", [JAN]);
+assert.equal(await since(JAN), firstEntry);
+const early = await absence(JAN, 'sick', await dayAt(-30), await dayAt(-29));
+assert.equal(await since(JAN), await dayAt(-30));
+await one('select public.admin_work_time_cancel_absence_v1569($1)', [early.id]);
+assert.equal(await since(JAN), firstEntry);
+assert.equal(await since(ADMIN), null);
+await absence(JAN, 'vacation', d5, d5);
+// Limit urlopu: jeden na osobę i rok, poprawka go zastępuje; odczyt podaje też poprzedni rok i dni wolne z obu lat.
+const year = Number(d5.slice(0, 4));
+const limit = (person, wanted, carried, days) => one('select public.admin_work_time_save_leave_v1569($1, $2, $3, $4)', [person, wanted, carried, days]);
+await limit(JAN, year, 5, 20);
+await limit(JAN, year, 3, 26);
+await limit(JAN, year - 1, 0, 26);
+await limit(JAN, year - 2, 0, 26);
+for (const [args, pattern] of [[[JAN, year, -1, 26], /od 0 do 99/], [[JAN, year, null, 26], /od 0 do 99/], [[JAN, year, 0, 61], /od 0 do 60/], [[JAN, 1999, 0, 26], /rok/], [[WAITING, year, 0, 26], /Nie znaleziono pracownika/]]) await assert.rejects(limit(...args), pattern);
+const leaveYear = await one('select public.admin_work_time_leave_v1569($1)', [year]);
+assert.deepEqual(leaveYear.limits.sort((left, right) => left.year - right.year), [{ profile_id: JAN, year: year - 1, carried: 0, days: 26 }, { profile_id: JAN, year, carried: 3, days: 26 }]);
+assert.ok(leaveYear.absences.some((item) => item.profile_id === JAN && item.date_from === d5) && !leaveYear.absences.some((item) => item.id === moved.id), 'usunięte wolne nie wraca');
+
 // ---------- Zgubiony brelok, odłączony iPad, usunięte konto ----------
 const card = (await range()).people.find((person) => person.id === JAN).cards[0];
 await one('select public.admin_work_time_revoke_card_v1562($1)', [card.id]);
 assert.equal((await punch('0012345678')).outcome, 'unknown', 'wycofany brelok nie działa');
 await db.query('delete from auth.users where id = $1', [JAN]);
 assert.ok((await rows('select person_name from public.work_time_entries where person_name = $1', ['Jan Testowy'])).length >= 1, 'godziny zostają po usunięciu konta');
+assert.deepEqual(await rows('select profile_id, date_from::text from public.work_time_absences where person_name = $1 and cancelled_at is null', ['Jan Testowy']), [{ profile_id: null, date_from: d5 }], 'dni wolne też');
+assert.equal((await one('select public.admin_work_time_leave_v1569($1)', [year])).limits.length, 0, 'limit osoby bez konta nie wraca na listę');
+assert.equal(await one('select count(*)::int from public.work_time_leave_limits where person_name = $1', ['Jan Testowy']), 3);
 await one('select public.admin_work_time_revoke_device_v1562($1)', [device.id]);
 await assert.rejects(punch('ab12cd34'), /nie jest rejestratorem/);
 await fails('select public.work_time_kiosk_state_v1562($1)', [device.key], /nie jest rejestratorem/);
