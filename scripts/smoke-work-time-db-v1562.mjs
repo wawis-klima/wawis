@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { describeDatabaseError, parseRequest } from '../supabase/functions/time-clock/logic.ts';
+import { entryMinutes } from '../src/modules/work-time.js';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const MIGRATION = 'supabase/migrations/20261228190000_work_time_v1562.sql';
 const REPEAT = 'supabase/migrations/20261229083000_work_time_early_repeat_v1567.sql';
+const ROUNDING = 'supabase/migrations/20261229102500_work_time_rounding_v1568.sql';
 const harness = read('scripts/audit-v1089/rebuild-rehearsal.mjs');
 const platformSql = harness.match(/const platformSql = `([\s\S]*?)`;/)[1].replace(/\\\\/g, '\\');
 const db = new PGlite();
@@ -40,6 +42,28 @@ assert.equal(bodiesAfter.length, bodiesBefore.length);
 await db.exec(read('docs/work-time-rollback-v1567.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodiesBefore);
 await apply(read(REPEAT));
+// 15.68 dodaje jedną prywatną funkcję liczącą (bez dostępu dla kogokolwiek) i zmienia sumę w funkcji odbicia; wycofanie wraca do 15.67.
+await apply(read(ROUNDING));
+await apply(read(ROUNDING));
+const bodiesRounding = (await one(BODIES)).split('\n');
+assert.deepEqual(bodiesRounding.filter((line) => !bodiesAfter.includes(line)).map((line) => line.split('(')[0]).sort(), ['private.work_time_counted_minutes_v1568', 'work_time_punch_v1562']);
+assert.equal(bodiesRounding.length, bodiesAfter.length + 1);
+for (const role of ['anon', 'authenticated', 'service_role']) assert.equal(await one(`select has_function_privilege('${role}', 'private.work_time_counted_minutes_v1568(timestamptz, timestamptz, text, text)', 'execute')`), false, role);
+await db.exec(read('docs/work-time-rollback-v1568.sql'));
+assert.deepEqual((await one(BODIES)).split('\n'), bodiesAfter);
+await apply(read(ROUNDING));
+// Baza i aplikacja liczą tak samo: każda minuta doby jako wejście i wyjście, z breloka i wpisana ręcznie, zima i lato.
+{
+  const cases = [];
+  for (const date of ['2026-12-28', '2027-07-01']) for (let minute = 0; minute < 1440; minute += 1) for (const [start, end] of [['card', 'card'], ['admin', 'card'], ['card', 'admin']]) {
+    const from = new Date(Date.parse(`${date}T00:00:00Z`) + minute * 60_000 + (minute % 60) * 1000);
+    cases.push({ started_at: from.toISOString(), ended_at: new Date(from.getTime() + ((minute * 37) % 900) * 60_000 + 1000).toISOString(), start_source: start, end_source: end });
+  }
+  const values = (await db.query(`select private.work_time_counted_minutes_v1568((x.v->>'started_at')::timestamptz, (x.v->>'ended_at')::timestamptz, x.v->>'start_source', x.v->>'end_source') as minutes
+    from jsonb_array_elements($1::jsonb) with ordinality as x(v, n) order by x.n`, [JSON.stringify(cases)])).rows;
+  assert.equal(values.length, 8640);
+  assert.deepEqual(cases.filter((item, index) => entryMinutes(item) !== values[index].minutes).slice(0, 5), []);
+}
 assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
 
 // ---------- Uprawnienia ----------
@@ -55,7 +79,7 @@ for (const table of tables) {
 const functions = await rows(`select n.nspname, p.proname, p.oid::regprocedure::text as sig, p.prosecdef, p.proconfig::text as config,
   has_function_privilege('anon', p.oid, 'EXECUTE') as anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth, has_function_privilege('service_role', p.oid, 'EXECUTE') as service
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%work_time%'`);
-assert.equal(functions.length, 16);
+assert.equal(functions.length, 17); // 16 z 15.62 + licząca kwadranse z 15.68
 for (const fn of functions) {
   const admin = fn.nspname === 'public' && fn.proname.startsWith('admin_');
   assert.equal(fn.anon, false, `${fn.sig}: niezalogowany nie wywoła`);
@@ -124,7 +148,7 @@ assert.deepEqual([twice.outcome, twice.previous], ['repeat', 'start'], 'drugie p
 const endClient = id(900);
 const endAt = await plus('8 hours 36 minutes');
 const end = await punch('0012345678', { at: endAt, offline: true, client: endClient });
-assert.deepEqual([end.outcome, end.day_minutes], ['end', 516]);
+assert.deepEqual([end.outcome, end.day_minutes], ['end', 510]);
 assert.deepEqual(await punch('0012345678', { at: endAt, offline: true, client: endClient }), end, 'powtórzona próba daje ten sam wynik');
 assert.equal(await one("select count(*)::int from public.work_time_entries where profile_id = $1", [JAN]), 1);
 assert.equal((await punch('0012345678', { at: await plus('4 hours'), offline: true })).outcome, 'covered', 'spóźnione odbicie ze środka dnia niczego nie zmienia');
@@ -151,7 +175,7 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
     assert.deepEqual([again.outcome, again.previous, again.early, Date.parse(again.at)], ['repeat', 'start', true, Date.parse(await on(3, '06:58:10'))], `${time}: już odbite`);
   }
   const finish = await tap(3, '15:32');
-  assert.deepEqual([finish.outcome, finish.day_minutes, finish.early], ['end', 514, undefined], 'pomyłki rano nie zmieniają godzin');
+  assert.deepEqual([finish.outcome, finish.day_minutes, finish.early], ['end', 510, undefined], 'pomyłki rano nie zmieniają godzin');
   // Tego samego dnia powrót i szybkie wyjście liczą się normalnie: zasada dotyczy tylko pierwszego wejścia.
   assert.equal((await tap(3, '17:00')).outcome, 'start');
   assert.deepEqual([(await tap(3, '17:25')).outcome], ['end']);

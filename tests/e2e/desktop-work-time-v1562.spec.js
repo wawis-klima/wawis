@@ -23,10 +23,10 @@ test('miesiąc: tabela dni i osób, poprawka z tabeli, wydruk na jednej stronie 
   await expect(sheet.locator('thead th')).toHaveText(['Dzień', 'Ewa Testowa', 'Jan Próbny', 'Pracownik Testowy']);
   const day = (number) => sheet.locator('tbody tr').nth(number - 1);
   await expect(day(23)).toContainText('6:55–15:31');
-  await expect(day(23)).toContainText('8 h 36 min');
+  await expect(day(23)).toContainText('8 h 30 min');
   await expect(day(23)).toContainText('7:00–brak wyjścia');
   await expect(day(28)).toContainText('Spóźnienie 12 min');
-  await expect(sheet.locator('tfoot')).toContainText('13 h 29 min');
+  await expect(sheet.locator('tfoot')).toContainText('13 h 15 min');
 
   await day(23).getByRole('button', { name: /Jan Próbny/ }).click();
   await modal(page).getByLabel('Do', { exact: true }).fill('15:00');

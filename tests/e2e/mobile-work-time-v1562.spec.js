@@ -26,9 +26,10 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(page.getByTestId('work-time-at-work')).toHaveText('W pracy: 1 z 2');
     await expect(row(page, 'Jan Próbny')).toContainText('W pracy');
     await expect(row(page, 'Jan Próbny')).toContainText('od 6:58');
-    await expect(row(page, 'Jan Próbny')).toContainText('5 h 32 min');
+    await expect(row(page, 'Jan Próbny')).toContainText('5 h 30 min, liczone od 7:00');
     await expect(row(page, 'Jan Próbny')).not.toContainText('Spóźnienie');
     await expect(row(page, 'Ewa Testowa')).toContainText('7:12–12:05');
+    await expect(row(page, 'Ewa Testowa')).toContainText('4 h 45 min, liczone 7:15–12:00');
     await expect(row(page, 'Ewa Testowa')).toContainText('Spóźnienie 12 min');
     await expect(row(page, 'Administrator Testowy')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -83,7 +84,7 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(modal(page)).toHaveCount(0);
     await page.getByRole('tab', { name: 'Miesiąc' }).click();
     const ewa = page.getByTestId('work-time-month-person').filter({ hasText: 'Ewa Testowa' });
-    await expect(ewa).toContainText('15 h 29 min');
+    await expect(ewa).toContainText('15 h 15 min');
     await ewa.locator('summary').click();
     await ewa.getByRole('button', { name: /21\.12\.2026/ }).click();
     await modal(page).getByRole('button', { name: 'Usuń ten wpis' }).click();
@@ -92,7 +93,7 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await modal(page).getByLabel('Powód poprawki').fill('Pomyłka');
     await modal(page).getByRole('button', { name: 'Tak, usuń' }).click();
     await expect(modal(page)).toHaveCount(0);
-    await expect(ewa).toContainText('13 h 29 min');
+    await expect(ewa).toContainText('13 h 15 min');
 
     await page.getByRole('tab', { name: 'Breloki i iPad' }).click();
     const unknown = page.getByTestId('work-time-unknown-card');

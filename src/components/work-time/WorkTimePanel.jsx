@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppModal from '../../mobile791/components/modals/AppModal.jsx';
 import {
-  assignWorkTimeCard, buildEntryTimes, buildMonth, buildToday, cancelWorkTimeEntry, dayName, formatDayLabel, formatMinutes, listPeople,
+  COUNT_NOTE, assignWorkTimeCard, buildEntryTimes, buildMonth, buildToday, cancelWorkTimeEntry, dayName, entryMinutes, formatDayLabel, formatMinutes, listPeople,
   loadWorkTime, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeEntry, shiftDate, shiftMonth, showDate, showTime, warsawParts,
 } from '../../modules/work-time.js';
 import { printMonth } from '../../modules/work-time-print.js';
@@ -31,6 +31,13 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
   const [busy, setBusy] = useState('');
   const [removing, setRemoving] = useState(false);
   const times = buildEntryTimes(form);
+  // Nieruszona godzina zostaje taka, jak z breloka (z sekundami, liczona do kwadransa) — poprawka zapisuje tylko to, co zmieniono.
+  const sameStart = Boolean(entry) && form.date === entry.work_date && form.from === entry.from;
+  const sameEnd = sameStart && Boolean(entry.ended_at) && form.to === entry.to;
+  const planned = times.error ? null : {
+    started_at: sameStart ? entry.started_at : times.startedAt, start_source: sameStart ? entry.start_source : 'admin',
+    ended_at: sameEnd ? entry.ended_at : times.endedAt, end_source: sameEnd ? entry.end_source : 'admin',
+  };
   const set = (key) => (event) => { setError(''); setForm((current) => ({ ...current, [key]: event.target.value })); };
 
   async function run(kind, action) {
@@ -43,9 +50,7 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
   }
   const save = () => run('save', () => saveWorkTimeEntry({
     supabase, entryId: entry?.id || null, profileId: entry ? null : form.profileId, reason: form.reason.trim(),
-    // Nieruszona godzina zostaje taka, jak z breloka (z sekundami) — poprawka zapisuje tylko to, co zmieniono.
-    startedAt: entry && form.date === entry.work_date && form.from === entry.from ? entry.started_at : times.startedAt,
-    endedAt: entry?.ended_at && form.date === entry.work_date && form.from === entry.from && form.to === entry.to ? entry.ended_at : times.endedAt,
+    startedAt: planned.started_at, endedAt: planned.ended_at,
   }));
 
   return (
@@ -65,7 +70,7 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
           <label className="wtField">Od<input className="input" type="time" value={form.from} onChange={set('from')} /></label>
           <label className="wtField">Do<input className="input" type="time" value={form.to} onChange={set('to')} /></label>
         </div>
-        <p className="wtMuted" data-testid="work-time-entry-total">{times.error ? '' : times.endedAt ? `Razem ${formatMinutes(times.minutes)}${times.nextDay ? ', koniec następnego dnia' : ''}` : 'Bez godziny wyjścia'}</p>
+        <p className="wtMuted" data-testid="work-time-entry-total">{times.error ? '' : times.endedAt ? `Razem ${formatMinutes(entryMinutes(planned))}${times.nextDay ? ', koniec następnego dnia' : ''}` : 'Bez godziny wyjścia'}</p>
         <label className="wtField">Powód poprawki<input className="input" type="text" maxLength={300} value={form.reason} placeholder="Np. zapomniał się odbić" onChange={set('reason')} /></label>
         {entry?.changes?.length ? (
           <div className="wtHistory">
@@ -170,7 +175,7 @@ function TodayTab({ overview, now, onEdit, onAdd }) {
                     {entry.open ? `od ${showTime(entry.from)}` : range(entry)}{entry.corrected ? ' *' : ''}
                   </button>
                 ))}
-                <span className="wtMuted">{formatMinutes(row.minutes)}</span>
+                <span className="wtMuted">{formatMinutes(row.minutes)}{countedLabel(row.entries)}</span>
                 {row.late ? <span className="wtLate">Spóźnienie {row.late} min</span> : null}
               </div>
             ) : null}
@@ -182,6 +187,10 @@ function TodayTab({ overview, now, onEdit, onAdd }) {
     </div>
   );
 }
+
+// 15.68: gdy policzony czas różni się od odbić, obok widać od–do, które się liczy (odbicia zostają prawdziwe).
+const countedLabel = (entries) => (entries.some((entry) => entry.countedFrom !== entry.from || entry.countedTo !== entry.to)
+  ? `, liczone ${entries.map((entry) => (entry.countedTo ? `${showTime(entry.countedFrom)}–${showTime(entry.countedTo)}` : `od ${showTime(entry.countedFrom)}`)).join(' i ')}` : '');
 
 function DayCell({ day, person, onEdit }) {
   return (
@@ -258,7 +267,7 @@ function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, o
           </table>
         </div>
       )}
-      {corrected ? <p className="wtMuted">* godziny poprawione ręcznie</p> : null}
+      {report.people.length ? <p className="wtMuted" data-testid="work-time-count-note">{corrected ? '* godziny poprawione ręcznie. ' : ''}{COUNT_NOTE}</p> : null}
       <CloseMonth groups={report.close} />
     </div>
   );

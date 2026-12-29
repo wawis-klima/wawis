@@ -182,7 +182,8 @@
     "supabase/migrations/20261224164000_sms_followups_declined_next_year_v1554.sql",
     "supabase/migrations/20261226120000_device_sms_plan_v1556.sql",
     "supabase/migrations/20261228190000_work_time_v1562.sql",
-    "supabase/migrations/20261229083000_work_time_early_repeat_v1567.sql"
+    "supabase/migrations/20261229083000_work_time_early_repeat_v1567.sql",
+    "supabase/migrations/20261229102500_work_time_rounding_v1568.sql"
   ],
   "migrationCoverageFrom": "20260917000000"
 }

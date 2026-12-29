@@ -1,3 +1,11 @@
+## 15.68
+- **Czas pracy liczy się do najbliższego kwadransa** (właściciel 29.12.2026: „zaokrąglamy”), raz w górę, raz w dół: 15:07 to 15:00, a 15:10 to 15:15.
+- **Przyjście 10–20 minut przed 7:00 liczy się od 7:00.** Kto przyjdzie o 6:30, 6:00 albo wcześniej, ma liczone od przyjścia.
+- **Godzina wpisana ręcznie przez administratora liczy się dokładnie**, więc zawsze można ustalić inaczej.
+- W „Godzinach” zostają prawdziwe odbicia, a obok widać, co się liczy („4 h 45 min, liczone 7:15–12:00”). Spóźnienia nadal co do minuty i tylko u administratora.
+- Wydruk dla księgowej pokazuje odbicia, policzony czas i zasadę liczenia. iPad przy wyjściu podaje tę samą sumę.
+- Baza: jedna nowa prywatna funkcja licząca i zmieniona suma w funkcji odbicia. Zapisane godziny, tabele i uprawnienia bez zmian. Ekran iPada bez zmian, więc nie wczytuje się od nowa.
+
 ## 15.67
 - **Drugie przyłożenie breloka rano nie kończy pracy** (właściciel 29.12.2026: „na pewno nie będzie to, że pracownik był tylko godzinę w pracy, więc trzeba napisać, że już odbite”). Przez 90 minut od pierwszego wejścia w danym dniu iPad pokazuje „Już odbite: start 6:58”, a godziny się nie zmieniają. Kto naprawdę wychodzi wcześniej, widzi „Zgłoś to szefowi”, a godzinę wpisuje administrator.
 - Zasada dotyczy tylko pierwszego wejścia dnia. Powrót po południu i szybkie wyjście liczą się normalnie.
