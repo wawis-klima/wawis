@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.68 — liczenie czasu pracy do kwadransa (właściciel 29.12.2026)
+
+- „Zaokrąglamy.” „Może być sytuacja, że ktoś przychodzi na 6 albo 6:30 … jak najbardziej. Ale jeżeli jest to 10–15 do 20 minut, no to nie.” Odbicie z breloka: najbliższy kwadrans; wejście, które wypada na 6:45, liczy się od 7:00 (czyli odbicia 6:38–7:07), a 6:30 i wcześniej od przyjścia.
+- Zaokrąglamy tylko liczenie. W bazie i na ekranie zostają prawdziwe godziny odbić; spóźnienia co do minuty. Godziny wpisane ręcznie (`start_source`/`end_source` = `admin`) liczą się dokładnie.
+- Zasada jest w dwóch miejscach i musi być taka sama: `countedSpan` w `src/modules/work-time.js` oraz `private.work_time_counted_minutes_v1568` (suma na iPadzie). Zgodność sprawdza `smoke-work-time-db-v1562` na 8640 przypadkach.
+
 ## 15.67 — pomyłkowe przyłożenie, czytnik i cisza iPada (audyt i decyzje właściciela 29.12.2026)
 
 - „Przyłożenie po 3 minutach czy godzinie … trzeba napisać, że już odbite.” Przez 90 minut od pierwszego wejścia dnia drugie przyłożenie to `repeat` z `early: true`, nie `end` (`work_time_punch_v1562`, migracja v1567). Tylko pierwsze wejście dnia: powrót o 15:00 i wyjście o 15:30 to normalny wpis. Nie skracać bez decyzji właściciela.

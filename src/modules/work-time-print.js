@@ -1,6 +1,6 @@
 // WAWIS 15.62 — wydruk miesiąca dla księgowej. Osobny dokument w ukrytej ramce: zawsze jasny, bez menu aplikacji i bez
 // spóźnień (te widzi tylko administrator na ekranie). Nie otwiera nowego okna, więc nie zatrzyma go blokada reklam.
-import { dayName, formatMinutes, monthLabel, monthRange, shiftDate, showDate, showTime, warsawParts } from './work-time.js';
+import { COUNT_NOTE, dayName, formatMinutes, monthLabel, monthRange, shiftDate, showDate, showTime, warsawParts } from './work-time.js';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
@@ -36,7 +36,7 @@ tfoot td, tfoot th { padding: 1.6mm 1.5mm; font-weight: bold; }
 p { margin: 2mm 0 0; font-size: 8pt; }
 </style></head><body><h1>${escapeHtml(title)}</h1><table><thead><tr><th scope="col">Dzień</th>${report.people.map((row) => `<th scope="col">${escapeHtml(row.person.name)}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('')}</tbody><tfoot><tr><th scope="row">Razem</th>${report.people.map((row) => `<td>${formatMinutes(row.minutes)} <span>${row.days.length} ${row.days.length === 1 ? 'dzień' : 'dni'}${row.missing ? `, brak wyjścia: ${row.missing}` : ''}</span></td>`).join('')}</tr></tfoot></table>
-<p>${corrected ? '* godziny poprawione ręcznie. ' : ''}Wydrukowano ${showDate(warsawParts(new Date(now)).date)}.</p></body></html>`;
+<p>Godziny według odbić. ${COUNT_NOTE.replace('liczymy', 'liczony')}${corrected ? ' * godziny poprawione ręcznie.' : ''} Wydrukowano ${showDate(warsawParts(new Date(now)).date)}.</p></body></html>`;
 }
 
 export function printMonth(report, doc = document) {

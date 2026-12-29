@@ -1,6 +1,6 @@
 // WAWIS 15.62 — godziny pracy (tylko administrator). Liczenie i odczyt; zapis wyłącznie przez funkcje bazy ze śladem poprawek.
-// Wszystkie godziny są w czasie polskim, bez względu na ustawienia urządzenia. Czas pracy = różnica pokazanych minut,
-// żeby suma zawsze zgadzała się z tym, co widać na ekranie i wydruku.
+// Wszystkie godziny są w czasie polskim, bez względu na ustawienia urządzenia. Pokazujemy prawdziwe
+// godziny odbić, a czas pracy liczymy do najbliższego kwadransa (15.68) — zasada w countedSpan, ta sama co w bazie.
 import { dayName, formatDayLabel, formatMinutes, showTime, warsawParts } from '../time-clock/time-clock-format.js';
 
 export { dayName, formatDayLabel, formatMinutes, showTime, warsawParts };
@@ -40,10 +40,35 @@ export function buildEntryTimes({ date, from, to }) {
 }
 
 const toMinute = (value) => Math.floor(new Date(value).getTime() / 60_000);
-export function entryMinutes(entry) {
-  if (!entry?.started_at || !entry?.ended_at) return 0;
-  return Math.max(0, toMinute(entry.ended_at) - toMinute(entry.started_at));
+
+/**
+ * 15.68 (właściciel 29.12.2026): odbicie z breloka liczy się do najbliższego kwadransa. Przyjście 10–20 minut przed 7:00
+ * liczy się od 7:00, a o 6:30, 6:00 i wcześniej — od przyjścia. Godzina wpisana ręcznie liczy się dokładnie, więc
+ * administrator zawsze może ustalić inaczej. To samo liczy baza: private.work_time_counted_minutes_v1568.
+ */
+export const ROUND_MINUTES = 15;
+export const EARLY_FREE_MINUTES = 30;
+export const COUNT_NOTE = 'Czas liczymy do najbliższego kwadransa. Przyjście do 20 minut przed 7:00 liczy się od 7:00, wcześniejsze od przyjścia. Godziny wpisane ręcznie liczą się dokładnie.';
+function countedMinute(value, source, isStart) {
+  const minute = toMinute(value);
+  if (source !== 'card') return minute;
+  const shown = timeToMinutes(warsawParts(value).time);
+  const workStart = timeToMinutes(WORK_START);
+  let rounded = Math.round(shown / ROUND_MINUTES) * ROUND_MINUTES;
+  if (isStart && rounded < workStart && rounded > workStart - EARLY_FREE_MINUTES) rounded = workStart;
+  return minute + rounded - shown;
 }
+/** Od–do, które wchodzi do czasu pracy (minuty od 1970); „to” puste, gdy nie ma jeszcze wyjścia. */
+export function countedSpan(entry) {
+  if (!entry?.started_at) return null;
+  const from = countedMinute(entry.started_at, entry.start_source, true);
+  return { from, to: entry.ended_at ? Math.max(from, countedMinute(entry.ended_at, entry.end_source, false)) : null };
+}
+export function entryMinutes(entry) {
+  const span = countedSpan(entry);
+  return span?.to ? span.to - span.from : 0;
+}
+const minuteTime = (minute) => warsawParts(new Date(minute * 60_000)).time;
 
 export function isOpenNow(entry, now = Date.now()) {
   if (!entry || entry.ended_at) return false;
@@ -61,10 +86,14 @@ export function lateMinutes(date, firstStart) {
 function describeEntry(entry, now) {
   const start = warsawParts(entry.started_at);
   const end = entry.ended_at ? warsawParts(entry.ended_at) : null;
+  const span = countedSpan(entry);
   return {
     ...entry,
     from: start?.time || '',
     to: end?.time || '',
+    countedStart: span?.from ?? 0,
+    countedFrom: span ? minuteTime(span.from) : '',
+    countedTo: span?.to ? minuteTime(span.to) : '',
     nextDay: Boolean(end && start && end.date !== start.date),
     minutes: entryMinutes(entry),
     open: isOpenNow(entry, now),
@@ -110,7 +139,7 @@ export function buildToday(overview, now = Date.now()) {
       person, entries,
       state: open ? 'work' : entries.length ? 'done' : 'none',
       late: first ? lateMinutes(today, first.started_at) : 0,
-      minutes: entries.reduce((sum, entry) => sum + (entry.open ? Math.max(0, toMinute(now) - toMinute(entry.started_at)) : entry.minutes), 0),
+      minutes: entries.reduce((sum, entry) => sum + (entry.open ? Math.max(0, toMinute(now) - entry.countedStart) : entry.minutes), 0),
       hasCard: Boolean(person.cards?.length),
     };
   });

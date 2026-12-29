@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildEntryTimes, buildMonth, buildToday, findClosePunches, findSilentDevice, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, shiftMonth, warsawParts, warsawToIso,
+  buildEntryTimes, buildMonth, buildToday, countedSpan, entryMinutes, findClosePunches, findSilentDevice, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, shiftMonth, warsawParts, warsawToIso,
 } from '../src/modules/work-time.js';
 import { buildMonthPrintHtml } from '../src/modules/work-time-print.js';
 import { callTimeClock, createCardReader, describePunch, isCard, normalizeCard, readQueue, writeQueue } from '../src/time-clock/time-clock-api.js';
@@ -63,6 +63,34 @@ assert.deepEqual([shiftMonth('2026-12', 1), shiftMonth('2026-01', -1)], ['2027-0
 const html = buildMonthPrintHtml({ ...month, people: [{ ...jan, person: { ...jan.person, name: 'Jan <b>"X"</b>' } }] }, now);
 assert.ok(html.includes('Jan &lt;b&gt;&quot;X&quot;&lt;/b&gt;') && html.includes('7:20–15:20 *') && html.includes('7:00–brak wyjścia'));
 assert.doesNotMatch(html, /<script|późnieni/i, 'wydruk bez spóźnień i skryptów');
+
+// ---------- 15.68: do najbliższego kwadransa; 10–20 minut przed 7:00 = od 7:00; 6:30 i wcześniej od przyjścia ----------
+const card = { start_source: 'card', end_source: 'card' };
+const counted = (from, to, extra = card) => {
+  const span = countedSpan({ started_at: at('2026-12-28', from), ended_at: to ? at('2026-12-28', to) : null, ...extra });
+  return [span.from, span.to].map((minute) => (minute === null ? '' : warsawParts(new Date(minute * 60_000)).time)).join('–');
+};
+for (const [from, to, want] of [
+  ['06:50', '15:07', '07:00–15:00'], ['06:58', '15:10', '07:00–15:15'], ['06:45', '15:32', '07:00–15:30'], ['06:40', '15:00', '07:00–15:00'], ['06:38', '15:00', '07:00–15:00'],
+  ['07:05', '15:00', '07:00–15:00'], ['07:07', '15:22', '07:00–15:15'], ['07:08', '15:23', '07:15–15:30'], ['07:12', '15:00', '07:15–15:00'],
+  ['06:37', '15:00', '06:30–15:00'], ['06:30', '15:00', '06:30–15:00'], ['06:28', '15:00', '06:30–15:00'], ['06:20', '15:00', '06:15–15:00'], ['06:02', '14:00', '06:00–14:00'], ['05:00', '13:00', '05:00–13:00'],
+  ['15:02', '15:06', '15:00–15:00'], ['06:58', null, '07:00–'],
+]) assert.equal(counted(from, to), want, `${from}–${to}`);
+assert.equal(counted('06:45', '15:32', { start_source: 'admin', end_source: 'admin' }), '06:45–15:32', 'wpisane ręcznie liczy się dokładnie');
+assert.equal(counted('06:58', '15:32', { start_source: 'card', end_source: 'admin' }), '07:00–15:32', 'każda godzina osobno');
+assert.equal(entryMinutes({ started_at: at('2026-12-28', '15:02'), ended_at: at('2026-12-28', '15:06'), ...card }), 0, 'nigdy ujemnie');
+assert.equal(entryMinutes({ started_at: at('2027-03-27', '22:00'), ended_at: at('2027-03-28', '06:00'), ...card }), 7 * 60, 'noc zmiany czasu');
+{
+  const rounded = { people: [overview.people[0]], entries: [
+    entry('r1', 'jan', '2026-12-28', '06:50', null, { start_source: 'card' }), entry('r2', 'jan', '2026-12-22', '06:50', '15:07', card), entry('r3', 'jan', '2026-12-23', '07:12', '15:10', card),
+  ] };
+  const live = buildToday(rounded, now).rows[0];
+  assert.deepEqual([live.minutes, live.entries[0].from, live.entries[0].countedFrom, live.entries[0].countedTo], [300, '06:50', '07:00', ''], 'czekanie przed 7:00 się nie liczy, odbicie zostaje prawdziwe');
+  const report = buildMonth(rounded, '2026-12', now);
+  assert.deepEqual([report.people[0].minutes, report.people[0].lateMinutes], [480 + 480, 12], 'spóźnienie nadal co do minuty');
+  const paper = buildMonthPrintHtml(report, now);
+  assert.ok(paper.includes('6:50–15:07 <span>8 h 00 min') && paper.includes('Godziny według odbić. Czas liczony do najbliższego kwadransa.'), 'księgowa widzi odbicia i zasadę liczenia');
+}
 
 // Błąd bazy po polsku przechodzi, techniczny i sieciowy — jedno zdanie.
 await assert.rejects(loadWorkTime({ supabase: { rpc: async () => ({ error: { code: '42501', message: 'Godziny pracy widzi tylko administrator.' } }) }, from: '', to: '' }), /widzi tylko administrator/);
