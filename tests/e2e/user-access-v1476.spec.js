@@ -44,6 +44,35 @@ test.describe('14.76: logowania i blokada kont — komputer', () => {
     await expect(card.getByTestId('user-access-blocked')).toHaveCount(0);
   });
 
+  test('15.71: administrator zakłada konto, a nowy pracownik od razu się loguje', async ({ page }) => {
+    await login(page, ADMIN);
+    await page.getByRole('button', { name: 'Diagnostyka' }).click();
+    const card = page.getByTestId('user-access-card');
+    await card.getByTestId('user-access-card-toggle').click();
+    await expect(card.getByTestId('user-access-row').first()).toBeVisible();
+    await card.getByRole('button', { name: 'Załóż konto' }).click();
+    const modal = page.getByTestId('create-account-modal');
+    const submit = modal.getByRole('button', { name: 'Załóż konto' });
+    await submit.click();
+    await expect(modal.getByRole('alert')).toHaveText('Wpisz imię i nazwisko.');
+    await modal.getByLabel('Imię i nazwisko').fill('Nowy Pracownik');
+    await modal.getByLabel('E-mail (login)').fill(ADMIN.email);
+    await modal.getByLabel(/^Hasło/).fill('krotkie');
+    await submit.click();
+    await expect(modal.getByRole('alert')).toHaveText('Hasło musi mieć co najmniej 8 znaków.');
+    await modal.getByLabel(/^Hasło/).fill('Klima-2027');
+    await submit.click();
+    await expect(modal.getByRole('alert')).toHaveText('Konto z tym adresem e-mail już istnieje.');
+    await modal.getByLabel('E-mail (login)').fill('nowy.pracownik@example.test');
+    await submit.click();
+    const done = page.getByTestId('account-created');
+    await expect(done).toContainText('nowy.pracownik@example.test');
+    await expect(done).toContainText('Klima-2027');
+    await expect(done).not.toContainText('Brelok');
+    await done.getByRole('button', { name: 'Gotowe' }).click();
+    await expect(card.getByTestId('user-access-row').filter({ hasText: 'Nowy Pracownik' })).toContainText('Pracownik');
+  });
+
   test('pracownik nie widzi karty logowań', async ({ page }) => {
     await login(page, WORKER);
     await expect(page.getByTestId('user-access-card')).toHaveCount(0);

@@ -102,7 +102,7 @@ export const PRODUCTION_RPC_ANON = Object.freeze([]);
 export const PRODUCTION_STORAGE_BUCKETS = Object.freeze(['fuel-odometer-photos', 'job-photos', 'job-protocol-signatures', 'job-protocols', 'service-visit-files']);
 
 export const PRODUCTION_EDGE_FUNCTIONS = Object.freeze(`
-backup-watchdog fakturownia-client fuel-reference-prices generate-service-sms-queue gus-bir-lookup job-recycle-bin-purge notify-new-login postal-code-lookup
+backup-watchdog create-user-account fakturownia-client fuel-reference-prices generate-service-sms-queue gus-bir-lookup job-recycle-bin-purge notify-new-login postal-code-lookup
 purge-service-visit push-delivery-receipt push-stall-alert qr-service-request quote-public quote-send
 send-assignment-push send-fuel-entry-push send-job-protocol-email send-protocol-signed-push send-service-sms
 send-service-visit-assignment-push send-service-visit-completed-push send-service-visit-protocol-email

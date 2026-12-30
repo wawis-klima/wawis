@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { formatLoginTime, listUserLogins, setUserBlocked } from '../../modules/user-access.js';
 import CollapsibleCard from '../common/CollapsibleCard.jsx';
+import CreateAccountModal from './CreateAccountModal.jsx';
 
 // WAWIS 14.76 — Diagnostyka (administrator): aktywne logowania kont, „Wyloguj i zablokuj”, „Odblokuj”.
 // O każdym nowym logowaniu administrator dostaje PUSH (zadanie bazy + funkcja notify-new-login).
@@ -9,6 +10,7 @@ export default function UserAccessCard({ supabase, variant = 'desktop' }) {
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [creating, setCreating] = useState(false);
 
   const reload = useCallback(async () => {
     try {
@@ -83,7 +85,9 @@ export default function UserAccessCard({ supabase, variant = 'desktop' }) {
       ))}
       <div className={variant === 'mobile' ? 'mobileDiagnosticsActions' : 'diagnosticsActions'}>
         <button type="button" className="btn secondary" onClick={() => { setError(''); setInfo(''); void reload(); }} disabled={!!busyId}>Odśwież</button>
+        <button type="button" className="btn secondary" onClick={() => { setError(''); setInfo(''); setCreating(true); }} disabled={!!busyId}>Załóż konto</button>
       </div>
+      {creating ? <CreateAccountModal supabase={supabase} onClose={() => setCreating(false)} onCreated={reload} /> : null}
     </CollapsibleCard>
   );
 }

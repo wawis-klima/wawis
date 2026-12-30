@@ -5,6 +5,7 @@ import { productionTableAccessError } from './supabaseProductionAccess.js';
 import { handleSharedMockRpc } from './mockSharedRpc.js';
 import { mockContractorDuplicateError, mockDeviceUniqueError } from './mockClientDeviceRules.js';
 import { attachEmbeddedTables, isServiceVisitRpc, mockServiceProtocolEmail, mockServiceVisitRpc } from './mockServiceVisits.js';
+import { mockCreateUserAccount } from './mockUserAccounts.js';
 const MOCK_SESSION_KEY = 'klima-mock-supabase-session';
 const MOCK_RESET_EVENT = 'klima:mock-reset';
 
@@ -1273,6 +1274,8 @@ export function createMockSupabaseClient() {
           }
           return failInvoke('Nieznana operacja.');
         }
+        // 15.71: atrapa create-user-account (administrator zakłada konto pracownika) — te same komunikaty co funkcja serwera.
+        if (name === 'create-user-account') return mockCreateUserAccount({ store, body, me: restoreSession(store.users)?.user?.id || '', now: nowIso(), createMockUser });
         if (name === 'gus-bir-lookup') return { data: { found: true, nip: body.nip, name: 'FIRMA Z GUS SP. Z O.O.', street: 'Siedzibowa 1', city: 'Warszawa', postalCode: '00-001', source: 'GUS REGON BIR' }, error: null };
         if (name === 'fakturownia-client' && body.action === 'invoice_pdf') {
           const job = store.jobs.find((item) => String(item.id) === String(body.jobId));

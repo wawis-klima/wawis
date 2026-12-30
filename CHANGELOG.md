@@ -1,3 +1,10 @@
+## 15.71
+- **„Załóż konto”** (właściciel 30.12.2026: „dodać tego konta od razu stąd, żeby on tego nie musiał robić”); działa dla każdego pracownika. Administrator wpisuje imię i nazwisko, e-mail i hasło, a konto pracownika działa od razu, bez rejestracji i potwierdzania mailem.
+- Przycisk jest w Diagnostyce przy liście kont i w „Godzinach” przy osobie bez konta. Brelok, godziny i urlop takiej osoby same przechodzą na nowe konto, także gdy konto zakładasz w Diagnostyce pod tym samym imieniem i nazwiskiem.
+- Po założeniu aplikacja pokazuje e-mail i hasło do przekazania z przyciskiem „Kopiuj”. Hasła nigdzie nie zapisuje.
+- Konta zakłada tylko administrator z potwierdzonym logowaniem, a nowe konto zawsze ma rolę „Pracownik”.
+- Serwer: nowa funkcja `create-user-account`. Baza, istniejące konta i ekran iPada bez zmian.
+
 ## 15.70
 - **Osoba bez konta w „Godzinach”** (właściciel 30.12.2026: pracownik „na razie nie ma dostępu do aplikacji …, ale chciałbym, żeby korzystał z odbijania godzin”). W „Breloki i iPad” jest „Dodaj osobę bez konta”: samo imię i nazwisko.
 - Taka osoba odbija się brelokiem i ma w „Godzinach” to samo co reszta: „Dziś”, „Miesiąc”, urlop, L4, nadgodziny, limit urlopu i wydruk. Nie może się zalogować i nie pojawia się przy montażach ani nigdzie indziej.

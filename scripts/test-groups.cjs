@@ -101,6 +101,7 @@ const GROUPS = {
     'node scripts/smoke-phone-text-v1559.mjs',
     'node scripts/smoke-protocol-email-auto-v1561.mjs',
     'node scripts/smoke-login-notice-block-v1476.mjs',
+    'node scripts/smoke-create-user-account-v1571.mjs',
     'node scripts/smoke-diagnostics-collapsible-v1477.mjs',
     'node scripts/smoke-sms-nav-badge-v1478.mjs',
     'node scripts/smoke-sms-nav-badge-relogin-v1479.mjs',

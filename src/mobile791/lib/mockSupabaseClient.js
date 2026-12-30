@@ -5,6 +5,7 @@ import { productionTableAccessError } from '../../lib/supabaseProductionAccess.j
 import { handleSharedMockRpc, recordMobileChange } from '../../lib/mockSharedRpc.js';
 import { mockContractorDuplicateError, mockDeviceUniqueError } from '../../lib/mockClientDeviceRules.js';
 import { attachEmbeddedTables, isServiceVisitRpc, mockServiceProtocolEmail, mockServiceVisitRpc } from '../../lib/mockServiceVisits.js';
+import { mockCreateUserAccount } from '../../lib/mockUserAccounts.js';
 const MOCK_SESSION_KEY = 'klima-mock-supabase-session';
 const MOCK_STORE_KEY = 'klima-mock-supabase-store-v3';
 const MOCK_RESET_EVENT = 'klima:mock-reset';
@@ -1219,6 +1220,8 @@ export function createMockSupabaseClient() {
           const meId = restoreSession(store.users)?.user?.id || '';
           return mockServiceProtocolEmail({ body: options?.body, store, meId, meRole: (store.profiles || []).find((item) => String(item.id) === String(meId))?.role || '', nowIso });
         }
+        // 15.71: atrapa create-user-account (administrator zakłada konto pracownika).
+        if (name === 'create-user-account') return mockCreateUserAccount({ store, body: options?.body || {}, me: restoreSession(store.users)?.user?.id || '', now: nowIso(), createMockUser });
         // 14.46: wcześniej „body.nip” przed deklaracją body (błąd TDZ w atrapie 14.40).
         if (name === 'gus-bir-lookup') return { data: { found: true, nip: options?.body?.nip, name: 'FIRMA Z GUS SP. Z O.O.', street: 'Siedzibowa 1', city: 'Warszawa', postalCode: '00-001', source: 'GUS REGON BIR' }, error: null };
         if (name === 'fakturownia-client' && options?.body?.action === 'invoice_pdf') {
