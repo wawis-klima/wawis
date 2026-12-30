@@ -17,6 +17,7 @@ const TEAM = [
   { label: 'pracownik 2', hash: 'ce3de7f4', before: 'badgePink', expected: 'badgeBlue' },
   { label: 'pracownik 3', hash: 'afea786a', before: 'badgeAmber', expected: 'badgeAmber' },
   { label: 'pracownik 4', hash: '86c6f4d5', before: 'badgePurple', expected: 'badgePurple' },
+  { label: 'pracownik 5 (15.72)', hash: '16665c9e', before: 'badgeAmber', expected: 'badgeSlate' },
 ];
 const CLASSES = ['badgeBlue', 'badgeGreen', 'badgeAmber', 'badgePurple', 'badgePink', 'badgeSlate'];
 
@@ -52,7 +53,7 @@ for (const file of FILES) {
   }
   const used = TEAM.map((member) => getBadgeColorClassForHash(member.hash));
   if (new Set(used).size !== used.length) fail(`${file} powtórzony kolor w zespole: ${used.join(', ')}`);
-  if (Object.keys(BADGE_COLOR_OVERRIDES_BY_HASH).length !== 2) fail(`${file}: stałe kolory tylko dla dwóch osób (14.93)`);
+  if (Object.keys(BADGE_COLOR_OVERRIDES_BY_HASH).length !== 3) fail(`${file}: stałe kolory tylko dla trzech osób (14.93, 15.72)`);
   // Nazwa → skrót: wielkość liter i spacje bez znaczenia; nazwisko administratora (firma) sprawdzane wprost.
   for (const variant of ['Piotr Wasik', 'piotr wasik', '  Piotr  Wasik ', 'PIOTR WASIK']) {
     if (personNameHash(variant) !== '7dbe493f') fail(`${file} skrót "${variant}" → ${personNameHash(variant)}`);
@@ -69,7 +70,7 @@ const [a, b] = FILES.map((f) => readFileSync(f, 'utf8').match(/export function p
 if (a !== b) fail('kopie komputer/telefon różnią się');
 
 if (failures) { console.error(`smoke-badge-colors-v1459: ${failures} błędów`); process.exit(1); }
-console.log('smoke-badge-colors-v1459: OK — Piotr czerwony, drugi pracownik niebieski, reszta bez zmian, brak powtórzeń');
+console.log('smoke-badge-colors-v1459: OK — Piotr czerwony, drugi pracownik niebieski, piąty szary, reszta bez zmian, brak powtórzeń');
 
 // 14.93: czerwony istnieje w CSS (oba motywy przez role) i kółko w górnym pasku dostaje kolor osoby.
 const css = readFileSync('src/styles/person-badge-colors-v1493.css', 'utf8');

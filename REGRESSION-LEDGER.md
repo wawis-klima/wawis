@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.72 — kolor kółka nowego pracownika (30.12.2026)
+
+- Kolor osoby wyliczamy z sześciu możliwych, więc przy każdym nowym koncie może się powtórzyć. Po dodaniu pracownika sprawdź kolory całego zespołu i w razie powtórki wpisz stały kolor pod skrótem `personNameHash` w obu plikach `jobHelpers.jsx` (nigdy jawne nazwisko — repozytorium jest publiczne) oraz w `smoke-badge-colors-v1459.mjs`.
+- Różowy odpada przy czerwonym administratorze (decyzja właściciela 14.93). Wszystkie rozróżnialne kolory są już zajęte: następna osoba wymaga nowego koloru.
+
 ## 15.71 — zakładanie kont przez administratora (właściciel 30.12.2026)
 
 - Konto zakłada wyłącznie funkcja serwera `create-user-account` (`verify_jwt = true`, potem `current_user_is_admin` z kodem z telefonu, dopiero potem klucz serwisowy). Rola jest stałą „Pracownik” w kodzie; rola z żądania i z danych konta jest ignorowana.
