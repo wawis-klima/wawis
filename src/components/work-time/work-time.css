@@ -1,5 +1,5 @@
 /* WAWIS 15.62 — „Godziny” (telefon i komputer administratora). Wydruk miesiąca: src/modules/work-time-print.js. */
-.wtPanel { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.wtPanel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
 .wtPanel p, .wtModal p { margin: 0; }
 .wtTitle { margin: 0; font-size: 26px; }
 .wtPanel--mobile .wtTitle { font-size: 20px; }
@@ -7,15 +7,21 @@
 .wtTab { flex: 0 1 auto; min-height: 44px; padding: 8px 16px; border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 999px; background: var(--wr-bg-white); color: var(--wr-text-c-10203a);
   font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .wtPanel--mobile .wtTab { flex: 1 1 auto; padding: 8px 10px; }
+/* 15.78: cztery zakładki nie mieszczą się w rzędzie na wąskim telefonie i wypychały cały ekran poza kartę. */
+@media (max-width: 385px) {
+  .wtPanel--mobile .wtTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wtPanel--mobile .wtSummaryActions .btn, .wtPanel--mobile .wtMonthActions .btn, .wtPanel--mobile .wtLineActions .btn { padding-inline: 8px; }
+}
 .wtTab.active { border-color: var(--wr-line-blue-600); background: var(--wr-bg-blue-100); color: var(--wr-text-blue-700); }
 .wtPanel .btn, .wtModal .btn { min-height: 44px; padding: 9px 16px; border-radius: 14px; font-weight: 700; font-size: 14px; }
 .wtPanel .btn.primary, .wtModal .btn.primary { background: var(--wr-bg-blue-600); border-color: var(--wr-line-blue-600); color: var(--wr-text-white); }
+.wtModal .btn.wtDelete { border-color: var(--wr-line-red-300); background: none; color: var(--wr-text-red-700); }
 .wtModal .btn.danger { background: var(--wr-bg-red-600); border-color: var(--wr-line-red-500); color: var(--wr-text-white); }
 .wtPanel .btn:disabled, .wtModal .btn:disabled { opacity: .55; cursor: default; }
 .wtMuted { color: var(--wr-text-c-526172); font-size: 13px; }
 .wtError { padding: 10px 12px; border: 1px solid var(--wr-line-red-300); border-radius: 12px; background: var(--wr-bg-red-50); color: var(--wr-text-red-700); font-weight: 600; font-size: 14px; }
 .wtLink { min-height: 40px; padding: 6px 2px; border: 0; background: none; color: var(--wr-text-blue-700); font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; }
-.wtToday, .wtMonth, .wtCards { display: grid; gap: 14px; min-width: 0; }
+.wtToday, .wtMonth, .wtCards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .wtSummary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .wtSummaryActions { display: flex; gap: 8px; }
 .wtPanel--mobile .wtSummaryActions { width: 100%; }
@@ -94,4 +100,3 @@
 .wtModalActions .btn { flex: 1; }
 .wtModal > .wtModalActions { display: flex; margin-top: 16px; }
 .wtModal > h3 + p { margin-top: 10px; }
-.wtRemove { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--wr-line-c-dbe6f2); font-size: 14px; }

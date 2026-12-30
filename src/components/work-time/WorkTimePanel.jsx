@@ -47,6 +47,23 @@ function EntryPhotos({ supabase, photos }) {
   );
 }
 
+// 15.78: usuwanie to osobne pytanie, bez pól i bez „Zapisz” obok — właściciel zapisał pustą poprawkę, myśląc, że usuwa wpis.
+function RemoveQuestion({ title, who, detail, note, error, busy, onBack, onRemove, children }) {
+  return (
+    <>
+      <h3 className="wtModalTitle">{title}</h3>
+      <p><strong>{who}</strong>, {detail}</p>
+      <p className="wtMuted">{note}</p>
+      {children}
+      {error ? <p className="wtError" role="alert">{error}</p> : null}
+      <div className="wtModalActions">
+        <button type="button" className="btn" disabled={busy} onClick={onBack}>Nie</button>
+        <button type="button" className="btn danger" disabled={busy} onClick={onRemove}>{busy ? 'Usuwanie…' : 'Tak, usuń'}</button>
+      </div>
+    </>
+  );
+}
+
 function EntryModal({ supabase, target, people, onClose, onSaved }) {
   const { entry, person } = target;
   const [form, setForm] = useState(() => ({
@@ -59,6 +76,7 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
   // Nieruszona godzina zostaje taka, jak z breloka (z sekundami, liczona do kwadransa) — poprawka zapisuje tylko to, co zmieniono.
   const sameStart = Boolean(entry) && form.date === entry.work_date && form.from === entry.from;
   const sameEnd = sameStart && Boolean(entry.ended_at) && form.to === entry.to;
+  const unchanged = sameStart && (form.to || '') === (entry.to || '');
   const planned = times.error ? null : {
     started_at: sameStart ? entry.started_at : times.startedAt, start_source: sameStart ? entry.start_source : 'admin',
     ended_at: sameEnd ? entry.ended_at : times.endedAt, end_source: sameEnd ? entry.end_source : 'admin',
@@ -67,9 +85,12 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
 
   async function run(kind, action) {
     if (busy) return;
-    if (!entry && !form.profileId) { setError('Wybierz pracownika.'); return; }
-    if (form.reason.trim().length < 3) { setError('Wpisz powód poprawki.'); return; }
-    if (kind === 'save' && times.error) { setError(times.error); return; }
+    if (kind === 'save') {
+      if (!entry && !form.profileId) { setError('Wybierz pracownika.'); return; }
+      if (unchanged) { setError(entry.ended_at ? 'Nic nie zmieniono. Żeby usunąć ten wpis, naciśnij „Usuń ten wpis”.' : 'Wpisz godzinę wyjścia albo usuń ten wpis.'); return; }
+      if (form.reason.trim().length < 3) { setError('Wpisz powód poprawki.'); return; }
+      if (times.error) { setError(times.error); return; }
+    }
     setBusy(kind); setError('');
     try { await action(); await onSaved(); } catch (failure) { setError(failure.message); setBusy(''); }
   }
@@ -77,7 +98,23 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
     supabase, entryId: entry?.id || null, profileId: entry ? null : form.profileId, reason: form.reason.trim(),
     startedAt: planned.started_at, endedAt: planned.ended_at,
   }));
+  const remove = () => {
+    const reason = form.reason.trim(); // baza wymaga co najmniej 3 znaków, a powód usunięcia nie jest obowiązkowy
+    return run('remove', () => cancelWorkTimeEntry({ supabase, entryId: entry.id, reason: reason.length >= 3 ? reason : reason ? `Usunięty: ${reason}` : 'Usunięty bez podania powodu' }));
+  };
 
+  if (removing) {
+    return (
+      <AppModal open onClose={busy ? undefined : onClose} contentClassName="card modal wtModal" closeOnOverlay={false}>
+        <div data-testid="work-time-entry-modal">
+          <RemoveQuestion title="Usunąć ten wpis?" who={person.name} detail={`${showDate(entry.work_date)}, ${range(entry)}`} note="Godziny znikną z listy i nie będą liczone."
+            error={error} busy={Boolean(busy)} onBack={() => { setError(''); setRemoving(false); }} onRemove={remove}>
+            <label className="wtField">Powód (niewymagany)<input className="input" type="text" maxLength={280} value={form.reason} onChange={set('reason')} /></label>
+          </RemoveQuestion>
+        </div>
+      </AppModal>
+    );
+  }
   return (
     <AppModal open onClose={busy ? undefined : onClose} contentClassName="card modal wtModal" closeOnOverlay={false}>
       <div data-testid="work-time-entry-modal">
@@ -109,15 +146,7 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
           <button type="button" className="btn" disabled={Boolean(busy)} onClick={onClose}>Anuluj</button>
           <button type="button" className="btn primary" disabled={Boolean(busy)} onClick={save}>{busy === 'save' ? 'Zapisywanie…' : 'Zapisz'}</button>
         </div>
-        {entry ? (removing ? (
-          <div className="wtRemove">
-            <p>Usunąć ten wpis? Godziny nie będą liczone. Powód wpisz wyżej.</p>
-            <div className="wtModalActions">
-              <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => setRemoving(false)}>Nie</button>
-              <button type="button" className="btn danger" disabled={Boolean(busy)} onClick={() => run('remove', () => cancelWorkTimeEntry({ supabase, entryId: entry.id, reason: form.reason.trim() }))}>{busy === 'remove' ? 'Usuwanie…' : 'Tak, usuń'}</button>
-            </div>
-          </div>
-        ) : <button type="button" className="wtLink" onClick={() => setRemoving(true)}>Usuń ten wpis</button>) : null}
+        {entry ? <button type="button" className="btn wtDelete" disabled={Boolean(busy)} onClick={() => { setError(''); setRemoving(true); }}>Usuń ten wpis</button> : null}
       </div>
     </AppModal>
   );
@@ -139,11 +168,13 @@ function AbsenceModal({ supabase, target, people, onClose, onSaved, onHours }) {
     setForm((current) => ({ ...current, [key]: value, ...(key === 'from' && value && (!current.to || current.to < value) ? { to: value } : {}) }));
   };
   const valid = form.from && form.to && form.from <= form.to && form.to <= shiftDate(form.from, 366);
+  const unchanged = Boolean(absence) && form.kind === absence.kind && form.from === absence.date_from && form.to === absence.date_to && form.note.trim() === (absence.note || '').trim();
 
   async function run(kind, action) {
     if (busy) return;
     if (kind === 'save') {
       if (!absence && !form.profileId) { setError('Wybierz pracownika.'); return; }
+      if (unchanged) { setError('Nic nie zmieniono. Żeby usunąć to wolne, naciśnij „Usuń to wolne”.'); return; }
       if (!form.from || !form.to) { setError('Podaj pierwszy i ostatni dzień.'); return; }
       if (form.to < form.from) { setError('Ostatni dzień nie może być przed pierwszym.'); return; }
       if (form.kind === 'other' && form.note.trim().length < 3) { setError('Wpisz, co to za nieobecność.'); return; }
@@ -153,6 +184,17 @@ function AbsenceModal({ supabase, target, people, onClose, onSaved, onHours }) {
   }
   const save = () => run('save', () => saveWorkTimeAbsence({ supabase, absenceId: absence?.id || null, profileId: absence ? null : form.profileId, kind: form.kind, from: form.from, to: form.to, note: form.note.trim() }));
 
+  if (removing) {
+    const dates = absence.date_to > absence.date_from ? `${showDate(absence.date_from)}–${showDate(absence.date_to)}` : showDate(absence.date_from);
+    return (
+      <AppModal open onClose={busy ? undefined : onClose} contentClassName="card modal wtModal" closeOnOverlay={false}>
+        <div data-testid="work-time-absence-modal">
+          <RemoveQuestion title="Usunąć to wolne?" who={person.name} detail={`${absenceLabel(absence)}, ${dates}`} note="Te dni wrócą do normy."
+            error={error} busy={Boolean(busy)} onBack={() => { setError(''); setRemoving(false); }} onRemove={() => run('remove', () => cancelWorkTimeAbsence({ supabase, absenceId: absence.id }))} />
+        </div>
+      </AppModal>
+    );
+  }
   return (
     <AppModal open onClose={busy ? undefined : onClose} contentClassName="card modal wtModal" closeOnOverlay={false}>
       <div data-testid="work-time-absence-modal">
@@ -180,15 +222,7 @@ function AbsenceModal({ supabase, target, people, onClose, onSaved, onHours }) {
           <button type="button" className="btn primary" disabled={Boolean(busy)} onClick={save}>{busy === 'save' ? 'Zapisywanie…' : 'Zapisz'}</button>
         </div>
         {target.blank ? <button type="button" className="wtLink" onClick={() => onHours(person, target.date)}>Był w pracy? Wpisz godziny</button> : null}
-        {absence ? (removing ? (
-          <div className="wtRemove">
-            <p>Usunąć to wolne? Dni wrócą do normy.</p>
-            <div className="wtModalActions">
-              <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => setRemoving(false)}>Nie</button>
-              <button type="button" className="btn danger" disabled={Boolean(busy)} onClick={() => run('remove', () => cancelWorkTimeAbsence({ supabase, absenceId: absence.id }))}>{busy === 'remove' ? 'Usuwanie…' : 'Tak, usuń'}</button>
-            </div>
-          </div>
-        ) : <button type="button" className="wtLink" onClick={() => setRemoving(true)}>Usuń to wolne</button>) : null}
+        {absence ? <button type="button" className="btn wtDelete" disabled={Boolean(busy)} onClick={() => { setError(''); setRemoving(true); }}>Usuń to wolne</button> : null}
       </div>
     </AppModal>
   );
