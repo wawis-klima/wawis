@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.74",
+  "version": "15.75",
   "scope": "full",
-  "release_branch": "release/v15.74",
+  "release_branch": "release/v15.75",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Właściciel 30.12.2026: zdjęcie przy odbiciu tylko wtedy, gdy iPad nie pyta „Pozwól”. Osobna strona próbna kamery, bez zapisu i wysyłania. Rejestrator, baza i funkcje serwera bez zmian."
+    "notes": "Prośba i zgoda właściciela 30.12.2026: zwykłe zdjęcie przy odbiciu, na początku wyłączone, kasowane po 30 dniach. Migracja 20261230173000 i rozbudowana funkcja time-clock; uprawnienia istniejących tabel bez zmian. Scalenie po udanej próbie kamery na iPadzie i po zastosowaniu zmian na serwerze."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.74",
+    "source_branch": "release/v15.75",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.74, /time-clock-version.json = 3, /proba-kamery.html otwiera się.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.75, /time-clock-version.json = 4; baza i funkcja time-clock na produkcji = repozytorium.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.74: strona próbna kamery na iPadzie",
+    "code": "15.75: zdjęcie przy odbiciu (wyłączone na start)",
     "release_ci": "WAWIS PR checks + smoke-work-time-db-v1562",
-    "postdeploy": "Vercel READY/15.74; aplikacja startuje bez błędów."
+    "postdeploy": "Vercel READY/15.75; aplikacja startuje bez błędów."
   }
 }

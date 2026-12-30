@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { describeDatabaseError, parseRequest } from '../supabase/functions/time-clock/logic.ts';
+import { decodeJpeg, describeDatabaseError, parseRequest, purgePhotos, savePhoto } from '../supabase/functions/time-clock/logic.ts';
 import { entryMinutes } from '../src/modules/work-time.js';
 
 const root = new URL('../', import.meta.url);
@@ -13,6 +13,7 @@ const REPEAT = 'supabase/migrations/20261229083000_work_time_early_repeat_v1567.
 const ROUNDING = 'supabase/migrations/20261229102500_work_time_rounding_v1568.sql';
 const ABSENCES = 'supabase/migrations/20261229133000_work_time_absences_v1569.sql';
 const PEOPLE = 'supabase/migrations/20261230093000_work_time_people_v1570.sql';
+const PHOTOS = 'supabase/migrations/20261230173000_work_time_photos_v1575.sql';
 const harness = read('scripts/audit-v1089/rebuild-rehearsal.mjs');
 const platformSql = harness.match(/const platformSql = `([\s\S]*?)`;/)[1].replace(/\\\\/g, '\\');
 const db = new PGlite();
@@ -93,6 +94,18 @@ await db.exec(read('docs/work-time-rollback-v1570.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodies69);
 await apply(read(PEOPLE));
 assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
+// 15.75: zdjęcie przy odbiciu. Pięć nowych funkcji i dwie dostosowane; wycofanie przywraca 15.70 co do znaku.
+await apply(read(PHOTOS));
+await apply(read(PHOTOS));
+const bodies75 = (await one(BODIES)).split('\n');
+assert.deepEqual(bodies75.filter((line) => !bodies70.includes(line)).map((line) => line.split('(')[0]).sort(), [
+  'admin_work_time_overview_v1562', 'admin_work_time_set_photos_v1575', 'private.work_time_photos_tick_v1575', 'work_time_kiosk_state_v1562',
+  'work_time_photo_claim_v1575', 'work_time_photos_due_v1575', 'work_time_photos_purged_v1575']);
+assert.equal(bodies75.length, bodies70.length + 5);
+await db.exec(read('docs/work-time-rollback-v1575.sql'));
+assert.deepEqual((await one(BODIES)).split('\n'), bodies70);
+await apply(read(PHOTOS));
+assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
 
 // ---------- Uprawnienia ----------
 const tables = ['work_time_devices', 'work_time_cards', 'work_time_entries', 'work_time_punches', 'work_time_changes', 'work_time_absences', 'work_time_leave_limits', 'work_time_people'];
@@ -107,7 +120,7 @@ for (const table of tables) {
 const functions = await rows(`select n.nspname, p.proname, p.oid::regprocedure::text as sig, p.prosecdef, p.proconfig::text as config,
   has_function_privilege('anon', p.oid, 'EXECUTE') as anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth, has_function_privilege('service_role', p.oid, 'EXECUTE') as service
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%work_time%'`);
-assert.equal(functions.length, 26); // 16 z 15.62, licząca kwadranse z 15.68, dni wolne i urlopy z 15.69 (5), osoby bez konta z 15.70 (4)
+assert.equal(functions.length, 31); // 16 z 15.62, licząca kwadranse z 15.68, dni wolne i urlopy z 15.69 (5), osoby bez konta z 15.70 (4), zdjęcia z 15.75 (5)
 for (const fn of functions) {
   const admin = fn.nspname === 'public' && fn.proname.startsWith('admin_');
   assert.equal(fn.anon, false, `${fn.sig}: niezalogowany nie wywoła`);
@@ -130,7 +143,7 @@ for (const [uid, name, role] of [[ADMIN, 'Anna Admin', 'Administrator'], [JAN, '
 }
 const as = (admin, uid) => db.exec(`select set_config('test.admin', '${admin ? 'yes' : ''}', false), set_config('test.uid', '${uid}', false)`);
 await as(false, JAN);
-for (const call of ["admin_work_time_save_person_v1570(null, 'Obcy Człowiek')", `admin_work_time_archive_person_v1570('${JAN}')`, `admin_work_time_link_person_v1570('${JAN}', '${JAN}')`, 'admin_work_time_leave_v1569(2027)', `admin_work_time_save_leave_v1569('${JAN}', 2027, 0, 26)`, `admin_work_time_save_absence_v1569(null, '${JAN}', 'vacation', '2027-01-04', '2027-01-08', '')`, `admin_work_time_cancel_absence_v1569('${JAN}')`, 'admin_work_time_status_v1562()', "admin_work_time_overview_v1562('2026-12-01', '2026-12-31')", `admin_work_time_save_entry_v1562(null, '${JAN}', now() - interval '2 hours', now(), 'próba')`,
+for (const call of [`admin_work_time_set_photos_v1575('${JAN}', true)`, "admin_work_time_save_person_v1570(null, 'Obcy Człowiek')", `admin_work_time_archive_person_v1570('${JAN}')`, `admin_work_time_link_person_v1570('${JAN}', '${JAN}')`, 'admin_work_time_leave_v1569(2027)', `admin_work_time_save_leave_v1569('${JAN}', 2027, 0, 26)`, `admin_work_time_save_absence_v1569(null, '${JAN}', 'vacation', '2027-01-04', '2027-01-08', '')`, `admin_work_time_cancel_absence_v1569('${JAN}')`, 'admin_work_time_status_v1562()', "admin_work_time_overview_v1562('2026-12-01', '2026-12-31')", `admin_work_time_save_entry_v1562(null, '${JAN}', now() - interval '2 hours', now(), 'próba')`,
   `admin_work_time_cancel_entry_v1562('${JAN}', 'próba')`, `admin_work_time_assign_card_v1562('${JAN}', '12345678')`, `admin_work_time_revoke_card_v1562('${JAN}')`, "admin_work_time_create_device_v1562('x')", `admin_work_time_revoke_device_v1562('${JAN}')`]) {
   await fails(`select public.${call}`, [], /tylko administrator/, call);
 }
@@ -428,6 +441,57 @@ assert.ok(leaveYear.absences.some((item) => item.profile_id === JAN && item.date
   assert.notEqual((await person('Gość Poprawiony')).id, guest.id, 'można dodać tę osobę od nowa');
 }
 
+// ---------- 15.75: zdjęcie przy odbiciu ----------
+{
+  const claim = (client, key = device.key) => one('select public.work_time_photo_claim_v1575($1, $2)', [key, client]);
+  const due = () => one('select public.work_time_photos_due_v1575()');
+  assert.deepEqual(await one("select jsonb_build_array(public, file_size_limit, allowed_mime_types) from storage.buckets where id = 'work-time-photos'"), [false, 307200, ['image/jpeg']]);
+  assert.match(await one("select qual from pg_policies where policyname = 'work_time_photos_admin_read_v1575'"), /work-time-photos.*current_user_is_admin/s);
+  assert.deepEqual(await rows("select cmd, roles::text from pg_policies where schemaname = 'storage' and qual || coalesce(with_check, '') like '%work-time-photos%'"), [{ cmd: 'SELECT', roles: '{authenticated}' }], 'zapisuje i kasuje tylko serwer');
+
+  const person = await one("select public.admin_work_time_save_person_v1570(null, 'Foto Próbna')");
+  await one('select public.admin_work_time_assign_card_v1562($1, $2)', [person.id, '0033332222']);
+  const time = (days, clock) => at(`(($$${day}$$::date - ${days}) + time '${clock}') at time zone 'Europe/Warsaw'`);
+  const tap = async (n, days, clock) => punch('0033332222', { client: id(n), at: await time(days, clock), offline: true });
+  const [S, R, E] = [9001, 9002, 9003];
+  assert.deepEqual([(await tap(S, 2, '06:58')).outcome, (await tap(R, 2, '07:30')).outcome, (await tap(E, 2, '15:02')).outcome], ['start', 'repeat', 'end']);
+
+  // Na początku wyłączone: iPad o tym wie, a serwer i tak nie przyjmie zdjęcia.
+  assert.equal((await one('select public.work_time_kiosk_state_v1562($1)', [device.key])).photos, false);
+  assert.deepEqual(await claim(id(S)), { drop: true });
+  assert.equal((await range()).devices[0].photos, false);
+  await assert.rejects(one('select public.admin_work_time_set_photos_v1575($1, null)', [device.id]), /Wybierz/);
+  await assert.rejects(one('select public.admin_work_time_set_photos_v1575($1, true)', [id(1)]), /Nie znaleziono tego iPada/);
+  assert.deepEqual(await one('select public.admin_work_time_set_photos_v1575($1, true)', [device.id]), { id: device.id, photos: true });
+  assert.equal((await one('select public.work_time_kiosk_state_v1562($1)', [device.key])).photos, true);
+
+  // Miejsce tylko dla startu i końca, zawsze to samo dla tej samej próby; obcy klucz niczego nie dostaje.
+  const start = await claim(id(S));
+  assert.equal(start.path, `${await dayAt(-2)}/${await one('select id from public.work_time_punches where client_id = $1', [id(S)])}.jpg`);
+  assert.deepEqual(await claim(id(S)), start);
+  assert.deepEqual([await claim(id(R)), await claim(id(9999))], [{ drop: true }, { drop: true }], '„już odbite” i nieznana próba bez zdjęcia');
+  await assert.rejects(claim(id(S), 'a'.repeat(64)), /nie jest rejestratorem/);
+  const end = await claim(id(E));
+  const mine = async () => (await range()).entries.filter((item) => item.profile_id === person.id);
+  assert.deepEqual((await mine())[0].photos.map((photo) => [photo.kind, photo.path]), [['start', start.path], ['end', end.path]]);
+  assert.ok((await range()).entries.filter((item) => item.profile_id !== person.id).every((item) => item.photos.length === 0));
+
+  // Po 30 dniach: niewidoczne od razu, a serwer kasuje pliki i dopiero potem wpisy. Młodszych nie da się skasować tą drogą.
+  assert.deepEqual(await due(), []);
+  assert.equal(await one('select public.work_time_photos_purged_v1575($1)', [[start.path]]), 0);
+  assert.equal(await one('select private.work_time_photos_tick_v1575()'), 0);
+  await db.query("update public.work_time_punches set punched_at = now() - interval '30 days 1 minute' where client_id = $1", [id(S)]);
+  assert.deepEqual((await mine())[0].photos.map((photo) => photo.kind), ['end']);
+  assert.deepEqual(await due(), [start.path]);
+  assert.equal(await one('select private.work_time_photos_tick_v1575()'), 1);
+  await one('select public.admin_work_time_set_photos_v1575($1, false)', [device.id]);
+  assert.deepEqual(await claim(id(E)), { drop: true }, 'po wyłączeniu nic nowego nie przyjmujemy');
+  assert.deepEqual(await due(), [start.path], 'kasowanie działa także po wyłączeniu zdjęć');
+  assert.equal(await one('select public.work_time_photos_purged_v1575($1)', [[start.path, end.path]]), 1);
+  assert.deepEqual(await due(), []);
+  assert.equal((await mine()).length, 1, 'godziny zostają');
+}
+
 // ---------- Zgubiony brelok, odłączony iPad, usunięte konto ----------
 const card = (await range()).people.find((person) => person.id === JAN).cards[0];
 await one('select public.admin_work_time_revoke_card_v1562($1)', [card.id]);
@@ -454,9 +518,36 @@ for (const [body, status] of [[{ action: 'state' }, 401], [{ action: 'state', ke
 assert.equal(parseRequest('x'.repeat(3000)).status, 413);
 assert.equal(parseRequest('{').status, 400);
 assert.deepEqual([describeDatabaseError({ code: '28000' }).retry, describeDatabaseError({ code: '22023', message: 'x' }).retry, describeDatabaseError({ code: '57014' }).retry], [false, false, true]);
+// 15.75: zdjęcie i kasowanie.
+const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(500, 7)]).toString('base64');
+const photo = request({ action: 'photo', key, clientId: id(5), image: jpeg });
+assert.deepEqual([photo.rpc, photo.args, photo.image.length], ['work_time_photo_claim_v1575', { p_key: key, p_client_id: id(5) }, 504]);
+for (const [body, status] of [[{ action: 'photo', clientId: id(5), image: jpeg }, 401], [{ action: 'photo', key, clientId: 'x', image: jpeg }, 422], [{ action: 'photo', key, clientId: id(5) }, 422], [{ action: 'photo', key, clientId: id(5), image: Buffer.alloc(300, 7).toString('base64') }, 422],
+  [{ action: 'photo', key, clientId: id(5), image: `<svg>${'x'.repeat(200)}` }, 422], [{ action: 'punch', key, card: '12345', clientId: id(5), extra: 'x'.repeat(3000) }, 413]]) assert.equal(request(body).status, status, JSON.stringify(body).slice(0, 80));
+assert.equal(parseRequest('x'.repeat(400_001)).status, 413);
+assert.equal(decodeJpeg(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(280_000)]).toString('base64')), null, 'za duże zdjęcie');
+assert.deepEqual(request({ action: 'purge' }), { ok: true, rpc: 'work_time_photos_due_v1575', args: {} });
+{
+  const calls = [];
+  const files = (change = {}) => ({ upload: async (path) => { calls.push(['upload', path]); return { error: null }; }, remove: async (paths) => { calls.push(['remove', ...paths]); return { error: null }; }, purged: async (paths) => { calls.push(['purged', ...paths]); return { error: null }; }, due: async () => [], ...change });
+  assert.deepEqual(await savePhoto({ drop: true }, photo.image, files()), { status: 200, body: { ok: true, saved: false } });
+  assert.deepEqual(calls, [], 'zbędne zdjęcie nie trafia na serwer plików');
+  assert.equal((await savePhoto({ path: 'a.jpg' }, photo.image, files())).body.saved, true);
+  assert.deepEqual([(await savePhoto({ path: 'a.jpg' }, photo.image, files({ upload: async () => ({ error: {} }) }))).body.retry], [true], 'nieudany zapis iPad ponowi');
+  calls.length = 0;
+  const left = [['c.jpg'], []];
+  assert.deepEqual((await purgePhotos(['a.jpg', 'b.jpg'], files({ due: async () => left.shift() }))).body, { ok: true, removed: 3 });
+  assert.deepEqual(calls, [['remove', 'a.jpg', 'b.jpg'], ['purged', 'a.jpg', 'b.jpg'], ['remove', 'c.jpg'], ['purged', 'c.jpg']], 'najpierw plik, potem wpis');
+  calls.length = 0;
+  assert.equal((await purgePhotos(['a.jpg'], files({ remove: async () => ({ error: {} }) }))).status, 503);
+  assert.deepEqual(calls, [], 'gdy plik nie dał się skasować, wpis zostaje i następnej nocy próbujemy znowu');
+  assert.equal((await purgePhotos([], files())).body.removed, 0);
+  assert.equal((await purgePhotos(['a.jpg'], files({ due: async () => ['a.jpg'] }), 3)).body.removed, 3, 'bez pętli bez końca');
+}
+assert.doesNotMatch(read('scripts/backup/backup-storage.sh'), /work-time-photos/, 'zdjęcia nie trafiają do kopii, bo tam żyłyby dłużej niż 30 dni');
 const server = read('supabase/functions/time-clock/index.ts');
-assert.equal((server.match(/\.rpc\(/g) || []).length, 1);
-assert.doesNotMatch(server, /\.from\(/, 'funkcja serwera nie sięga do żadnej tabeli');
+assert.deepEqual([...server.matchAll(/\.rpc\(([^,)]+)/g)].map((match) => match[1]), ['parsed.rpc', '"work_time_photos_due_v1575"', '"work_time_photos_purged_v1575"']);
+assert.deepEqual([...server.matchAll(/\.from\(([^)]*)\)/g)].map((match) => match[1]), ['PHOTO_BUCKET'], 'funkcja serwera nie sięga do żadnej tabeli ani innych plików');
 assert.match(read('supabase/config.toml'), /\[functions\.time-clock\]\nverify_jwt = false/);
 
 // ---------- Wycofanie ----------

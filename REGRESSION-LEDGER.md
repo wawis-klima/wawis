@@ -1,5 +1,15 @@
 # WAWIS — Regression Ledger
 
+## 15.75 — zdjęcie przy odbiciu (właściciel 30.12.2026)
+
+- Zmienia decyzję z 15.65 („wersja bez kamery”): zwykłe zdjęcie tak, porównywanie twarzy, wzory i odciski dalej nie (dane biometryczne).
+- Domyślnie wyłączone (`work_time_devices.photos`). Nie włączać za właściciela ani w migracji. Przed włączeniem dla pracowników: informacja na piśmie co najmniej 2 tygodnie wcześniej, po stronie właściciela.
+- 30 dni to górna granica obiecana właścicielowi. Pilnują jej trzy rzeczy: ekran nie pokazuje starszych, nocne zadanie kasuje pliki, a miejsce `work-time-photos` nie jest w kopiach R2. Nie dopisywać go do `backup-storage.sh`.
+- Miejsce pliku wpisujemy do bazy przed wysłaniem, żeby nie został plik bez wpisu, którego nikt nie skasuje.
+- Kamera jest dodatkiem: `take()` nigdy nie rzuca błędu, a odbicie na nią nie czeka. Przy braku zgody nie ponawiamy przy każdym breloku, bo okienko „Pozwól” odcina czytnik; ponowienie tylko po dotknięciu ekranu.
+- iPadOS 15: zgoda z ikony działa na stałe tylko przy Ustawienia → Safari → Aparat → Pozwalaj (sprawdzone na iPadzie właściciela).
+- Ogólne reguły `.modal img` ze `styles.css` zmniejszają każdy obrazek w okienku; nowe okienko ze zdjęciem musi je przebić.
+
 ## 15.74 — próba kamery na iPadzie (właściciel 30.12.2026)
 
 - Decyzja właściciela: przy odbiciu ma powstawać zwykłe zdjęcie, bez porównywania twarzy, z kasowaniem po 30 dniach i wyłącznikiem (na początku wyłączony). Warunek: iPad nie może pytać „Pozwól”. Zgoda na zmiany serwera jest, ale dopiero po udanej próbie.

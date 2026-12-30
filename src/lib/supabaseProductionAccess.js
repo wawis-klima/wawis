@@ -77,7 +77,7 @@ admin_restore_deleted_job admin_set_device_sms_plan_v1556 admin_set_fuel_purchas
 admin_set_user_blocked_v1476 admin_sms_followups_v1551 admin_sync_device_from_job admin_sync_devices_from_jobs admin_team_status_v1535 admin_update_device_status
 admin_upsert_contractor admin_upsert_device admin_upsert_nameplate_product admin_upsert_sms_settings
 admin_work_time_archive_person_v1570 admin_work_time_assign_card_v1562 admin_work_time_cancel_absence_v1569 admin_work_time_cancel_entry_v1562 admin_work_time_create_device_v1562 admin_work_time_leave_v1569 admin_work_time_link_person_v1570 admin_work_time_overview_v1562
-admin_work_time_revoke_card_v1562 admin_work_time_revoke_device_v1562 admin_work_time_save_absence_v1569 admin_work_time_save_entry_v1562 admin_work_time_save_leave_v1569 admin_work_time_save_person_v1570 admin_work_time_status_v1562
+admin_work_time_revoke_card_v1562 admin_work_time_revoke_device_v1562 admin_work_time_save_absence_v1569 admin_work_time_save_entry_v1562 admin_work_time_save_leave_v1569 admin_work_time_save_person_v1570 admin_work_time_set_photos_v1575 admin_work_time_status_v1562
 calculate_service_due_date change_job_status_guarded current_user_can_access_job current_user_can_edit_job
 current_user_can_finalize_job current_user_can_view_job current_user_can_write_job_protocol current_user_is_admin
 current_user_is_staff current_user_mfa_ok get_fuel_tank_status get_mobile_change_batch get_mobile_change_head
@@ -99,7 +99,7 @@ worker_create_or_get_contractor_for_job
 // do admin_delete_jobs_recoverable, save_job_with_access i current_user_mfa_ok (migracja *_revoke_anon_execute_v1526).
 export const PRODUCTION_RPC_ANON = Object.freeze([]);
 
-export const PRODUCTION_STORAGE_BUCKETS = Object.freeze(['fuel-odometer-photos', 'job-photos', 'job-protocol-signatures', 'job-protocols', 'service-visit-files']);
+export const PRODUCTION_STORAGE_BUCKETS = Object.freeze(['fuel-odometer-photos', 'job-photos', 'job-protocol-signatures', 'job-protocols', 'service-visit-files', 'work-time-photos']);
 
 export const PRODUCTION_EDGE_FUNCTIONS = Object.freeze(`
 backup-watchdog create-user-account fakturownia-client fuel-reference-prices generate-service-sms-queue gus-bir-lookup job-recycle-bin-purge notify-new-login postal-code-lookup

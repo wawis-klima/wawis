@@ -6,7 +6,9 @@ import { formatDayLabel, showTime, warsawParts } from './time-clock-format.js';
 import {
   callTimeClock, cardHash, createCardReader, describePunch, readKioskState, readQueue, writeKioskState, writeQueue,
 } from './time-clock-api.js';
+import { createPunchCamera } from './time-clock-camera.js';
 import { forgetTimeClockDevice } from './time-clock-device.js';
+import { createPhotoQueue } from './time-clock-photos.js';
 import { TIME_CLOCK_VERSION } from './time-clock-version.js';
 import './time-clock.css';
 
@@ -39,6 +41,15 @@ export default function TimeClockPage({ device, storage = window.localStorage })
   const currentRef = useRef('');
   const screenTimerRef = useRef(null);
   const inputRef = useRef(null);
+  // 15.75: zdjęcie przy odbiciu (właściciel 30.12.2026) — tylko gdy administrator je włączy. Odbicie nigdy na nie nie czeka.
+  const [photos, setPhotos] = useState(() => stateRef.current.photos === true);
+  const [cameraBlocked, setCameraBlocked] = useState(false);
+  const cameraRef = useRef(null);
+  const photoQueueRef = useRef(null);
+  const photoSendingRef = useRef(false);
+  const photosLeftRef = useRef(true); // po otwarciu sprawdzamy, czy nie zostało coś z poprzedniego razu
+  const noPhotoRef = useRef(new Set()); // odbicia, przy których zdjęcie jest zbędne: nieznany brelok, „już odbite”
+  photoQueueRef.current ||= createPhotoQueue();
 
   const correctedNow = useCallback(() => Date.now() + Number(stateRef.current.offsetMs || 0), []);
 
@@ -54,6 +65,25 @@ export default function TimeClockPage({ device, storage = window.localStorage })
     if (!error.status) setOnline(false);
   }, []);
 
+  // Zdjęcia idą osobno, dopiero po zapisaniu ich odbicia. Serwer sam odrzuca zbędne; odmowa kończy próbę, przerwa w sieci — nie.
+  const sendPhotos = useCallback(async () => {
+    photosLeftRef.current = true;
+    if (photoSendingRef.current || revokedRef.current) return;
+    photoSendingRef.current = true;
+    try {
+      photosLeftRef.current = false;
+      for (const photo of await photoQueueRef.current.list()) {
+        if (readQueue(storage).some((row) => row.clientId === photo.clientId)) { photosLeftRef.current = true; continue; }
+        try {
+          if (!noPhotoRef.current.has(photo.clientId)) await callTimeClock({ action: 'photo', key: device.key, clientId: photo.clientId, image: photo.image }, { timeoutMs: 20_000 });
+        } catch (error) { if (error.retry) { photosLeftRef.current = true; return; } }
+        await photoQueueRef.current.remove(photo.clientId);
+      }
+    } finally {
+      photoSendingRef.current = false;
+    }
+  }, [device.key, storage]);
+
   // Wysyłka po kolei: najstarsze odbicie pierwsze. Odbicie znika z kolejki dopiero po odpowiedzi serwera.
   const flush = useCallback(async () => {
     if (sendingRef.current || revokedRef.current) return;
@@ -65,6 +95,7 @@ export default function TimeClockPage({ device, storage = window.localStorage })
           const result = await callTimeClock({ action: 'punch', key: device.key, card: item.card, clientId: item.clientId, at: item.at, offline: item.offline === true });
           setOnline(true);
           view = describePunch(result);
+          if (!['start', 'end'].includes(result.outcome)) noPhotoRef.current.add(item.clientId);
         } catch (error) {
           handleFailure(error);
           if (error.retry || revokedRef.current) {
@@ -80,8 +111,9 @@ export default function TimeClockPage({ device, storage = window.localStorage })
       }
     } finally {
       sendingRef.current = false;
+      void sendPhotos();
     }
-  }, [device.key, handleFailure, show, storage]);
+  }, [device.key, handleFailure, sendPhotos, show, storage]);
 
   const refreshState = useCallback(async () => {
     if (revokedRef.current) return;
@@ -89,7 +121,8 @@ export default function TimeClockPage({ device, storage = window.localStorage })
     try {
       const state = await callTimeClock({ action: 'state', key: device.key });
       const middle = askedAt + (Date.now() - askedAt) / 2;
-      stateRef.current = { device_id: state.device_id, cards: Array.isArray(state.cards) ? state.cards : [], offsetMs: Math.round(new Date(state.server_time).getTime() - middle) || 0 };
+      stateRef.current = { device_id: state.device_id, cards: Array.isArray(state.cards) ? state.cards : [], offsetMs: Math.round(new Date(state.server_time).getTime() - middle) || 0, photos: state.photos === true };
+      setPhotos(state.photos === true);
       try { writeKioskState(storage, stateRef.current); } catch { /* imiona są tylko wygodą — odbicia działają bez nich */ }
       setOnline(true);
       void flush();
@@ -109,6 +142,13 @@ export default function TimeClockPage({ device, storage = window.localStorage })
       return;
     }
     setWaiting(readQueue(storage).length);
+    if (stateRef.current.photos === true) {
+      void cameraRef.current?.take().then(async (image) => {
+        if (!image || noPhotoRef.current.has(clientId)) return;
+        await photoQueueRef.current.put({ clientId, image, at });
+        void sendPhotos();
+      });
+    }
     show(clientId, { tone: 'wait', title: 'Chwila…', big: showTime(warsawParts(at).time), note: '' });
     let name = '';
     try {
@@ -120,12 +160,12 @@ export default function TimeClockPage({ device, storage = window.localStorage })
     await flush();
     // Gdy wysyłka już trwała (kilka osób naraz), wynik tej próby pokaże tamta pętla albo „Zapisane” po chwili.
     if (!sendingRef.current) { clearTimeout(slow); saved(); }
-  }, [correctedNow, flush, show, storage]);
+  }, [correctedNow, flush, sendPhotos, show, storage]);
 
   useEffect(() => {
     document.title = 'WAWIS — rejestrator godzin';
     const clock = setInterval(() => setNow(Date.now()), 1000);
-    const retry = setInterval(() => { if (readQueue(storage).length) void flush(); }, RETRY_MS);
+    const retry = setInterval(() => { if (readQueue(storage).length) void flush(); else if (photosLeftRef.current) void sendPhotos(); }, RETRY_MS);
     const state = setInterval(() => { void refreshState(); }, STATE_MS);
     const wake = () => { if (document.visibilityState === 'visible') void refreshState(); };
     const lost = () => setOnline(false);
@@ -139,8 +179,17 @@ export default function TimeClockPage({ device, storage = window.localStorage })
       window.removeEventListener('offline', lost);
       document.removeEventListener('visibilitychange', wake);
     };
-  }, [flush, refreshState, storage]);
+  }, [flush, refreshState, sendPhotos, storage]);
   useEffect(() => () => clearTimeout(screenTimerRef.current), []);
+  // Po włączeniu zdjęć (i po każdym otwarciu ekranu) jedno próbne uruchomienie kamery: o braku zgody dowiadujemy się od razu,
+  // a nie przy pierwszym pracowniku. Samo zdjęcie próbne przepada.
+  useEffect(() => {
+    if (!photos) return undefined;
+    const camera = createPunchCamera({ onBlocked: setCameraBlocked });
+    cameraRef.current = camera;
+    void camera.take();
+    return () => { cameraRef.current = null; camera.dispose(); setCameraBlocked(false); };
+  }, [photos]);
   // Dopóki ktoś się odbija, iPad się nie przeładuje.
   const busy = Boolean(screen);
   useEffect(() => (busy ? blockUpdateReload('time-clock-punch') : undefined), [busy]);
@@ -152,7 +201,10 @@ export default function TimeClockPage({ device, storage = window.localStorage })
     const field = inputRef.current;
     const typed = () => { for (const key of field?.value || '') if (reader.key({ key })) setLinked(true); if (field) field.value = ''; };
     const focus = () => { if (document.activeElement !== field) field?.focus({ preventScroll: true }); };
-    const touched = () => { focus(); setLinked(true); };
+    const touched = () => {
+      focus(); setLinked(true);
+      if (cameraRef.current?.blocked) void cameraRef.current.take({ retry: true }); // zgoda na kamerę tylko po dotknięciu człowieka
+    };
     // Po powrocie na ekran i po utracie zaznaczenia nie wiadomo, czy czytnik jest połączony — prosimy o dotknięcie.
     // Pola nie odznaczamy sami (tak było w 15.67): strona nie umie go potem połączyć bez dotknięcia.
     const again = () => { if (document.visibilityState === 'visible') { focus(); setLinked(false); } };
@@ -225,10 +277,12 @@ export default function TimeClockPage({ device, storage = window.localStorage })
           <p className="tcClock" data-testid="time-clock-clock">{showTime(parts.time)}</p>
           <p className="tcDate">{formatDayLabel(parts.date)}</p>
           <p className={linked ? 'tcHint' : 'tcHint tcHint--touch'} data-testid="time-clock-hint">{linked ? 'Przyłóż brelok do czytnika' : 'Dotknij raz ekranu'}</p>
+          {photos ? <p className="tcPhotoNote" data-testid="time-clock-photo-note">Przy odbiciu robimy zdjęcie</p> : null}
         </div>
       )}
       <footer className="tcFooter">
         <span className={online ? 'tcOnline' : 'tcOffline'} data-testid="time-clock-connection">{online ? 'Połączono' : 'Brak internetu — odbicia zapisują się na iPadzie'}</span>
+        {cameraBlocked ? <span className="tcOffline" data-testid="time-clock-camera">Kamera nie działa — odbicia zapisują się bez zdjęć</span> : null}
         {waiting ? <span data-testid="time-clock-waiting">Czeka na wysłanie: {waiting}</span> : null}
         <span data-testid="time-clock-version">Rejestrator {TIME_CLOCK_VERSION}</span>
       </footer>

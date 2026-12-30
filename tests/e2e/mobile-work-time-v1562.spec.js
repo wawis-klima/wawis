@@ -336,6 +336,34 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(done.getByRole('alert')).toContainText('Ma już konto');
   });
 
+  test('15.75: zdjęcia przy odbiciu — włącza je administrator, a widać je po naciśnięciu godzin', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+      store.work_time_entries.find((item) => item.id === 'e-2').photos = [
+        { kind: 'start', path: '2026-12-28/a.jpg', at: '2026-12-28T06:12:20.000Z' }, { kind: 'end', path: '2026-12-28/b.jpg', at: '2026-12-28T11:05:40.000Z' }];
+    }));
+    await page.getByTestId('work-time-open').click();
+    await row(page, 'Ewa Testowa').getByRole('button').first().click();
+    const pictures = page.getByTestId('work-time-photos');
+    await expect(pictures.locator('img')).toHaveCount(2);
+    await expect(pictures.locator('figcaption')).toHaveText(['Start 7:12', 'Koniec 12:05']);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Anuluj' }).click();
+
+    await page.getByRole('tab', { name: 'Breloki i iPad' }).click();
+    const line = page.getByTestId('work-time-device-photos');
+    await expect(line).toContainText('wyłączone');
+    await line.getByRole('button', { name: 'Włącz' }).click();
+    const confirm = page.locator('.wtModal');
+    await expect(confirm).toContainText('co najmniej 2 tygodnie wcześniej');
+    await confirm.getByRole('button', { name: 'Włącz' }).click();
+    await expect(line).toContainText('włączone, kasują się po 30 dniach');
+    await line.getByRole('button', { name: 'Wyłącz' }).click();
+    await page.locator('.wtModal').getByRole('button', { name: 'Wyłącz' }).click();
+    await expect(line).toContainText('wyłączone');
+  });
+
   test('15.67: iPad milczy ponad 15 minut — ostrzeżenie w „Dziś”, znika po połączeniu', async ({ page }) => {
     await login(page, ADMIN);
     await seedWorkTime(page);
