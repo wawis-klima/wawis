@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.77",
+  "version": "15.78",
   "scope": "full",
-  "release_branch": "release/v15.77",
+  "release_branch": "release/v15.78",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Decyzja właściciela 30.12.2026: bez napisu o zdjęciu na ekranie iPada. Zmiana tylko w aplikacji; baza, funkcje serwera i uprawnienia bez zmian. Rejestrator 5."
+    "notes": "Zgłoszenie właściciela 30.12.2026: usuwanie wpisu w „Godzinach” myliło się z poprawką, a na wąskim telefonie prawa strona była ucięta. Zmiana tylko w aplikacji; baza, funkcje serwera i ekran iPada bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.77",
+    "source_branch": "release/v15.78",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.77, /time-clock-version.json = 5.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.78, /time-clock-version.json = 5.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.77: ekran iPada bez napisu o zdjęciu",
+    "code": "15.78: usuwanie wpisu w „Godzinach” i wąski telefon",
     "release_ci": "WAWIS PR checks + smoke-work-time-db-v1562",
-    "postdeploy": "Vercel READY/15.77; aplikacja startuje bez błędów."
+    "postdeploy": "Vercel READY/15.78; aplikacja startuje bez błędów."
   }
 }

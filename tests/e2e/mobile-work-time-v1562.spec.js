@@ -88,9 +88,7 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await ewa.locator('summary').click();
     await ewa.getByRole('button', { name: /21\.12\.2026/ }).click();
     await modal(page).getByRole('button', { name: 'Usuń ten wpis' }).click();
-    await modal(page).getByRole('button', { name: 'Tak, usuń' }).click();
-    await expect(modal(page).getByRole('alert')).toHaveText('Wpisz powód poprawki.');
-    await modal(page).getByLabel('Powód poprawki').fill('Pomyłka');
+    await modal(page).getByLabel('Powód (niewymagany)').fill('Pomyłka');
     await modal(page).getByRole('button', { name: 'Tak, usuń' }).click();
     await expect(modal(page)).toHaveCount(0);
     await expect(ewa).toContainText('13 h 15 min');
@@ -415,5 +413,36 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     expect(calls).toEqual([]);
     await page.getByRole('button', { name: 'Wyloguj użytkownika Pracownik Testowy' }).click();
     await expect(page.locator('input[name="email"]')).toBeVisible();
+  });
+
+  test('15.78: wąski telefon — nic nie ucieka za kartę, a usuwanie to osobne pytanie bez „Zapisz”', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 693 });
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.getByTestId('work-time-open').click();
+    for (const name of ['Miesiąc', 'Urlopy', 'Breloki i iPad', 'Dziś']) {
+      await page.getByRole('tab', { name }).click();
+      await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+      expect(await page.evaluate(() => { const panel = document.querySelector('.wtPanel'); const { right } = panel.getBoundingClientRect(); return [...panel.querySelectorAll('*')].filter((item) => item.getBoundingClientRect().right > right + 0.5).map((item) => item.className); }), name).toEqual([]);
+    }
+    const store = () => page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.getStore().work_time_entries.find((item) => item.id === 'e-2'));
+    // Powód wpisany, godziny bez zmian: to nie jest poprawka — nic się nie zapisuje, a ekran mówi, jak usunąć.
+    await row(page, 'Ewa Testowa').getByRole('button', { name: /7:12–12:05/ }).click();
+    await modal(page).getByLabel('Powód poprawki').fill('Test');
+    await modal(page).getByRole('button', { name: 'Zapisz' }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText('Nic nie zmieniono. Żeby usunąć ten wpis, naciśnij „Usuń ten wpis”.');
+    expect((await store()).changes || []).toEqual([]);
+    await modal(page).getByRole('button', { name: 'Usuń ten wpis' }).click();
+    await expect(modal(page)).toContainText('Usunąć ten wpis?Ewa Testowa, 28.12.2026, 7:12–12:05');
+    await expect(modal(page).getByRole('button', { name: 'Zapisz' })).toHaveCount(0);
+    await modal(page).getByRole('button', { name: 'Nie' }).click();
+    await expect(modal(page).getByLabel('Powód poprawki')).toHaveValue('Test');
+    // Powód usunięcia nie jest potrzebny.
+    await modal(page).getByLabel('Powód poprawki').fill('');
+    await modal(page).getByRole('button', { name: 'Usuń ten wpis' }).click();
+    await modal(page).getByRole('button', { name: 'Tak, usuń' }).click();
+    await expect(modal(page)).toHaveCount(0);
+    await expect(row(page, 'Ewa Testowa')).not.toContainText('7:12');
+    expect((await store()).cancelled_at).toBeTruthy();
   });
 });

@@ -1,5 +1,11 @@
 # WAWIS — Regression Ledger
 
+## 15.78 — usuwanie w „Godzinach” i wąski telefon (właściciel 30.12.2026)
+
+- „Czemu jak coś usunąłem, to nie ma tego, tylko zostaje.” W bazie była pusta poprawka: powód wpisany, naciśnięte „Zapisz”. Usuwanie musi być osobnym widokiem (`RemoveQuestion`), bez pól poprawki i bez „Zapisz”. Zapis bez zmiany godzin jest blokowany.
+- Telefon właściciela ma ekran 320 px (powiększony widok iPhone'a). Test szerokości strony (`documentElement.scrollWidth`) tego nie wykrywa, bo karta przycina zawartość; sprawdzać krawędzie elementów względem `.wtPanel` przy 320 px.
+- Siatki w „Godzinach” mają `minmax(0, 1fr)`. Bez tego jeden szeroki rząd rozpycha cały ekran.
+
 ## 15.77 — ekran iPada bez napisu o zdjęciu (właściciel 30.12.2026)
 
 - „Pracownicy RODO podpisywali … wyłącz napis na ekranie, że zdjęcie będzie zrobione.” „Obejmuje, bo jest o rejestracji na terenie firmy.” Napis usunięty; oznaczenie miejsca (tabliczka przy iPadzie) i treść informacji dla pracowników są po stronie właściciela.

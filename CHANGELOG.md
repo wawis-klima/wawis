@@ -1,3 +1,9 @@
+## 15.78
+- **„Godziny”: usuwanie wpisu nie myli się już z poprawką** (zgłoszenie właściciela 30.12.2026: „jak coś usunąłem, to zostaje”). „Usuń ten wpis” to teraz wyraźny czerwony przycisk. Po naciśnięciu zostaje samo pytanie z „Nie” i „Tak, usuń”, bez „Zapisz” obok. Powód usunięcia nie jest wymagany.
+- „Zapisz” bez żadnej zmiany godzin niczego nie zapisuje i podpowiada, jak usunąć wpis. Wcześniej powstawała pusta poprawka z gwiazdką. Tak samo przy dniach wolnych.
+- **Wąski telefon:** zakładki „Dziś, Miesiąc, Urlopy, Breloki i iPad” są w dwóch rzędach i nic nie ucieka już za prawą krawędź.
+- Ekran iPada, baza i funkcje serwera bez zmian.
+
 ## 15.77
 - **iPad przy wejściu: bez napisu „Przy odbiciu robimy zdjęcie”** (właściciel 30.12.2026). Pracownicy podpisali informację o rejestracji na terenie firmy. Same zdjęcia, przełącznik i kasowanie po 30 dniach bez zmian.
 - Przy włączaniu zdjęć administrator widzi przypomnienie o informacji na piśmie i o oznaczeniu obok iPada.
