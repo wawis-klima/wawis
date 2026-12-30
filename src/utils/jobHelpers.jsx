@@ -34,9 +34,11 @@ export function personNameHash(personKey) {
 // 14.59: administrator i pierwszy pracownik mieli obaj zielony.
 // 14.93 (decyzja właściciela 23.11.2026): administrator (Piotr Wasik) czerwony (jak kółko w górnym pasku),
 // drugi pracownik niebieski zamiast różowego — różowy był za bliski czerwonemu.
+// 15.72: piąty pracownik szary — wyliczony żółty miał już trzeci pracownik.
 const BADGE_COLOR_OVERRIDES_BY_HASH = {
   "7dbe493f": "badgeRed",
   "ce3de7f4": "badgeBlue",
+  "16665c9e": "badgeSlate",
 };
 
 const BADGE_COLOR_CLASSES = ["badgeBlue", "badgeGreen", "badgeAmber", "badgePurple", "badgePink", "badgeSlate"];

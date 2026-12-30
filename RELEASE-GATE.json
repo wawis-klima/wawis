@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.71",
+  "version": "15.72",
   "scope": "full",
-  "release_branch": "release/v15.71",
+  "release_branch": "release/v15.72",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Prośba właściciela 30.12.2026: administrator zakłada konto pracownikowi z aplikacji. Nowa funkcja serwera create-user-account (tylko administrator, rola zawsze Pracownik); baza i uprawnienia bez zmian. Zgoda właściciela na funkcję serwera: 30.12.2026."
+    "notes": "Właściciel 30.12.2026: nowy pracownik ma mieć swój kolor jak pozostali. Wyliczony kolor powtarzał się z innym pracownikiem — stały kolor szary pod skrótem nazwiska, telefon i komputer. Baza i funkcje serwera bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.71",
+    "source_branch": "release/v15.72",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.71; funkcja create-user-account na produkcji = repozytorium, bez logowania odmawia.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.72.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.71: „Załóż konto” (administrator)",
+    "code": "15.72: kolor kółka nowego pracownika",
     "release_ci": "WAWIS PR checks + smoke-work-time-db-v1562",
-    "postdeploy": "Vercel READY/15.71; aplikacja startuje bez błędów."
+    "postdeploy": "Vercel READY/15.72; aplikacja startuje bez błędów."
   }
 }

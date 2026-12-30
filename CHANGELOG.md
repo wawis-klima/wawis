@@ -1,3 +1,6 @@
+## 15.72
+- **Nowy pracownik ma własny kolor kółka z inicjałami.** Aplikacja wylicza kolor z imienia i nazwiska i nowej osobie wypadł żółty, który ma już ktoś inny. Teraz jest szary, na telefonie i komputerze. Kolory pozostałych osób bez zmian.
+
 ## 15.71
 - **„Załóż konto”** (właściciel 30.12.2026: „dodać tego konta od razu stąd, żeby on tego nie musiał robić”); działa dla każdego pracownika. Administrator wpisuje imię i nazwisko, e-mail i hasło, a konto pracownika działa od razu, bez rejestracji i potwierdzania mailem.
 - Przycisk jest w Diagnostyce przy liście kont i w „Godzinach” przy osobie bez konta. Brelok, godziny i urlop takiej osoby same przechodzą na nowe konto, także gdy konto zakładasz w Diagnostyce pod tym samym imieniem i nazwiskiem.
