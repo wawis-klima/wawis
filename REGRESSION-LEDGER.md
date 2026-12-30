@@ -4,7 +4,8 @@
 
 - „Osoba” w „Godzinach” to konto (`profile_id`) albo osoba bez konta (`person_id` → `work_time_people`), nigdy oba naraz (constraint `one_person_v1570`). Funkcje oddają zawsze jedno pole `profile_id` z właściwym numerem, więc ekran nie rozróżnia tych osób. Nowe zapytania muszą używać `coalesce(profile_id, person_id)`.
 - Osoba bez konta istnieje wyłącznie w „Godzinach”. Nie dodawać jej do list monterów, przypisań, SMS-ów ani PUSH i nie tworzyć jej konta w tle.
-- Gdy taka osoba dostanie kiedyś konto, trzeba przepisać jej godziny na konto jednym krokiem (`person_id` → `profile_id`); tego jeszcze nie ma, wymaga osobnej zgody.
+- Gdy taka osoba dostanie konto, `admin_work_time_link_person_v1570` przepisuje wszystko na konto (`person_id` → `profile_id`) i zdejmuje ją z listy. Każda nowa tabela „Godzin” z `person_id` musi zostać dopisana do tej funkcji. Połączenia nie da się cofnąć, dlatego nakładające się godziny lub wolne na koncie je zatrzymują.
+- Kolejność blokad: najpierw brelok, potem osoba — tak samo przy odbiciu i przy łączeniu.
 - Godziny osoby spoza listy (usunięte konto, odebrany dostęp, zdjęta z listy) pokazujemy pod nazwiskiem z wpisu. Do 15.69 godziny konta z odebranym dostępem znikały z „Miesiąca”.
 - Repozytorium jest publiczne: prawdziwych nazwisk pracowników nie wpisujemy do kodu, testów ani opisów. Osobę dodaje właściciel w aplikacji.
 

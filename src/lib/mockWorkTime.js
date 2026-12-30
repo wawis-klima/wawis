@@ -11,7 +11,7 @@ export const WORK_TIME_MOCK_RPC = Object.freeze([
   'admin_work_time_status_v1562', 'admin_work_time_overview_v1562', 'admin_work_time_save_entry_v1562', 'admin_work_time_cancel_entry_v1562',
   'admin_work_time_assign_card_v1562', 'admin_work_time_revoke_card_v1562', 'admin_work_time_create_device_v1562', 'admin_work_time_revoke_device_v1562',
   'admin_work_time_save_absence_v1569', 'admin_work_time_cancel_absence_v1569', 'admin_work_time_leave_v1569', 'admin_work_time_save_leave_v1569',
-  'admin_work_time_save_person_v1570', 'admin_work_time_archive_person_v1570',
+  'admin_work_time_save_person_v1570', 'admin_work_time_archive_person_v1570', 'admin_work_time_link_person_v1570',
 ]);
 
 export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) {
@@ -108,6 +108,20 @@ export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) 
       guest.archived_at = now;
       for (const card of store.work_time_cards) if (card.profile_id === guest.id) card.revoked_at ||= now;
       return ok({ id: guest.id, archived: true });
+    }
+    case 'admin_work_time_link_person_v1570': {
+      const guest = store.work_time_people.find((person) => person.id === payload.p_person_id && !person.archived_at);
+      if (!guest) return fail('Nie znaleziono tej osoby.', 'P0002');
+      const account = people.find((person) => person.account && person.id === payload.p_profile_id);
+      if (!account) return fail('Wybierz konto pracownika.', '22023');
+      const end = (entry) => (entry.ended_at ? new Date(entry.ended_at).getTime() : Infinity);
+      const start = (entry) => new Date(entry.started_at).getTime();
+      const clash = active.find((entry) => entry.profile_id === guest.id && active.some((other) => other.profile_id === account.id && start(entry) < end(other) && start(other) < end(entry)));
+      if (clash) return fail(`${account.full_name} ma na koncie własne godziny z tego samego czasu (${clash.work_date.split('-').reverse().join('.')}). Sprawdź, czy to właściwe konto.`, '22023');
+      store.work_time_leave_limits = store.work_time_leave_limits.filter((row) => row.profile_id !== account.id || !store.work_time_leave_limits.some((other) => other.profile_id === guest.id && other.year === row.year));
+      for (const table of ['work_time_cards', 'work_time_entries', 'work_time_absences', 'work_time_leave_limits']) for (const row of store[table]) if (row.profile_id === guest.id) Object.assign(row, { profile_id: account.id, person_name: account.full_name });
+      guest.archived_at = now;
+      return ok({ id: account.id, name: account.full_name });
     }
     case 'admin_work_time_leave_v1569':
       return ok({

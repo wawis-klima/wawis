@@ -275,6 +275,31 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(page.getByTestId('work-time-card').filter({ hasText: 'Gość' })).toHaveCount(0);
   });
 
+  test('15.70: osoba bez konta dostała konto — brelok i godziny przechodzą na konto', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+      const ewa = store.profiles.find((person) => person.full_name === 'Ewa Testowa');
+      store.work_time_people = [{ id: 'gosc-1', name: 'Nowy  bezkontowy' }];
+      store.profiles.push({ ...ewa, id: 'konto-nowe', email: 'nowy@example.test', full_name: 'Nowy Bezkontowy', role: 'Pracownik' });
+      store.work_time_cards.push({ id: 'karta-gosc', profile_id: 'gosc-1', person_name: 'Nowy bezkontowy', card_uid: '0099990000' });
+    }));
+    await page.getByTestId('work-time-open').click();
+    await page.getByRole('tab', { name: 'Breloki i iPad' }).click();
+    const guest = page.getByTestId('work-time-guest');
+    await guest.getByRole('button', { name: /^Ma już konto/ }).click();
+    const modal = page.getByTestId('work-time-link-modal');
+    await expect(modal.getByLabel('Konto w WAWIS')).toHaveValue('konto-nowe');
+    await modal.getByLabel('Konto w WAWIS').selectOption('');
+    await modal.getByRole('button', { name: 'Połącz' }).click();
+    await expect(modal.getByRole('alert')).toHaveText('Wybierz konto.');
+    await modal.getByLabel('Konto w WAWIS').selectOption('konto-nowe');
+    await modal.getByRole('button', { name: 'Połącz' }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(guest).toHaveCount(0);
+    await expect(page.getByTestId('work-time-card').filter({ hasText: 'Nowy Bezkontowy' })).toContainText('…0000');
+  });
+
   test('15.67: iPad milczy ponad 15 minut — ostrzeżenie w „Dziś”, znika po połączeniu', async ({ page }) => {
     await login(page, ADMIN);
     await seedWorkTime(page);

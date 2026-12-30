@@ -78,17 +78,17 @@ await db.exec(read('docs/work-time-rollback-v1569.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodies68);
 assert.equal(await one("select count(*)::int from pg_class where relname in ('work_time_absences', 'work_time_leave_limits')"), 2);
 await apply(read(ABSENCES));
-// 15.70: osoby bez konta. Trzy nowe funkcje, jedenaście dostosowanych (cała reszta testu działa już na nich); wycofanie co do znaku.
+// 15.70: osoby bez konta. Cztery nowe funkcje, jedenaście dostosowanych (cała reszta testu działa już na nich); wycofanie co do znaku.
 const bodies69again = (await one(BODIES)).split('\n');
 assert.deepEqual(bodies69again, bodies69);
 await apply(read(PEOPLE));
 await apply(read(PEOPLE));
 const bodies70 = (await one(BODIES)).split('\n');
 assert.deepEqual(bodies70.filter((line) => !bodies69.includes(line)).map((line) => line.split('(')[0]).sort(), [
-  'admin_work_time_archive_person_v1570', 'admin_work_time_assign_card_v1562', 'admin_work_time_leave_v1569', 'admin_work_time_overview_v1562', 'admin_work_time_save_absence_v1569',
+  'admin_work_time_archive_person_v1570', 'admin_work_time_assign_card_v1562', 'admin_work_time_leave_v1569', 'admin_work_time_link_person_v1570', 'admin_work_time_overview_v1562', 'admin_work_time_save_absence_v1569',
   'admin_work_time_save_entry_v1562', 'admin_work_time_save_leave_v1569', 'admin_work_time_save_person_v1570', 'admin_work_time_status_v1562',
   'private.work_time_absence_json_v1569', 'private.work_time_entry_json_v1562', 'private.work_time_people_v1570', 'work_time_kiosk_state_v1562', 'work_time_punch_v1562']);
-assert.equal(bodies70.length, bodies69.length + 3);
+assert.equal(bodies70.length, bodies69.length + 4);
 await db.exec(read('docs/work-time-rollback-v1570.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodies69);
 await apply(read(PEOPLE));
@@ -107,7 +107,7 @@ for (const table of tables) {
 const functions = await rows(`select n.nspname, p.proname, p.oid::regprocedure::text as sig, p.prosecdef, p.proconfig::text as config,
   has_function_privilege('anon', p.oid, 'EXECUTE') as anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth, has_function_privilege('service_role', p.oid, 'EXECUTE') as service
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%work_time%'`);
-assert.equal(functions.length, 25); // 16 z 15.62, licząca kwadranse z 15.68, dni wolne i urlopy z 15.69 (5), osoby bez konta z 15.70 (3)
+assert.equal(functions.length, 26); // 16 z 15.62, licząca kwadranse z 15.68, dni wolne i urlopy z 15.69 (5), osoby bez konta z 15.70 (4)
 for (const fn of functions) {
   const admin = fn.nspname === 'public' && fn.proname.startsWith('admin_');
   assert.equal(fn.anon, false, `${fn.sig}: niezalogowany nie wywoła`);
@@ -130,7 +130,7 @@ for (const [uid, name, role] of [[ADMIN, 'Anna Admin', 'Administrator'], [JAN, '
 }
 const as = (admin, uid) => db.exec(`select set_config('test.admin', '${admin ? 'yes' : ''}', false), set_config('test.uid', '${uid}', false)`);
 await as(false, JAN);
-for (const call of ["admin_work_time_save_person_v1570(null, 'Obcy Człowiek')", `admin_work_time_archive_person_v1570('${JAN}')`, 'admin_work_time_leave_v1569(2027)', `admin_work_time_save_leave_v1569('${JAN}', 2027, 0, 26)`, `admin_work_time_save_absence_v1569(null, '${JAN}', 'vacation', '2027-01-04', '2027-01-08', '')`, `admin_work_time_cancel_absence_v1569('${JAN}')`, 'admin_work_time_status_v1562()', "admin_work_time_overview_v1562('2026-12-01', '2026-12-31')", `admin_work_time_save_entry_v1562(null, '${JAN}', now() - interval '2 hours', now(), 'próba')`,
+for (const call of ["admin_work_time_save_person_v1570(null, 'Obcy Człowiek')", `admin_work_time_archive_person_v1570('${JAN}')`, `admin_work_time_link_person_v1570('${JAN}', '${JAN}')`, 'admin_work_time_leave_v1569(2027)', `admin_work_time_save_leave_v1569('${JAN}', 2027, 0, 26)`, `admin_work_time_save_absence_v1569(null, '${JAN}', 'vacation', '2027-01-04', '2027-01-08', '')`, `admin_work_time_cancel_absence_v1569('${JAN}')`, 'admin_work_time_status_v1562()', "admin_work_time_overview_v1562('2026-12-01', '2026-12-31')", `admin_work_time_save_entry_v1562(null, '${JAN}', now() - interval '2 hours', now(), 'próba')`,
   `admin_work_time_cancel_entry_v1562('${JAN}', 'próba')`, `admin_work_time_assign_card_v1562('${JAN}', '12345678')`, `admin_work_time_revoke_card_v1562('${JAN}')`, "admin_work_time_create_device_v1562('x')", `admin_work_time_revoke_device_v1562('${JAN}')`]) {
   await fails(`select public.${call}`, [], /tylko administrator/, call);
 }
@@ -343,6 +343,56 @@ assert.ok(leaveYear.absences.some((item) => item.profile_id === JAN && item.date
   await limit(guest.id, year, 2, 20);
   assert.deepEqual((await one('select public.admin_work_time_leave_v1569($1)', [year])).limits.filter((item) => item.profile_id === guest.id), [{ profile_id: guest.id, year, carried: 2, days: 20 }]);
   await fails(`insert into public.work_time_cards (profile_id, person_id, person_name, card_uid) values ('${EWA}', '${guest.id}', 'x', 'ZZZZ1')`, [], /one_person_v1570/);
+
+  // Druga taka osoba dostaje konto: brelok, godziny, wolne i limit przechodzą na konto, nic nie ginie ani się nie dubluje.
+  {
+    const link = (personId, profileId) => one('select public.admin_work_time_link_person_v1570($1, $2)', [personId, profileId]);
+    const NEWBIE = '00000000-0000-4000-8000-0000000000f7';
+    const WAITING = '00000000-0000-4000-8000-0000000000f8';
+    await db.query('insert into auth.users (id) values ($1), ($2)', [NEWBIE, WAITING]);
+    await db.query("insert into public.profiles (id, email, full_name, role) values ($1, 'nowy@example.test', 'Nowy Zkontem', 'Pracownik'), ($2, 'czeka@example.test', 'Czeka Próbny', 'Oczekujący') on conflict (id) do update set email = excluded.email, full_name = excluded.full_name, role = excluded.role", [NEWBIE, WAITING]);
+    const soon = await person('Nowy Bezkonta');
+    await one('select public.admin_work_time_assign_card_v1562($1, $2)', [soon.id, '0077778888']);
+    const early = await punch('0077778888', { at: await when(3, '06:55'), offline: true });
+    assert.equal(early.outcome, 'start');
+    const late = await punch('0077778888', { at: await when(3, '15:05'), offline: true });
+    await absence(soon.id, 'vacation', d5, d5);
+    await limit(soon.id, year, 3, 21);
+    await limit(NEWBIE, year, 0, 20);
+    await limit(NEWBIE, year - 1, 0, 20);
+    await db.query('update public.work_time_leave_limits set updated_at = now() - interval $$1 hour$$ where profile_id = $1 and year = $2', [NEWBIE, year]);
+    await db.query('update public.work_time_leave_limits set updated_at = now() where person_id = $1', [soon.id]);
+
+    await assert.rejects(link(EWA, NEWBIE), /Nie znaleziono tej osoby/, 'łączymy tylko osobę bez konta');
+    await assert.rejects(link(soon.id, guest.id), /Wybierz konto pracownika/);
+    await assert.rejects(link(soon.id, WAITING), /Wybierz konto pracownika/, 'konto jeszcze niezatwierdzone nie jest w „Godzinach”');
+    await assert.rejects(link(soon.id, null), /Wybierz konto pracownika/);
+    // Pomyłka w wyborze konta: własne godziny albo wolne w tym samym czasie zatrzymują połączenie.
+    const clash = await save(null, NEWBIE, await when(3, '10:00'), await when(3, '11:00'));
+    await assert.rejects(link(soon.id, NEWBIE), /Nowy Zkontem ma na koncie własne godziny z tego samego czasu/);
+    await one('select public.admin_work_time_cancel_entry_v1562($1, $2)', [clash.id, 'pomyłka']);
+    const away = await absence(NEWBIE, 'sick', d5, d9);
+    await assert.rejects(link(soon.id, NEWBIE), /ma na koncie wolne w tych samych dniach/);
+    await one('select public.admin_work_time_cancel_absence_v1569($1)', [away.id]);
+    assert.equal((await range()).entries.filter((item) => item.profile_id === soon.id).length, 1, 'nieudana próba niczego nie przenosi');
+
+    assert.deepEqual(await link(soon.id, NEWBIE), { id: NEWBIE, name: 'Nowy Zkontem' });
+    for (const table of ['cards', 'entries', 'punches', 'absences', 'leave_limits']) assert.equal(await one(`select count(*)::int from public.work_time_${table} where person_id = $1`, [soon.id]), 0, table);
+    assert.equal(await one('select count(*)::int from public.work_time_punches where profile_id = $1', [NEWBIE]), 2);
+    const moved = (await range()).entries.filter((item) => item.profile_id === NEWBIE);
+    assert.deepEqual(moved.map((item) => [item.person_name, new Date(item.ended_at) > new Date(item.started_at)]), [['Nowy Zkontem', true]]);
+    assert.equal(late.day_minutes, 480);
+    const leave = await one('select public.admin_work_time_leave_v1569($1)', [year]);
+    assert.deepEqual(leave.limits.filter((item) => item.profile_id === NEWBIE).sort((left, right) => left.year - right.year).map((item) => [item.year, item.carried, item.days]), [[year - 1, 0, 20], [year, 3, 21]], 'zostaje nowszy limit');
+    assert.equal(leave.absences.filter((item) => item.profile_id === NEWBIE).length, 1);
+    assert.equal(await listed(soon.id), undefined);
+    assert.equal((await listed(NEWBIE)).cards.length, 1);
+    const after = await punch('0077778888', { at: await when(2, '06:58'), offline: true });
+    assert.deepEqual([after.outcome, after.name], ['start', 'Nowy'], 'ten sam brelok działa dalej, już na konto');
+    assert.equal((await range()).entries.filter((item) => item.profile_id === NEWBIE).length, 2);
+    await assert.rejects(link(soon.id, NEWBIE), /Nie znaleziono tej osoby/, 'drugie naciśnięcie nic nie psuje');
+    await db.query('delete from public.work_time_entries where profile_id = $1', [NEWBIE]);
+  }
 
   // Poprawka nazwiska obejmuje zapisane godziny; zdjęcie z listy wyłącza brelok i zostawia godziny.
   await person('Gość Poprawiony', guest.id);

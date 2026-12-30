@@ -346,4 +346,5 @@ $fn$;
 
 drop function if exists public.admin_work_time_save_person_v1570(uuid, text);
 drop function if exists public.admin_work_time_archive_person_v1570(uuid);
+drop function if exists public.admin_work_time_link_person_v1570(uuid, uuid);
 drop function if exists private.work_time_people_v1570();

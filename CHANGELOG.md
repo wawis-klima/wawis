@@ -1,6 +1,7 @@
 ## 15.70
 - **Osoba bez konta w „Godzinach”** (właściciel 30.12.2026: pracownik „na razie nie ma dostępu do aplikacji …, ale chciałbym, żeby korzystał z odbijania godzin”). W „Breloki i iPad” jest „Dodaj osobę bez konta”: samo imię i nazwisko.
 - Taka osoba odbija się brelokiem i ma w „Godzinach” to samo co reszta: „Dziś”, „Miesiąc”, urlop, L4, nadgodziny, limit urlopu i wydruk. Nie może się zalogować i nie pojawia się przy montażach ani nigdzie indziej.
+- **„Ma już konto”** (właściciel 30.12.2026: „docelowo on będzie miał swoje konto”): gdy osoba dostanie konto w WAWIS, jej brelok, godziny, wolne i limit urlopu przechodzą na konto jednym przyciskiem. Jeśli na wybranym koncie są już godziny albo wolne z tego samego czasu, aplikacja zatrzyma się i nic nie przeniesie.
 - Nazwisko można poprawić, a osobę zdjąć z listy. Brelok wtedy przestaje działać, a godziny zostają.
 - **Poprawka:** godziny kogoś, komu odebrano dostęp bez usuwania konta, znikały z „Miesiąca”. Teraz zostają widoczne pod jego nazwiskiem.
 - Baza: jedna nowa tabela bez dostępu wprost, dodatkowa kolumna w pięciu tabelach „Godzin” i dostosowane funkcje. Uprawnienia i ekran iPada bez zmian.

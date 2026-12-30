@@ -381,6 +381,7 @@ export const loadWorkTimeLeave = ({ supabase, year }) => call(() => supabase.rpc
 export const saveWorkTimeLeave = ({ supabase, profileId, year, carried, days }) => call(() => supabase.rpc('admin_work_time_save_leave_v1569', { p_profile_id: profileId, p_year: year, p_carried: carried, p_days: days }));
 export const saveWorkTimePerson = ({ supabase, personId = null, name }) => call(() => supabase.rpc('admin_work_time_save_person_v1570', { p_person_id: personId, p_name: name }));
 export const archiveWorkTimePerson = ({ supabase, personId }) => call(() => supabase.rpc('admin_work_time_archive_person_v1570', { p_person_id: personId }));
+export const linkWorkTimePerson = ({ supabase, personId, profileId }) => call(() => supabase.rpc('admin_work_time_link_person_v1570', { p_person_id: personId, p_profile_id: profileId }));
 export const assignWorkTimeCard = ({ supabase, profileId, card }) => call(() => supabase.rpc('admin_work_time_assign_card_v1562', { p_profile_id: profileId, p_card: card }));
 export const revokeWorkTimeCard = ({ supabase, cardId }) => call(() => supabase.rpc('admin_work_time_revoke_card_v1562', { p_card_id: cardId }));
 export const createWorkTimeDevice = ({ supabase, name }) => call(() => supabase.rpc('admin_work_time_create_device_v1562', { p_name: name }));

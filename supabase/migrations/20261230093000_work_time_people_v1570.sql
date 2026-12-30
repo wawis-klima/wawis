@@ -1,8 +1,9 @@
 -- WAWIS 15.70 — osoby bez konta w „Godzinach” (właściciel 30.12.2026: pracownik „na razie nie ma dostępu do aplikacji …, ale
 -- chciałbym, żeby korzystał z odbijania godzin”). Osoba bez konta ma tylko imię i nazwisko: odbija się brelokiem, ma urlop, L4,
 -- normę i wydruk, ale nie może się zalogować i nie pojawia się nigdzie poza „Godzinami”.
--- Jedna nowa tabela bez dostępu wprost, kolumna person_id w pięciu tabelach „Godzin” (profile_id zostaje bez zmian), trzy nowe
+-- Jedna nowa tabela bez dostępu wprost, kolumna person_id w pięciu tabelach „Godzin” (profile_id zostaje bez zmian), cztery nowe
 -- funkcje i dostosowana treść jedenastu istniejących: „osoba” to konto albo osoba bez konta. Uprawnienia bez zmian.
+-- Gdy taka osoba dostanie konto, admin_work_time_link_person_v1570 przepisuje na nie brelok, godziny, wolne i limit urlopu.
 -- Wycofanie: docs/work-time-rollback-v1570.sql.
 
 create table if not exists public.work_time_people (
@@ -118,7 +119,8 @@ begin
   end if;
 
   select c.* into v_card from public.work_time_cards c
-   where c.card_uid = v_uid and c.revoked_at is null and coalesce(c.profile_id, c.person_id) is not null;
+   where c.card_uid = v_uid and c.revoked_at is null and coalesce(c.profile_id, c.person_id) is not null
+     for share; -- 15.70: odbicie w chwili łączenia osoby z kontem trafia już na konto
   if not found then
     v_result := jsonb_build_object('outcome', 'unknown', 'at', v_at, 'card_tail', right(v_uid, 4));
     insert into public.work_time_punches (client_id, device_id, card_uid, punched_at, offline, outcome, result)
@@ -447,8 +449,53 @@ begin
 end;
 $fn$;
 
+-- Osoba dostała konto w WAWIS: wszystko, co zapisano, przechodzi na konto, a osoba bez konta znika z listy.
+create or replace function public.admin_work_time_link_person_v1570(p_person_id uuid, p_profile_id uuid)
+returns jsonb language plpgsql security definer set search_path = ''
+as $fn$
+declare v_name text; v_day date;
+begin
+  perform private.work_time_require_admin_v1562();
+  perform pg_advisory_xact_lock(hashtextextended('work_time_people', 0));
+  perform 1 from public.work_time_people w where w.id = p_person_id and w.archived_at is null for update;
+  if not found then raise exception 'Nie znaleziono tej osoby.' using errcode = 'P0002'; end if;
+  select w.name into v_name from private.work_time_people_v1570() w where w.id = p_profile_id and w.account;
+  if v_name is null then raise exception 'Wybierz konto pracownika.' using errcode = '22023'; end if;
+  -- Kolejność blokad jak przy odbiciu: najpierw brelok, potem osoba.
+  perform 1 from public.work_time_cards c where c.person_id = p_person_id for update;
+  perform pg_advisory_xact_lock(hashtextextended('work_time:' || least(p_person_id::text, p_profile_id::text), 0));
+  perform pg_advisory_xact_lock(hashtextextended('work_time:' || greatest(p_person_id::text, p_profile_id::text), 0));
+
+  -- Godziny albo wolne w tym samym czasie oznaczają zwykle pomyłkę w wyborze konta — nic nie mieszamy.
+  select a.work_date into v_day from public.work_time_entries a join public.work_time_entries b on b.profile_id = p_profile_id and b.cancelled_at is null
+   where a.person_id = p_person_id and a.cancelled_at is null
+     and a.started_at < coalesce(b.ended_at, case when now() < private.work_time_open_until_v1562(b.work_date) then 'infinity'::timestamptz else b.started_at + interval '1 minute' end)
+     and b.started_at < coalesce(a.ended_at, case when now() < private.work_time_open_until_v1562(a.work_date) then 'infinity'::timestamptz else a.started_at + interval '1 minute' end)
+   order by a.started_at limit 1;
+  if found then raise exception '% ma na koncie własne godziny z tego samego czasu (%). Sprawdź, czy to właściwe konto.', v_name, to_char(v_day, 'DD.MM.YYYY') using errcode = '22023'; end if;
+  select greatest(a.date_from, b.date_from) into v_day from public.work_time_absences a join public.work_time_absences b on b.profile_id = p_profile_id and b.cancelled_at is null
+   where a.person_id = p_person_id and a.cancelled_at is null and a.date_from <= b.date_to and a.date_to >= b.date_from
+   order by 1 limit 1;
+  if found then raise exception '% ma na koncie wolne w tych samych dniach (%). Sprawdź, czy to właściwe konto.', v_name, to_char(v_day, 'DD.MM.YYYY') using errcode = '22023'; end if;
+
+  update public.work_time_cards c set profile_id = p_profile_id, person_id = null, person_name = v_name where c.person_id = p_person_id;
+  update public.work_time_entries e set profile_id = p_profile_id, person_id = null, person_name = v_name where e.person_id = p_person_id;
+  update public.work_time_punches p set profile_id = p_profile_id, person_id = null where p.person_id = p_person_id;
+  update public.work_time_absences a set profile_id = p_profile_id, person_id = null, person_name = v_name where a.person_id = p_person_id;
+  -- Limit urlopu wpisany w obu miejscach na ten sam rok: zostaje nowszy.
+  delete from public.work_time_leave_limits l using public.work_time_leave_limits o
+   where o.year = l.year and ((l.person_id = p_person_id and o.profile_id = p_profile_id and l.updated_at < o.updated_at)
+      or (l.profile_id = p_profile_id and o.person_id = p_person_id and l.updated_at <= o.updated_at));
+  update public.work_time_leave_limits l set profile_id = p_profile_id, person_id = null, person_name = v_name where l.person_id = p_person_id;
+  update public.work_time_people w set archived_at = now() where w.id = p_person_id;
+  return jsonb_build_object('id', p_profile_id, 'name', v_name);
+end;
+$fn$;
+
 revoke all on function private.work_time_people_v1570() from public, anon, authenticated, service_role;
 revoke all on function public.admin_work_time_save_person_v1570(uuid, text) from public, anon, authenticated, service_role;
 revoke all on function public.admin_work_time_archive_person_v1570(uuid) from public, anon, authenticated, service_role;
+revoke all on function public.admin_work_time_link_person_v1570(uuid, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.admin_work_time_save_person_v1570(uuid, text) to authenticated;
 grant execute on function public.admin_work_time_archive_person_v1570(uuid) to authenticated;
+grant execute on function public.admin_work_time_link_person_v1570(uuid, uuid) to authenticated;
