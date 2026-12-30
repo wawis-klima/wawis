@@ -11,13 +11,17 @@ export const WORK_TIME_MOCK_RPC = Object.freeze([
   'admin_work_time_status_v1562', 'admin_work_time_overview_v1562', 'admin_work_time_save_entry_v1562', 'admin_work_time_cancel_entry_v1562',
   'admin_work_time_assign_card_v1562', 'admin_work_time_revoke_card_v1562', 'admin_work_time_create_device_v1562', 'admin_work_time_revoke_device_v1562',
   'admin_work_time_save_absence_v1569', 'admin_work_time_cancel_absence_v1569', 'admin_work_time_leave_v1569', 'admin_work_time_save_leave_v1569',
+  'admin_work_time_save_person_v1570', 'admin_work_time_archive_person_v1570', 'admin_work_time_link_person_v1570',
 ]);
 
 export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) {
   if (!isAdmin) return fail('Godziny pracy widzi tylko administrator.', '42501');
-  for (const table of ['work_time_entries', 'work_time_cards', 'work_time_devices', 'work_time_unknown_cards', 'work_time_absences', 'work_time_leave_limits']) if (!Array.isArray(store[table])) store[table] = [];
+  for (const table of ['work_time_entries', 'work_time_cards', 'work_time_devices', 'work_time_unknown_cards', 'work_time_absences', 'work_time_leave_limits', 'work_time_people']) if (!Array.isArray(store[table])) store[table] = [];
   const nowMs = new Date(now).getTime();
-  const people = (store.profiles || []).filter((person) => ['Administrator', 'Pracownik'].includes(person.role));
+  const people = [
+    ...(store.profiles || []).filter((person) => ['Administrator', 'Pracownik'].includes(person.role)).map((person) => ({ ...person, account: true })),
+    ...store.work_time_people.filter((person) => !person.archived_at).map((person) => ({ id: person.id, full_name: person.name, role: 'Pracownik', account: false })),
+  ];
   const active = store.work_time_entries.filter((entry) => !entry.cancelled_at);
   const adminName = (store.profiles || []).find((person) => person.id === userId)?.full_name || 'Administrator';
   const view = ({ id, profile_id, person_name, work_date, started_at, ended_at, start_source, end_source }) => ({ id, profile_id, person_name, work_date, started_at, ended_at, start_source, end_source });
@@ -30,7 +34,7 @@ export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) 
     case 'admin_work_time_overview_v1562':
       return ok({
         server_time: now,
-        people: people.map((person) => ({ id: person.id, name: person.full_name || person.email, role: person.role,
+        people: people.map((person) => ({ id: person.id, name: person.full_name || person.email, role: person.role, account: person.account,
           since: [...active.filter((row) => row.profile_id === person.id).map((row) => row.work_date), ...absences.filter((row) => row.profile_id === person.id).map((row) => row.date_from)].sort()[0] || null,
           cards: store.work_time_cards.filter((card) => card.profile_id === person.id && !card.revoked_at).map((card) => ({ id: card.id, tail: card.card_uid.slice(-4), created_at: card.created_at })) })),
         entries: active.filter((entry) => (entry.work_date >= payload.p_from && entry.work_date <= payload.p_to) || !entry.ended_at)
@@ -87,6 +91,37 @@ export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) 
       const absence = { id: newId(), profile_id: person.id, person_name: person.full_name, kind: payload.p_kind, date_from: payload.p_from, date_to: payload.p_to, note, created_at: now };
       store.work_time_absences.push(absence);
       return ok(absenceView(absence));
+    }
+    case 'admin_work_time_save_person_v1570': {
+      const label = String(payload.p_name || '').trim().replace(/\s+/g, ' ');
+      if (label.length < 3) return fail('Wpisz imię i nazwisko.', '22023');
+      if (people.some((person) => person.id !== payload.p_person_id && (person.full_name || '').trim().toLowerCase() === label.toLowerCase())) return fail('Osoba o tym imieniu i nazwisku już jest na liście.', '23505');
+      const guest = payload.p_person_id ? store.work_time_people.find((person) => person.id === payload.p_person_id && !person.archived_at) : { id: newId(), created_at: now };
+      if (!guest) return fail('Nie znaleziono tej osoby.', 'P0002');
+      guest.name = label;
+      if (!payload.p_person_id) store.work_time_people.push(guest);
+      return ok({ id: guest.id, name: label });
+    }
+    case 'admin_work_time_archive_person_v1570': {
+      const guest = store.work_time_people.find((person) => person.id === payload.p_person_id && !person.archived_at);
+      if (!guest) return fail('Nie znaleziono tej osoby.', 'P0002');
+      guest.archived_at = now;
+      for (const card of store.work_time_cards) if (card.profile_id === guest.id) card.revoked_at ||= now;
+      return ok({ id: guest.id, archived: true });
+    }
+    case 'admin_work_time_link_person_v1570': {
+      const guest = store.work_time_people.find((person) => person.id === payload.p_person_id && !person.archived_at);
+      if (!guest) return fail('Nie znaleziono tej osoby.', 'P0002');
+      const account = people.find((person) => person.account && person.id === payload.p_profile_id);
+      if (!account) return fail('Wybierz konto pracownika.', '22023');
+      const end = (entry) => (entry.ended_at ? new Date(entry.ended_at).getTime() : Infinity);
+      const start = (entry) => new Date(entry.started_at).getTime();
+      const clash = active.find((entry) => entry.profile_id === guest.id && active.some((other) => other.profile_id === account.id && start(entry) < end(other) && start(other) < end(entry)));
+      if (clash) return fail(`${account.full_name} ma na koncie własne godziny z tego samego czasu (${clash.work_date.split('-').reverse().join('.')}). Sprawdź, czy to właściwe konto.`, '22023');
+      store.work_time_leave_limits = store.work_time_leave_limits.filter((row) => row.profile_id !== account.id || !store.work_time_leave_limits.some((other) => other.profile_id === guest.id && other.year === row.year));
+      for (const table of ['work_time_cards', 'work_time_entries', 'work_time_absences', 'work_time_leave_limits']) for (const row of store[table]) if (row.profile_id === guest.id) Object.assign(row, { profile_id: account.id, person_name: account.full_name });
+      guest.archived_at = now;
+      return ok({ id: account.id, name: account.full_name });
     }
     case 'admin_work_time_leave_v1569':
       return ok({

@@ -1,5 +1,14 @@
 # WAWIS — Regression Ledger
 
+## 15.70 — osoby bez konta w „Godzinach” (właściciel 30.12.2026)
+
+- „Osoba” w „Godzinach” to konto (`profile_id`) albo osoba bez konta (`person_id` → `work_time_people`), nigdy oba naraz (constraint `one_person_v1570`). Funkcje oddają zawsze jedno pole `profile_id` z właściwym numerem, więc ekran nie rozróżnia tych osób. Nowe zapytania muszą używać `coalesce(profile_id, person_id)`.
+- Osoba bez konta istnieje wyłącznie w „Godzinach”. Nie dodawać jej do list monterów, przypisań, SMS-ów ani PUSH i nie tworzyć jej konta w tle.
+- Gdy taka osoba dostanie konto, `admin_work_time_link_person_v1570` przepisuje wszystko na konto (`person_id` → `profile_id`) i zdejmuje ją z listy. Każda nowa tabela „Godzin” z `person_id` musi zostać dopisana do tej funkcji. Połączenia nie da się cofnąć, dlatego nakładające się godziny lub wolne na koncie je zatrzymują.
+- Kolejność blokad: najpierw brelok, potem osoba — tak samo przy odbiciu i przy łączeniu.
+- Godziny osoby spoza listy (usunięte konto, odebrany dostęp, zdjęta z listy) pokazujemy pod nazwiskiem z wpisu. Do 15.69 godziny konta z odebranym dostępem znikały z „Miesiąca”.
+- Repozytorium jest publiczne: prawdziwych nazwisk pracowników nie wpisujemy do kodu, testów ani opisów. Osobę dodaje właściciel w aplikacji.
+
 ## 15.69 — dni wolne, święta, nadgodziny i limit urlopu (właściciel 29.12.2026)
 
 - Zakres wybrał właściciel: dni wolne, święta, nadgodziny i limit urlopu. Powiadomienia o odbiciach, wysyłka do księgowej mailem i koszt montażu odrzucone („uciążliwe albo niepotrzebne”) — nie proponować ponownie bez pytania z jego strony.
