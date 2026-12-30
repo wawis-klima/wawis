@@ -49,14 +49,14 @@ async function open(page, { photos = true, camera = 'ok' } = {}) {
 }
 const tap = async (page, card) => { await page.keyboard.type(card, { delay: 4 }); await page.keyboard.press('Enter'); };
 const camera = (page) => page.evaluate(() => ({ calls: window.__camera.calls, live: window.__camera.tracks.filter((track) => track.readyState === 'live').length }));
+const cameraReady = (page) => expect.poll(async () => (await camera(page)).calls).toBeGreaterThan(0); // iPad wie już, że zdjęcia są włączone
 const title = (page) => page.getByTestId('time-clock-title');
 
-test('wyłączone: ani kamery, ani informacji o zdjęciu', async ({ page }) => {
+test('wyłączone: kamera się nie włącza', async ({ page }) => {
   const server = await open(page, { photos: false });
   await tap(page, '0011112222');
   await expect(title(page)).toHaveText('Dzień dobry, Jan');
   await page.waitForTimeout(1500);
-  await expect(page.getByTestId('time-clock-photo-note')).toHaveCount(0);
   expect(await camera(page)).toEqual({ calls: 0, live: 0 });
   expect(server.log.map(([what]) => what)).toEqual(['start']);
 });
@@ -64,7 +64,8 @@ test('wyłączone: ani kamery, ani informacji o zdjęciu', async ({ page }) => {
 test('włączone: zdjęcie tylko do startu i końca, po zapisaniu odbicia; kamera sama gaśnie', async ({ page }) => {
   test.setTimeout(60_000);
   const server = await open(page);
-  await expect(page.getByTestId('time-clock-photo-note')).toHaveText('Przy odbiciu robimy zdjęcie');
+  await cameraReady(page);
+  await expect(page.getByText(/zdjęci/i)).toHaveCount(0); // 15.77: bez napisu na ekranie (decyzja właściciela)
   expect(await page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth, document.documentElement.scrollHeight <= window.innerHeight])).toEqual([true, true]);
   await tap(page, '0011112222');
   await expect(title(page)).toHaveText('Dzień dobry, Jan');
@@ -92,7 +93,7 @@ test('włączone: zdjęcie tylko do startu i końca, po zapisaniu odbicia; kamer
 test('bez internetu: odbicie i zdjęcie czekają, także po ponownym otwarciu; najpierw idzie odbicie', async ({ page }) => {
   test.setTimeout(60_000);
   const server = await open(page);
-  await expect(page.getByTestId('time-clock-photo-note')).toBeVisible();
+  await cameraReady(page);
   server.mode = 'offline';
   await tap(page, '0011112222');
   await expect(title(page)).toHaveText('Zapisano');

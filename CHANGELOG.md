@@ -1,3 +1,8 @@
+## 15.77
+- **iPad przy wejściu: bez napisu „Przy odbiciu robimy zdjęcie”** (właściciel 30.12.2026). Pracownicy podpisali informację o rejestracji na terenie firmy. Same zdjęcia, przełącznik i kasowanie po 30 dniach bez zmian.
+- Przy włączaniu zdjęć administrator widzi przypomnienie o informacji na piśmie i o oznaczeniu obok iPada.
+- Nowy numer rejestratora: 5 (iPad odświeży się sam i poprosi o jedno dotknięcie). Baza i funkcje serwera bez zmian.
+
 ## 15.76
 - **Jedno przyjście i jedno wyjście dziennie** (właściciel 30.12.2026: „dlaczego ma mieć możliwość odbicia się drugi raz, na przykład o 20? Nie ma mieć możliwości takiej”). Po „Do widzenia” każde kolejne przyłożenie breloka tego dnia pokazuje „Już odbite: koniec 15:32”, a godziny się nie zmieniają. Wcześniej zaczynało nową pracę i zostawiało „brak wyjścia”.
 - Po pracy do nocy zasada działa jeszcze 3 godziny od wyjścia, więc przyłożenie tuż po północy też niczego nie zaczyna. Rano dzień zaczyna się normalnie.

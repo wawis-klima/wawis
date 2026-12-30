@@ -18,7 +18,6 @@ body { margin: 0; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; -we
 .tcDate { margin-top: 10px !important; font-size: clamp(26px, 4.4vw, 44px); color: var(--wr-text-slate-400); }
 .tcHint { margin-top: 48px !important; font-size: clamp(30px, 5.4vw, 54px); font-weight: 700; }
 .tcHint--touch { color: var(--wr-text-orange-500); }
-.tcPhotoNote { margin-top: 22px !important; font-size: clamp(20px, 3vw, 30px); color: var(--wr-text-slate-400); }
 /* Podgląd kamery musi być na stronie, żeby iPad dawał obraz, ale nikt go nie ogląda. */
 .tcCamera { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
 .tcResultTitle { font-size: clamp(40px, 8vw, 84px); font-weight: 800; line-height: 1.1; }
