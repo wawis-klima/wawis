@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.72",
+  "version": "15.73",
   "scope": "full",
-  "release_branch": "release/v15.72",
+  "release_branch": "release/v15.73",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Właściciel 30.12.2026: nowy pracownik ma mieć swój kolor jak pozostali. Wyliczony kolor powtarzał się z innym pracownikiem — stały kolor szary pod skrótem nazwiska, telefon i komputer. Baza i funkcje serwera bez zmian."
+    "notes": "Próba właściciela z prawdziwym czytnikiem 30.12.2026: czytnik piknął, iPad milczał do dotknięcia ekranu. Podpowiedź „Dotknij raz ekranu”, numer rejestratora 3. Baza i funkcje serwera bez zmian."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.72",
+    "source_branch": "release/v15.73",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.72.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.73, /time-clock-version.json = 3.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.72: kolor kółka nowego pracownika",
+    "code": "15.73: podpowiedź dotknięcia na iPadzie przy wejściu",
     "release_ci": "WAWIS PR checks + smoke-work-time-db-v1562",
-    "postdeploy": "Vercel READY/15.72; aplikacja startuje bez błędów."
+    "postdeploy": "Vercel READY/15.73; aplikacja startuje bez błędów."
   }
 }

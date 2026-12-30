@@ -17,6 +17,7 @@ body { margin: 0; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; -we
 .tcClock { font-size: clamp(110px, 26vw, 260px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .tcDate { margin-top: 10px !important; font-size: clamp(26px, 4.4vw, 44px); color: var(--wr-text-slate-400); }
 .tcHint { margin-top: 48px !important; font-size: clamp(30px, 5.4vw, 54px); font-weight: 700; }
+.tcHint--touch { color: var(--wr-text-orange-500); }
 .tcResultTitle { font-size: clamp(40px, 8vw, 84px); font-weight: 800; line-height: 1.1; }
 .tcResultBig { margin-top: 22px !important; font-size: clamp(56px, 12vw, 130px); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .tcResultNote { margin-top: 26px !important; font-size: clamp(24px, 4.4vw, 44px); line-height: 1.3; }

@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.73 — iPad słucha czytnika dopiero po dotknięciu ekranu (próba z prawdziwym sprzętem 30.12.2026)
+
+- Sprzęt potwierdzony: HDWR HD-RD20XC + przejściówka Apple Lightning–USB 3 z zasilaniem + iPad mini na iPadOS 15. Czytnik wysyła 10 cyfr, odczyt trafia do bazy od razu.
+- Na iPadOS 15 `focus()` wywołane przez stronę zaznacza pole, ale nie łączy go z klawiaturą (czytnikiem). Robi to dopiero dotknięcie. Testy Chromium i WebKit tego nie pokażą — tam klawisze docierają od razu.
+- Każde przeładowanie ekranu iPada (nowy numer rejestratora, restart, awaria zasilania) oznacza jedno dotknięcie. Dlatego numer rejestratora podnosimy tylko wtedy, gdy trzeba, i mówimy o tym właścicielowi.
+- Strona sama nie odznacza pola czytnika (`blur()`), bo nie umie go połączyć z powrotem bez dotknięcia.
+
 ## 15.72 — kolor kółka nowego pracownika (30.12.2026)
 
 - Kolor osoby wyliczamy z sześciu możliwych, więc przy każdym nowym koncie może się powtórzyć. Po dodaniu pracownika sprawdź kolory całego zespołu i w razie powtórki wpisz stały kolor pod skrótem `personNameHash` w obu plikach `jobHelpers.jsx` (nigdy jawne nazwisko — repozytorium jest publiczne) oraz w `smoke-badge-colors-v1459.mjs`.

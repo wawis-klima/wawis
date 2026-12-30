@@ -30,6 +30,9 @@ export default function TimeClockPage({ device, storage = window.localStorage })
   const [online, setOnline] = useState(() => navigator.onLine !== false);
   const [waiting, setWaiting] = useState(() => readQueue(storage).length);
   const [revoked, setRevoked] = useState(false);
+  // 15.73 (próba z prawdziwym czytnikiem 30.12.2026): iPadOS 15 oddaje klawisze czytnika dopiero po dotknięciu ekranu —
+  // zaznaczenie pola przez samą stronę nie wystarcza. Dopóki nie było dotknięcia ani odczytu, ekran o nie prosi.
+  const [linked, setLinked] = useState(false);
   const stateRef = useRef(readKioskState(storage) || { device_id: '', cards: [], offsetMs: 0 });
   const sendingRef = useRef(false);
   const revokedRef = useRef(false);
@@ -145,16 +148,18 @@ export default function TimeClockPage({ device, storage = window.localStorage })
   // Czytnik przedstawia się jako klawiatura. Ukryte pole trzyma fokus (bez klawiatury ekranowej), a klawisze łapie całe okno.
   useEffect(() => {
     const reader = createCardReader({ onCard: handleCard });
-    const keydown = (event) => { if (reader.key(event)) event.preventDefault(); };
+    const keydown = (event) => { if (reader.key(event)) { event.preventDefault(); setLinked(true); } };
     const field = inputRef.current;
-    const typed = () => { for (const key of field?.value || '') reader.key({ key }); if (field) field.value = ''; };
+    const typed = () => { for (const key of field?.value || '') if (reader.key({ key })) setLinked(true); if (field) field.value = ''; };
     const focus = () => { if (document.activeElement !== field) field?.focus({ preventScroll: true }); };
-    // 15.67: po powrocie na ekran pole bywa zaznaczone tylko pozornie — łączymy je od nowa; utracone wraca od razu, nie po 3 s.
-    const again = () => { if (document.visibilityState === 'visible') { field?.blur(); focus(); } };
+    const touched = () => { focus(); setLinked(true); };
+    // Po powrocie na ekran i po utracie zaznaczenia nie wiadomo, czy czytnik jest połączony — prosimy o dotknięcie.
+    // Pola nie odznaczamy sami (tak było w 15.67): strona nie umie go potem połączyć bez dotknięcia.
+    const again = () => { if (document.visibilityState === 'visible') { focus(); setLinked(false); } };
     let lost = null;
-    const blurred = () => { clearTimeout(lost); lost = setTimeout(focus, 0); };
+    const blurred = () => { setLinked(false); clearTimeout(lost); lost = setTimeout(focus, 0); };
     window.addEventListener('keydown', keydown);
-    window.addEventListener('pointerup', focus);
+    window.addEventListener('pointerup', touched);
     document.addEventListener('visibilitychange', again);
     field?.addEventListener('input', typed);
     field?.addEventListener('blur', blurred);
@@ -163,7 +168,7 @@ export default function TimeClockPage({ device, storage = window.localStorage })
     return () => {
       reader.dispose(); clearInterval(keep); clearTimeout(lost);
       window.removeEventListener('keydown', keydown);
-      window.removeEventListener('pointerup', focus);
+      window.removeEventListener('pointerup', touched);
       document.removeEventListener('visibilitychange', again);
       field?.removeEventListener('input', typed);
       field?.removeEventListener('blur', blurred);
@@ -219,7 +224,7 @@ export default function TimeClockPage({ device, storage = window.localStorage })
         <div className="tcIdle">
           <p className="tcClock" data-testid="time-clock-clock">{showTime(parts.time)}</p>
           <p className="tcDate">{formatDayLabel(parts.date)}</p>
-          <p className="tcHint">Przyłóż brelok do czytnika</p>
+          <p className={linked ? 'tcHint' : 'tcHint tcHint--touch'} data-testid="time-clock-hint">{linked ? 'Przyłóż brelok do czytnika' : 'Dotknij raz ekranu'}</p>
         </div>
       )}
       <footer className="tcFooter">
