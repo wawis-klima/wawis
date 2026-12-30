@@ -69,3 +69,26 @@ export async function setUserBlocked(supabase, userId, blocked) {
   }
   return { blocked: data.blocked === true, sessionsEnded: Number(data.sessionsEnded) || 0 };
 }
+
+// 15.71: administrator zakłada konto (funkcja serwera create-user-account). Konto działa od razu, z rolą „Pracownik”.
+export const MIN_PASSWORD_LENGTH = 8;
+
+export function newAccountError({ name, email, password }) {
+  if (String(name || '').trim().length < 3) return 'Wpisz imię i nazwisko.';
+  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>".]{2,}$/.test(String(email || '').trim())) return 'Wpisz poprawny adres e-mail.';
+  if (/\s/.test(String(password || ''))) return 'Hasło nie może mieć spacji.';
+  if (String(password || '').length < MIN_PASSWORD_LENGTH) return `Hasło musi mieć co najmniej ${MIN_PASSWORD_LENGTH} znaków.`;
+  return '';
+}
+
+export async function createUserAccount({ supabase, name, email, password, personId = null }) {
+  const { data, error } = await supabase.functions.invoke('create-user-account', { body: { name: name.trim(), email: email.trim(), password, personId } });
+  if (error) {
+    let message = '';
+    try { message = String((await error.context?.json())?.error || ''); } catch (_) { /* odpowiedź bez treści JSON */ }
+    // Bez odpowiedzi serwera nie wiemy, czy konto powstało — nie zachęcamy do ślepego powtarzania.
+    throw new Error(message || 'Brak odpowiedzi serwera. Sprawdź na liście kont, czy konto powstało, zanim spróbujesz ponownie.');
+  }
+  if (data?.ok !== true || !data.id) throw new Error(data?.error || 'Serwer nie potwierdził założenia konta. Sprawdź listę kont.');
+  return { id: String(data.id), name: String(data.name || name.trim()), email: String(data.email || email.trim()), linked: data.linked ?? null };
+}

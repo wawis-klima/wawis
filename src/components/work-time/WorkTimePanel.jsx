@@ -2,6 +2,7 @@
 // pracownicy nie widzą tego ekranu, a baza odmawia im odczytu (sprawdza uprawnienia przy każdym wywołaniu).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppModal from '../../mobile791/components/modals/AppModal.jsx';
+import CreateAccountModal from '../auth/CreateAccountModal.jsx';
 import {
   ABSENCE_KINDS, COUNT_NOTE, NORM_NOTE, absenceLabel, absenceTotals, archiveWorkTimePerson, assignWorkTimeCard, balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, cancelWorkTimeAbsence, cancelWorkTimeEntry,
   countWorkdays, dayName, daysText, entryMinutes, formatDayLabel, formatHours, formatMinutes, holidayName, holidaysText, linkWorkTimePerson, listPeople, loadWorkTime, loadWorkTimeLeave, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeAbsence, saveWorkTimeEntry, saveWorkTimeLeave, saveWorkTimePerson, shiftDate, shiftMonth, showDate, showTime, warsawParts,
@@ -563,6 +564,7 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
   const guests = people.filter((person) => person.account === false);
   const accounts = people.filter((person) => person.account !== false);
   const [linked, setLinked] = useState(null);
+  const [promoted, setPromoted] = useState(null);
   const cards = people.flatMap((person) => (person.cards || []).map((card) => ({ ...card, person })));
   const touch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1;
 
@@ -603,8 +605,9 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
             <span><strong>{person.name}</strong> <span className="wtMuted">{person.cards?.length ? 'tylko odbija godziny' : 'nie ma jeszcze breloka'}</span></span>
             <span className="wtLineActions">
               <button type="button" className="btn" disabled={busy} aria-label={`Zmień nazwisko: ${person.name}`} onClick={() => setEdited({ person })}>Zmień</button>
+              <button type="button" className="btn" disabled={busy} aria-label={`Załóż konto: ${person.name}`} onClick={() => setPromoted(person)}>Załóż konto</button>
               <button type="button" className="btn" disabled={busy} aria-label={`Ma już konto: ${person.name}`} onClick={() => setLinked(person)}>Ma już konto</button>
-              <button type="button" className="btn" disabled={busy} aria-label={`Usuń z listy: ${person.name}`} onClick={() => setConfirm({ title: `Usunąć z listy: ${person.name}?`, text: 'Brelok przestanie działać. Zapisane godziny i dni wolne zostają, ale nie da się ich już poprawić. Jeśli ta osoba dostała konto w WAWIS, wybierz „Ma już konto”.', yes: 'Usuń', action: () => run(() => archiveWorkTimePerson({ supabase, personId: person.id })) })}>Usuń</button>
+              <button type="button" className="btn" disabled={busy} aria-label={`Usuń z listy: ${person.name}`} onClick={() => setConfirm({ title: `Usunąć z listy: ${person.name}?`, text: 'Brelok przestanie działać. Zapisane godziny i dni wolne zostają, ale nie da się ich już poprawić. Jeśli ta osoba ma dostać konto w WAWIS, wybierz „Załóż konto”.', yes: 'Usuń', action: () => run(() => archiveWorkTimePerson({ supabase, personId: person.id })) })}>Usuń</button>
             </span>
           </div>
         )) : <p className="wtMuted">Dla kogoś, kto odbija godziny, ale nie korzysta z WAWIS.</p>}
@@ -625,6 +628,7 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
         ) : <p className="wtMuted">Aby uruchomić rejestrator, zaloguj się na iPadzie i naciśnij „Uruchom rejestrator”. Jeśli iPad pokaże całą aplikację, przycisk jest w Godziny → Breloki i iPad.</p>}
       </section>
       {edited ? <PersonModal supabase={supabase} person={edited.person} onClose={() => setEdited(null)} onSaved={async () => { await reload(); setEdited(null); }} /> : null}
+      {promoted ? <CreateAccountModal supabase={supabase} person={promoted} onClose={() => setPromoted(null)} onCreated={reload} /> : null}
       {linked ? <LinkModal supabase={supabase} person={linked} accounts={accounts} onClose={() => setLinked(null)} onSaved={async () => { await reload(); setLinked(null); }} /> : null}
       {confirm ? (
         <AppModal open onClose={busy ? undefined : () => setConfirm(null)} contentClassName="card modal wtModal" closeOnOverlay={false}>

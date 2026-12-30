@@ -300,6 +300,42 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(page.getByTestId('work-time-card').filter({ hasText: 'Nowy Bezkontowy' })).toContainText('…0000');
   });
 
+  test('15.71: „Załóż konto” przy osobie bez konta — brelok przechodzi na nowe konto', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+      store.work_time_people = [{ id: '00000000-0000-4000-8000-0000000000a1', name: 'Gość Bezkontowy' }, { id: '00000000-0000-4000-8000-0000000000a2', name: 'Drugi Bezkonta' }];
+      store.work_time_cards.push({ id: 'karta-gosc', profile_id: '00000000-0000-4000-8000-0000000000a1', person_name: 'Gość Bezkontowy', card_uid: '0099990000' });
+    }));
+    await page.getByTestId('work-time-open').click();
+    await page.getByRole('tab', { name: 'Breloki i iPad' }).click();
+    const guests = page.getByTestId('work-time-guest');
+    await expect(guests).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const modal = page.getByTestId('create-account-modal');
+    const done = page.getByTestId('account-created');
+    await page.getByRole('button', { name: 'Załóż konto: Gość Bezkontowy' }).click();
+    await expect(modal.getByLabel('Imię i nazwisko')).toHaveValue('Gość Bezkontowy');
+    await modal.getByLabel('E-mail (login)').fill('gosc@example.test');
+    await modal.getByLabel(/^Hasło/).fill('Klima-2027');
+    await modal.getByRole('button', { name: 'Załóż konto' }).click();
+    await expect(done).toContainText('są już na tym koncie');
+    await done.getByRole('button', { name: 'Gotowe' }).click();
+    await expect(guests).toHaveCount(1);
+    await expect(page.getByTestId('work-time-card').filter({ hasText: 'Gość Bezkontowy' })).toContainText('…0000');
+
+    // Brak odpowiedzi serwera nie udaje sukcesu; gdy godziny nie przejdą, aplikacja mówi, co zrobić.
+    await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => { store.mockCreateAccountOffline = true; }));
+    await page.getByRole('button', { name: 'Załóż konto: Drugi Bezkonta' }).click();
+    await modal.getByLabel('E-mail (login)').fill('drugi@example.test');
+    await modal.getByLabel(/^Hasło/).fill('Klima-2027');
+    await modal.getByRole('button', { name: 'Załóż konto' }).click();
+    await expect(modal.getByRole('alert')).toContainText('Brak odpowiedzi serwera');
+    await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => { store.mockCreateAccountOffline = false; store.mockLinkGuestError = true; }));
+    await modal.getByRole('button', { name: 'Załóż konto' }).click();
+    await expect(done.getByRole('alert')).toContainText('Ma już konto');
+  });
+
   test('15.67: iPad milczy ponad 15 minut — ostrzeżenie w „Dziś”, znika po połączeniu', async ({ page }) => {
     await login(page, ADMIN);
     await seedWorkTime(page);

@@ -394,6 +394,26 @@ assert.ok(leaveYear.absences.some((item) => item.profile_id === JAN && item.date
     await db.query('delete from public.work_time_entries where profile_id = $1', [NEWBIE]);
   }
 
+  // 15.71: konto założone przez administratora — serwer zatwierdza je rolą „Pracownik”, zwykłe konto samo się nie zatwierdzi.
+  {
+    const MADE = '00000000-0000-4000-8000-0000000000f9';
+    const helper = await person('Gość Awansowany');
+    await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, 'awans@example.test', $2)", [MADE, { full_name: 'Gość Awansowany', role: 'Administrator' }]);
+    const made = async () => (await rows('select full_name, email, role from public.profiles where id = $1', [MADE]))[0];
+    assert.deepEqual(await made(), { full_name: 'Gość Awansowany', email: 'awans@example.test', role: 'Oczekujący' }, 'rola z danych konta jest ignorowana');
+    await assert.rejects(one('select public.admin_work_time_link_person_v1570($1, $2)', [helper.id, MADE]), /Wybierz konto pracownika/, 'przed zatwierdzeniem godziny nie przechodzą');
+    const role = (name) => db.exec(`create or replace function auth.role() returns text language sql as $$select '${name}'::text$$`);
+    await role('authenticated');
+    await as(false, MADE);
+    await assert.rejects(db.query("update public.profiles set role = 'Pracownik' where id = $1", [MADE]), /Tylko administrator może zmieniać role/);
+    await role('service_role');
+    await db.query("update public.profiles set role = 'Pracownik', full_name = 'Gość Awansowany' where id = $1", [MADE]);
+    await as(true, ADMIN);
+    assert.equal((await made()).role, 'Pracownik');
+    assert.equal((await one('select public.admin_work_time_link_person_v1570($1, $2)', [helper.id, MADE])).id, MADE, 'konto o tym samym nazwisku nie przeszkadza w połączeniu');
+    assert.equal((await range()).people.filter((item) => item.name === 'Gość Awansowany').length, 1);
+  }
+
   // Poprawka nazwiska obejmuje zapisane godziny; zdjęcie z listy wyłącza brelok i zostawia godziny.
   await person('Gość Poprawiony', guest.id);
   assert.ok((await own()).every((item) => item.person_name === 'Gość Poprawiony'));

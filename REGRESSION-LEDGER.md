@@ -1,5 +1,13 @@
 # WAWIS — Regression Ledger
 
+## 15.71 — zakładanie kont przez administratora (właściciel 30.12.2026)
+
+- Konto zakłada wyłącznie funkcja serwera `create-user-account` (`verify_jwt = true`, potem `current_user_is_admin` z kodem z telefonu, dopiero potem klucz serwisowy). Rola jest stałą „Pracownik” w kodzie; rola z żądania i z danych konta jest ignorowana.
+- Samodzielna rejestracja („Nowe konto” na ekranie logowania) bez zmian: rola „Oczekujący”, bez dostępu do danych. W aplikacji nadal nie ma zatwierdzania takich kont.
+- Hasło przechodzi tylko do Supabase Auth: nie trafia do dziennika, odpowiedzi ani bazy. W oknie jest widoczne celowo, bo administrator przekazuje je pracownikowi, a aplikacja nie ma zmiany hasła.
+- Odmowy (e-mail zajęty, nazwisko ma już konto, brak osoby) zawsze przed założeniem konta. Konto, którego nie udało się zatwierdzić, jest od razu wycofywane. Gdy same godziny nie przejdą, konto zostaje, a ekran kieruje do „Ma już konto”.
+- Atrapa korzysta z tego samego pliku reguł co serwer (`logic.ts`).
+
 ## 15.70 — osoby bez konta w „Godzinach” (właściciel 30.12.2026)
 
 - „Osoba” w „Godzinach” to konto (`profile_id`) albo osoba bez konta (`person_id` → `work_time_people`), nigdy oba naraz (constraint `one_person_v1570`). Funkcje oddają zawsze jedno pole `profile_id` z właściwym numerem, więc ekran nie rozróżnia tych osób. Nowe zapytania muszą używać `coalesce(profile_id, person_id)`.
