@@ -1308,6 +1308,8 @@ export function createMockSupabaseClient() {
         return {
           getPublicUrl(path) { return { data: { publicUrl: `mock://${bucket}/${path}` } }; },
           async createSignedUrl() { return { data: { signedUrl: MOCK_SIGNED_PIXEL }, error: null }; },
+          // 15.75: zbiorcze linki (zdjęcia przy odbiciu), jak w Supabase.
+          async createSignedUrls(paths = []) { return { data: paths.map((path) => ({ path, signedUrl: MOCK_SIGNED_PIXEL, error: null })), error: null }; },
           async upload(path, body) {
             storageObjects.set(`${bucket}/${path}`, body);
             return { data: { path }, error: null };

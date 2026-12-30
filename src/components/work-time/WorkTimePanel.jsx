@@ -5,7 +5,7 @@ import AppModal from '../../mobile791/components/modals/AppModal.jsx';
 import CreateAccountModal from '../auth/CreateAccountModal.jsx';
 import {
   ABSENCE_KINDS, COUNT_NOTE, NORM_NOTE, absenceLabel, absenceTotals, archiveWorkTimePerson, assignWorkTimeCard, balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, cancelWorkTimeAbsence, cancelWorkTimeEntry,
-  countWorkdays, dayName, daysText, entryMinutes, formatDayLabel, formatHours, formatMinutes, holidayName, holidaysText, linkWorkTimePerson, listPeople, loadWorkTime, loadWorkTimeLeave, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeAbsence, saveWorkTimeEntry, saveWorkTimeLeave, saveWorkTimePerson, shiftDate, shiftMonth, showDate, showTime, warsawParts,
+  countWorkdays, dayName, daysText, entryMinutes, formatDayLabel, formatHours, formatMinutes, holidayName, holidaysText, linkWorkTimePerson, listPeople, loadWorkTime, loadWorkTimeLeave, loadWorkTimePhotos, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeAbsence, saveWorkTimeEntry, saveWorkTimeLeave, saveWorkTimePerson, setWorkTimePhotos, shiftDate, shiftMonth, showDate, showTime, warsawParts,
 } from '../../modules/work-time.js';
 import { printMonth } from '../../modules/work-time-print.js';
 import { startTimeClock } from '../../time-clock/start-time-clock.js';
@@ -21,6 +21,30 @@ function changeText(change) {
   const side = (entry) => (entry ? `${showDate(entry.work_date).slice(0, 5)} ${clockOf(entry.started_at)}–${clockOf(entry.ended_at)}` : '');
   if (change.action === 'add') return `dodano ${side(change.after)}`;
   return `było ${side(change.before)}, jest ${side(change.after)}`;
+}
+
+// 15.75: zdjęcia zrobione przez iPada przy tym odbiciu. Podpis to godzina odbicia, także gdy godziny później poprawiono.
+function EntryPhotos({ supabase, photos }) {
+  const [loaded, setLoaded] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    loadWorkTimePhotos({ supabase, photos }).then((items) => { if (active) setLoaded(items); }, (failure) => { if (active) setError(failure.message); });
+    return () => { active = false; };
+  }, [supabase, photos]);
+  return (
+    <div className="wtPhotos" data-testid="work-time-photos">
+      {error ? <p className="wtMuted">{error}</p> : (loaded || photos).map((photo) => {
+        const label = `${photo.kind === 'end' ? 'Koniec' : 'Start'} ${clockOf(photo.at)}`;
+        return (
+          <figure key={photo.path}>
+            {photo.url ? <img src={photo.url} alt={`Zdjęcie przy odbiciu: ${label}`} onError={() => setLoaded((items) => items.map((item) => (item.path === photo.path ? { ...item, url: '' } : item)))} /> : <span className="wtPhotoEmpty">{loaded ? 'Brak zdjęcia' : 'Ładowanie…'}</span>}
+            <figcaption>{label}</figcaption>
+          </figure>
+        );
+      })}
+    </div>
+  );
 }
 
 function EntryModal({ supabase, target, people, onClose, onSaved }) {
@@ -58,6 +82,7 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
     <AppModal open onClose={busy ? undefined : onClose} contentClassName="card modal wtModal" closeOnOverlay={false}>
       <div data-testid="work-time-entry-modal">
         <h3 className="wtModalTitle">{entry ? `Popraw godziny: ${person.name}` : 'Dodaj godziny'}</h3>
+        {entry?.photos?.length ? <EntryPhotos supabase={supabase} photos={entry.photos} /> : null}
         {entry ? null : (
           <label className="wtField">Pracownik
             <select className="input" value={form.profileId} onChange={set('profileId')}>
@@ -619,6 +644,14 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
           <div key={device.id} className="wtLine" data-testid="work-time-device">
             <span><strong>{device.name}</strong> <span className="wtMuted">{device.last_seen_at ? `ostatnio połączony ${stamp(device.last_seen_at)}` : 'jeszcze się nie połączył'}</span></span>
             <button type="button" className="btn" disabled={busy} onClick={() => setConfirm({ title: 'Odłączyć ten iPad?', text: 'Przestanie zapisywać odbicia, dopóki nie uruchomisz na nim rejestratora ponownie.', yes: 'Odłącz', action: () => run(() => revokeWorkTimeDevice({ supabase, deviceId: device.id })) })}>Odłącz</button>
+          </div>
+        ))}
+        {(overview.devices || []).map((device) => (
+          <div key={`photos-${device.id}`} className="wtLine" data-testid="work-time-device-photos">
+            <span><strong>Zdjęcia przy odbiciu</strong> <span className="wtMuted">{device.photos ? 'włączone, kasują się po 30 dniach' : 'wyłączone'}</span></span>
+            <button type="button" className="btn" disabled={busy} onClick={() => setConfirm(device.photos
+              ? { title: 'Wyłączyć zdjęcia przy odbiciu?', text: 'iPad przestanie robić zdjęcia w ciągu 5 minut. Zrobione wcześniej skasują się po 30 dniach.', yes: 'Wyłącz', action: () => run(() => setWorkTimePhotos({ supabase, deviceId: device.id, enabled: false })) }
+              : { title: 'Włączyć zdjęcia przy odbiciu?', text: 'iPad zrobi zdjęcie przy każdym starcie i końcu. Zobaczysz je tylko Ty, po naciśnięciu godzin w „Dziś” albo „Miesiąc”. Pracowników trzeba uprzedzić na piśmie co najmniej 2 tygodnie wcześniej.', yes: 'Włącz', action: () => run(() => setWorkTimePhotos({ supabase, deviceId: device.id, enabled: true })) })}>{device.photos ? 'Wyłącz' : 'Włącz'}</button>
           </div>
         ))}
         {/* Ikona na iPadzie ma osobną pamięć niż Safari — rejestrator uruchomiony w Safari nie zadziałałby z ikony. */}

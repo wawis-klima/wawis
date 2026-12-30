@@ -1,9 +1,9 @@
 // WAWIS 15.62 — rejestrator godzin przy wejściu (iPad). Zgoda właściciela 28.12.2026: „Bez konta, nowa funkcja”.
 // Bez logowania (verify_jwt = false): wpuszcza wyłącznie losowy klucz urządzenia, który administrator może odłączyć.
-// Potrafi dwie rzeczy: zapisać odbicie breloka i oddać zegar z imionami do wyświetlenia. Nie ma dostępu do klientów,
-// montaży ani zapisanych godzin.
+// Zapisuje odbicie breloka, oddaje zegar z imionami do wyświetlenia i od 15.75 przyjmuje zdjęcie do odbicia (jeśli włączone).
+// Raz dziennie, na wezwanie bazy, kasuje zdjęcia starsze niż 30 dni. Nie ma dostępu do klientów, montaży ani zapisanych godzin.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { describeDatabaseError, parseRequest } from "./logic.ts";
+import { describeDatabaseError, parseRequest, PHOTO_BUCKET, purgePhotos, savePhoto } from "./logic.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,7 +32,17 @@ Deno.serve(async (request) => {
       if (failure.retry) console.error("time-clock", parsed.rpc, error.code, error.message);
       return json({ error: failure.error, retry: failure.retry }, failure.status);
     }
-    return json(data);
+    if (parsed.rpc !== "work_time_photo_claim_v1575" && parsed.rpc !== "work_time_photos_due_v1575") return json(data);
+    const files = client.storage.from(PHOTO_BUCKET);
+    const store = {
+      upload: async (path: string, image: Uint8Array) => ({ error: (await files.upload(path, image, { contentType: "image/jpeg", upsert: true, cacheControl: "0" })).error }),
+      remove: async (paths: string[]) => ({ error: (await files.remove(paths)).error }),
+      due: async () => ((await client.rpc("work_time_photos_due_v1575")).data as string[] | null) || [],
+      purged: async (paths: string[]) => ({ error: (await client.rpc("work_time_photos_purged_v1575", { p_paths: paths })).error }),
+    };
+    const outcome = parsed.rpc === "work_time_photo_claim_v1575" ? await savePhoto(data, parsed.image, store) : await purgePhotos(data || [], store);
+    if (outcome.status !== 200) console.error("time-clock", parsed.rpc, "storage");
+    return json(outcome.body, outcome.status);
   } catch (error) {
     console.error("time-clock", error instanceof Error ? error.message : String(error));
     return json({ error: "Usługa chwilowo niedostępna.", retry: true }, 503);

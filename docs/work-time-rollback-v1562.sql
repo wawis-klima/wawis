@@ -1,6 +1,8 @@
 -- WAWIS 15.62 — wycofanie rejestratora godzin. UWAGA: kasuje zapisane godziny pracy; najpierw kopia.
 -- Uruchamia wyłącznie właściciel po osobnej decyzji. Funkcję serwera time-clock usuwa się osobno w panelu Supabase.
+-- Zdjęcia z odbić (15.75) kasuje się osobno w panelu Supabase: Storage → work-time-photos.
 begin;
+drop policy if exists work_time_photos_admin_read_v1575 on storage.objects;
 do $do$
 declare v_sig text;
 begin

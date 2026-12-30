@@ -11,7 +11,7 @@ export const WORK_TIME_MOCK_RPC = Object.freeze([
   'admin_work_time_status_v1562', 'admin_work_time_overview_v1562', 'admin_work_time_save_entry_v1562', 'admin_work_time_cancel_entry_v1562',
   'admin_work_time_assign_card_v1562', 'admin_work_time_revoke_card_v1562', 'admin_work_time_create_device_v1562', 'admin_work_time_revoke_device_v1562',
   'admin_work_time_save_absence_v1569', 'admin_work_time_cancel_absence_v1569', 'admin_work_time_leave_v1569', 'admin_work_time_save_leave_v1569',
-  'admin_work_time_save_person_v1570', 'admin_work_time_archive_person_v1570', 'admin_work_time_link_person_v1570',
+  'admin_work_time_save_person_v1570', 'admin_work_time_archive_person_v1570', 'admin_work_time_link_person_v1570', 'admin_work_time_set_photos_v1575',
 ]);
 
 export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) {
@@ -38,10 +38,10 @@ export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) 
           since: [...active.filter((row) => row.profile_id === person.id).map((row) => row.work_date), ...absences.filter((row) => row.profile_id === person.id).map((row) => row.date_from)].sort()[0] || null,
           cards: store.work_time_cards.filter((card) => card.profile_id === person.id && !card.revoked_at).map((card) => ({ id: card.id, tail: card.card_uid.slice(-4), created_at: card.created_at })) })),
         entries: active.filter((entry) => (entry.work_date >= payload.p_from && entry.work_date <= payload.p_to) || !entry.ended_at)
-          .sort((left, right) => left.started_at.localeCompare(right.started_at)).map((entry) => ({ ...view(entry), changes: entry.changes || [] })),
+          .sort((left, right) => left.started_at.localeCompare(right.started_at)).map((entry) => ({ ...view(entry), changes: entry.changes || [], photos: entry.photos || [] })),
         absences: absences.filter((row) => row.date_from <= payload.p_to && row.date_to >= payload.p_from).sort((left, right) => left.date_from.localeCompare(right.date_from)).map(absenceView),
         unknown_cards: store.work_time_unknown_cards.filter((row) => !store.work_time_cards.some((card) => card.card_uid === row.uid && !card.revoked_at)).map((row) => ({ uid: row.uid, tail: row.uid.slice(-4), at: row.at })),
-        devices: store.work_time_devices.filter((device) => !device.revoked_at).map(({ id, name: label, created_at, last_seen_at }) => ({ id, name: label, created_at, last_seen_at })),
+        devices: store.work_time_devices.filter((device) => !device.revoked_at).map(({ id, name: label, created_at, last_seen_at, photos = false }) => ({ id, name: label, created_at, last_seen_at, photos })),
       });
     case 'admin_work_time_save_entry_v1562': {
       if (reason.length < 3) return fail('Wpisz powód poprawki.', '22023');
@@ -165,6 +165,12 @@ export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) 
       const device = { id: newId(), name: payload.p_name || 'iPad przy wejściu', created_at: now, last_seen_at: null };
       store.work_time_devices.push(device);
       return ok({ id: device.id, name: device.name, key: 'a1b2c3d4'.repeat(8) });
+    }
+    case 'admin_work_time_set_photos_v1575': {
+      const device = store.work_time_devices.find((row) => row.id === payload.p_device_id && !row.revoked_at);
+      if (!device) return fail('Nie znaleziono tego iPada.', 'P0002');
+      device.photos = payload.p_enabled === true;
+      return ok({ id: device.id, photos: device.photos });
     }
     case 'admin_work_time_revoke_device_v1562': {
       const device = store.work_time_devices.find((row) => row.id === payload.p_device_id && !row.revoked_at);

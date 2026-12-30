@@ -385,4 +385,12 @@ export const linkWorkTimePerson = ({ supabase, personId, profileId }) => call(()
 export const assignWorkTimeCard = ({ supabase, profileId, card }) => call(() => supabase.rpc('admin_work_time_assign_card_v1562', { p_profile_id: profileId, p_card: card }));
 export const revokeWorkTimeCard = ({ supabase, cardId }) => call(() => supabase.rpc('admin_work_time_revoke_card_v1562', { p_card_id: cardId }));
 export const createWorkTimeDevice = ({ supabase, name }) => call(() => supabase.rpc('admin_work_time_create_device_v1562', { p_name: name }));
+// 15.75: zdjęcia przy odbiciu — wyłącznik na iPadzie i odnośniki ważne 5 minut (plik widzi tylko administrator).
+export const setWorkTimePhotos = ({ supabase, deviceId, enabled }) => call(() => supabase.rpc('admin_work_time_set_photos_v1575', { p_device_id: deviceId, p_enabled: enabled }));
+export const WORK_TIME_PHOTO_BUCKET = 'work-time-photos';
+export async function loadWorkTimePhotos({ supabase, photos }) {
+  const { data, error } = await supabase.storage.from(WORK_TIME_PHOTO_BUCKET).createSignedUrls(photos.map((photo) => photo.path), 300);
+  if (error) throw new Error('Nie udało się wczytać zdjęć.');
+  return photos.map((photo, index) => ({ ...photo, url: data?.[index]?.error ? '' : data?.[index]?.signedUrl || '' }));
+}
 export const revokeWorkTimeDevice = ({ supabase, deviceId }) => call(() => supabase.rpc('admin_work_time_revoke_device_v1562', { p_device_id: deviceId }));

@@ -1,3 +1,12 @@
+## 15.75
+- **Zdjęcie przy odbiciu** (właściciel 30.12.2026: „nie porównujemy, tylko robimy zdjęcie”). iPad robi jedno małe zdjęcie przy starcie i przy końcu. To zwykłe zdjęcie, bez rozpoznawania twarzy. Na ekranie jest o tym informacja.
+- Na początku **wyłączone**. Włącza je administrator w „Godziny” → „Breloki i iPad”, po uprzedzeniu pracowników.
+- Zdjęcia widzi tylko administrator, po naciśnięciu godzin w „Dziś” albo „Miesiąc”. Po 30 dniach kasują się same, także gdy zdjęcia są już wyłączone albo iPad odłączony. Nie trafiają do kopii zapasowych.
+- Odbicie nigdy nie czeka na kamerę: gdy kamera nie zadziała, godziny zapisują się bez zdjęcia, a ekran iPada o tym mówi. Bez internetu zdjęcie czeka na iPadzie i dochodzi później. Przy nieznanym breloku i „Już odbite” zdjęcia nie ma.
+- Kamera włącza się na chwilę i gaśnie kilka sekund po ostatnim odbiciu.
+- Usunięta strona próbna kamery z 15.74. Nowy numer rejestratora: 4 (iPad odświeży się sam i poprosi o jedno dotknięcie).
+- Serwer: miejsce na zdjęcia dostępne tylko dla administratora, kolumny w tabelach iPada i odbić, pięć nowych funkcji, nocne kasowanie i rozbudowana funkcja `time-clock`.
+
 ## 15.74
 - **Strona próbna kamery na iPadzie przy wejściu** (`/proba-kamery.html`). Właściciel chce zwykłego zdjęcia przy odbiciu, ale tylko wtedy, gdy iPad nie będzie pytał „Pozwól” (30.12.2026). Strona otwarta z ikony sama robi zdjęcie i powtarza to co jakiś czas, a na ekranie widać, czy iPad o coś pytał.
 - Zdjęcie zostaje na ekranie: nic nie jest zapisywane ani wysyłane. Po próbie strona zostanie usunięta.
