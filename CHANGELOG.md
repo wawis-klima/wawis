@@ -1,3 +1,10 @@
+## 15.70
+- **Osoba bez konta w „Godzinach”** (właściciel 30.12.2026: pracownik „na razie nie ma dostępu do aplikacji …, ale chciałbym, żeby korzystał z odbijania godzin”). W „Breloki i iPad” jest „Dodaj osobę bez konta”: samo imię i nazwisko.
+- Taka osoba odbija się brelokiem i ma w „Godzinach” to samo co reszta: „Dziś”, „Miesiąc”, urlop, L4, nadgodziny, limit urlopu i wydruk. Nie może się zalogować i nie pojawia się przy montażach ani nigdzie indziej.
+- Nazwisko można poprawić, a osobę zdjąć z listy. Brelok wtedy przestaje działać, a godziny zostają.
+- **Poprawka:** godziny kogoś, komu odebrano dostęp bez usuwania konta, znikały z „Miesiąca”. Teraz zostają widoczne pod jego nazwiskiem.
+- Baza: jedna nowa tabela bez dostępu wprost, dodatkowa kolumna w pięciu tabelach „Godzin” i dostosowane funkcje. Uprawnienia i ekran iPada bez zmian.
+
 ## 15.69
 - **Dni wolne: urlop, L4 i inne** (właściciel 29.12.2026: „L4, no i urlopy też, żebym mógł gdzieś zaznaczać”). W „Godzinach” jest przycisk „Dodaj wolne”: osoba, rodzaj i daty od–do. Osoba na urlopie lub L4 nie jest już pokazywana jako „Nie odbił się”.
 - **Święta wpisują się same**, razem z ruchomymi i Wigilią. Nie trzeba ich co roku uzupełniać.

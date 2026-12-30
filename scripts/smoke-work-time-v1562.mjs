@@ -160,6 +160,17 @@ assert.equal(lateMinutes('2027-01-06', '2027-01-06T08:00:00Z'), 0, 'w święto n
   assert.doesNotMatch(paper, /późnieni|bez wpisu/i);
 }
 
+// ---------- 15.70: godziny osoby, której nie ma już na liście (odebrany dostęp, zdjęta z listy, usunięte konto), nie znikają ----------
+{
+  const gone = [entry('g1', 'dawny', '2026-12-22', '07:00', '15:00', card), entry('g2', null, '2026-12-23', '07:00', '15:00', { ...card, person_name: 'Bez Konta' }), entry('g3', 'jan', '2026-12-23', '07:00', '15:00', card)];
+  gone[0].person_name = 'Dawny Pracownik';
+  const report = buildMonth({ people: [{ id: 'jan', name: 'Jan', role: 'Pracownik', cards: [{ id: 'c' }] }], entries: gone, absences: [] }, '2026-12', now);
+  assert.deepEqual(report.people.map((row) => [row.person.name, row.minutes, Boolean(row.person.removed)]), [['Bez Konta', 480, true], ['Dawny Pracownik', 480, true], ['Jan', 480, false]]);
+  // Ta sama osoba dodana od nowa pod tym samym nazwiskiem nie przejmuje starych godzin po cichu — widać oba wiersze.
+  const again = buildMonth({ people: [{ id: 'nowy', name: 'Dawny Pracownik', role: 'Pracownik', cards: [] }], entries: gone.slice(0, 1), absences: [] }, '2026-12', now);
+  assert.deepEqual(again.people.map((row) => row.minutes).sort(), [0, 480]);
+}
+
 // ---------- 15.69: limit urlopu ----------
 {
   const people = [{ id: 'jan', name: 'Jan', role: 'Pracownik' }, { id: 'ewa', name: 'Ewa', role: 'Pracownik' }, { id: 'szef', name: 'Szef', role: 'Administrator' }];

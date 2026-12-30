@@ -40,6 +40,7 @@
 .wtTime--missing { border-color: var(--wr-line-red-300); background: var(--wr-bg-red-50); color: var(--wr-text-red-700); }
 .wtTime--off { border-color: var(--wr-line-blue-300); background: var(--wr-bg-blue-50); color: var(--wr-text-blue-700); }
 .wtOver { color: var(--wr-text-red-700); }
+.wtLineActions { display: flex; gap: 8px; flex-shrink: 0; }
 .wtBalance { font-size: 13px; font-weight: 700; color: var(--wr-text-c-10203a); }
 .wtLate { color: var(--wr-text-c-72510d); font-size: 13px; font-weight: 700; }
 .wtMonthBar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
@@ -76,7 +77,7 @@
 .wtPanel--mobile .wtUnknown > span { grid-column: 1 / -1; }
 .wtStart { justify-self: start; }
 .card.modal.wtModal { width: min(460px, calc(100vw - 24px)); max-width: 460px; background: var(--wr-bg-white) !important; color: var(--wr-text-c-10203a); }
-.wtModal > div { display: grid; gap: 12px; }
+.wtModal > div, .wtModal > form { display: grid; gap: 12px; }
 .wtModalTitle { margin: 0; font-size: 19px; }
 .wtField { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 700; color: var(--wr-text-c-526172); }
 .wtField .input { margin: 0; min-width: 0; width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 12px; color: var(--wr-text-c-10203a); }

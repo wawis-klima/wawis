@@ -236,6 +236,45 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(ola).toContainText('bez wpisu: 1');
   });
 
+  test('15.70: osoba bez konta — dodanie, brelok, „Dziś”, urlop, poprawka nazwiska i zdjęcie z listy', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.getByTestId('work-time-open').click();
+    await page.getByRole('tab', { name: 'Breloki i iPad' }).click();
+    await page.getByRole('button', { name: 'Dodaj osobę bez konta' }).click();
+    const modal = page.getByTestId('work-time-person-modal');
+    await modal.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(modal.getByRole('alert')).toHaveText('Wpisz imię i nazwisko.');
+    await modal.getByLabel('Imię i nazwisko').fill('Ewa Testowa');
+    await modal.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(modal.getByRole('alert')).toContainText('już jest na liście');
+    await modal.getByLabel('Imię i nazwisko').fill('Gość Bezkontowy');
+    await modal.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(modal).toHaveCount(0);
+    const guest = page.getByTestId('work-time-guest');
+    await expect(guest).toContainText('Gość Bezkontowy nie ma jeszcze breloka');
+    const unknown = page.getByTestId('work-time-unknown-card').first();
+    await unknown.locator('select').selectOption({ label: 'Gość Bezkontowy' });
+    await unknown.getByRole('button', { name: 'Przypisz' }).click();
+    await expect(guest).toContainText('tylko odbija godziny');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await page.getByRole('tab', { name: 'Dziś' }).click();
+    await expect(row(page, 'Gość Bezkontowy')).toContainText('Nie odbił się');
+    await page.getByRole('tab', { name: 'Urlopy' }).click();
+    await expect(page.getByTestId('work-time-leave-person').filter({ hasText: 'Gość Bezkontowy' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Breloki i iPad' }).click();
+    await page.getByRole('button', { name: 'Zmień nazwisko: Gość Bezkontowy' }).click();
+    await modal.getByLabel('Imię i nazwisko').fill('Gość Poprawiony');
+    await modal.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(guest).toContainText('Gość Poprawiony');
+    await page.getByRole('button', { name: 'Usuń z listy: Gość Poprawiony' }).click();
+    await page.locator('.wtModal').getByRole('button', { name: 'Usuń' }).click();
+    await expect(guest).toHaveCount(0);
+    await expect(page.getByTestId('work-time-card').filter({ hasText: 'Gość' })).toHaveCount(0);
+  });
+
   test('15.67: iPad milczy ponad 15 minut — ostrzeżenie w „Dziś”, znika po połączeniu', async ({ page }) => {
     await login(page, ADMIN);
     await seedWorkTime(page);

@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppModal from '../../mobile791/components/modals/AppModal.jsx';
 import {
-  ABSENCE_KINDS, COUNT_NOTE, NORM_NOTE, absenceLabel, absenceTotals, assignWorkTimeCard, balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, cancelWorkTimeAbsence, cancelWorkTimeEntry,
-  countWorkdays, dayName, daysText, entryMinutes, formatDayLabel, formatHours, formatMinutes, holidayName, holidaysText, listPeople, loadWorkTime, loadWorkTimeLeave, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeAbsence, saveWorkTimeEntry, saveWorkTimeLeave, shiftDate, shiftMonth, showDate, showTime, warsawParts,
+  ABSENCE_KINDS, COUNT_NOTE, NORM_NOTE, absenceLabel, absenceTotals, archiveWorkTimePerson, assignWorkTimeCard, balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, cancelWorkTimeAbsence, cancelWorkTimeEntry,
+  countWorkdays, dayName, daysText, entryMinutes, formatDayLabel, formatHours, formatMinutes, holidayName, holidaysText, listPeople, loadWorkTime, loadWorkTimeLeave, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeAbsence, saveWorkTimeEntry, saveWorkTimeLeave, saveWorkTimePerson, shiftDate, shiftMonth, showDate, showTime, warsawParts,
 } from '../../modules/work-time.js';
 import { printMonth } from '../../modules/work-time-print.js';
 import { startTimeClock } from '../../time-clock/start-time-clock.js';
@@ -494,11 +494,41 @@ function UnknownCard({ card, people, busy, onAssign }) {
   );
 }
 
+// 15.70: osoba, która tylko odbija godziny — samo imię i nazwisko, bez konta i bez dostępu do aplikacji.
+function PersonModal({ supabase, person, onClose, onSaved }) {
+  const [name, setName] = useState(person?.name || '');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function save(event) {
+    event.preventDefault();
+    if (busy) return;
+    if (name.trim().length < 3) { setError('Wpisz imię i nazwisko.'); return; }
+    setBusy(true); setError('');
+    try { await saveWorkTimePerson({ supabase, personId: person?.id || null, name: name.trim() }); await onSaved(); } catch (failure) { setError(failure.message); setBusy(false); }
+  }
+  return (
+    <AppModal open onClose={busy ? undefined : onClose} contentClassName="card modal wtModal" closeOnOverlay={false}>
+      <form data-testid="work-time-person-modal" onSubmit={save}>
+        <h3 className="wtModalTitle">{person ? 'Popraw nazwisko' : 'Dodaj osobę bez konta'}</h3>
+        <label className="wtField">Imię i nazwisko<input className="input" type="text" autoComplete="off" maxLength={80} value={name} onChange={(event) => { setError(''); setName(event.target.value); }} /></label>
+        {person ? null : <p className="wtMuted">Będzie tylko odbijać godziny. Nie zaloguje się do WAWIS i nie pojawi się przy montażach.</p>}
+        {error ? <p className="wtError" role="alert">{error}</p> : null}
+        <div className="wtModalActions">
+          <button type="button" className="btn" disabled={busy} onClick={onClose}>Anuluj</button>
+          <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Zapisywanie…' : 'Zapisz'}</button>
+        </div>
+      </form>
+    </AppModal>
+  );
+}
+
 function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(null);
+  const [edited, setEdited] = useState(null);
   const people = overview.people || [];
+  const guests = people.filter((person) => person.account === false);
   const cards = people.flatMap((person) => (person.cards || []).map((card) => ({ ...card, person })));
   const touch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1;
 
@@ -533,6 +563,19 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
         )) : <p className="wtMuted">Nikt nie ma jeszcze breloka.</p>}
       </section>
       <section className="wtBox">
+        <h3>Osoby bez konta</h3>
+        {guests.length ? guests.map((person) => (
+          <div key={person.id} className="wtLine" data-testid="work-time-guest">
+            <span><strong>{person.name}</strong> <span className="wtMuted">{person.cards?.length ? 'tylko odbija godziny' : 'nie ma jeszcze breloka'}</span></span>
+            <span className="wtLineActions">
+              <button type="button" className="btn" disabled={busy} aria-label={`Zmień nazwisko: ${person.name}`} onClick={() => setEdited({ person })}>Zmień</button>
+              <button type="button" className="btn" disabled={busy} aria-label={`Usuń z listy: ${person.name}`} onClick={() => setConfirm({ title: `Usunąć z listy: ${person.name}?`, text: 'Brelok przestanie działać. Zapisane godziny i dni wolne zostają, ale nie da się ich już poprawić.', yes: 'Usuń', action: () => run(() => archiveWorkTimePerson({ supabase, personId: person.id })) })}>Usuń</button>
+            </span>
+          </div>
+        )) : <p className="wtMuted">Dla kogoś, kto odbija godziny, ale nie korzysta z WAWIS.</p>}
+        <button type="button" className="btn" disabled={busy} onClick={() => setEdited({ person: null })}>Dodaj osobę bez konta</button>
+      </section>
+      <section className="wtBox">
         <h3>iPad przy wejściu</h3>
         {(overview.devices || []).map((device) => (
           <div key={device.id} className="wtLine" data-testid="work-time-device">
@@ -546,6 +589,7 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
           <button type="button" className="btn primary wtStart" disabled={busy} onClick={() => setConfirm({ title: 'Uruchomić rejestrator na tym urządzeniu?', text: 'Zostaniesz tu wylogowany, a urządzenie będzie pokazywać tylko ekran odbijania. Wrócisz do logowania dopiero po odłączeniu go w „Godzinach” na telefonie lub komputerze.', yes: 'Uruchom', action: start })}>Uruchom rejestrator na tym urządzeniu</button>
         ) : <p className="wtMuted">Aby uruchomić rejestrator, zaloguj się na iPadzie i naciśnij „Uruchom rejestrator”. Jeśli iPad pokaże całą aplikację, przycisk jest w Godziny → Breloki i iPad.</p>}
       </section>
+      {edited ? <PersonModal supabase={supabase} person={edited.person} onClose={() => setEdited(null)} onSaved={async () => { await reload(); setEdited(null); }} /> : null}
       {confirm ? (
         <AppModal open onClose={busy ? undefined : () => setConfirm(null)} contentClassName="card modal wtModal" closeOnOverlay={false}>
           <h3 className="wtModalTitle">{confirm.title}</h3>

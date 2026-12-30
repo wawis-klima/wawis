@@ -104,7 +104,8 @@ function describeEntry(entry, now) {
   };
 }
 
-const samePerson = (person, entry) => (entry.profile_id ? entry.profile_id === person.id : person.id === `name:${entry.person_name}`);
+// Osoby, których nie ma już na liście (usunięte konto, odebrany dostęp, zdjęte z listy bez konta), rozpoznajemy po nazwisku z wpisu.
+const samePerson = (person, entry) => (person.removed ? entry.person_name === person.name && person.gone.includes(entry.profile_id || '') : entry.profile_id === person.id);
 
 // ---------- 15.69: dni wolne, święta i norma (właściciel 29.12.2026) ----------
 export const DAY_MINUTES = 8 * 60; // pełny etat: 8 godzin od poniedziałku do piątku
@@ -222,8 +223,9 @@ export function buildLeave(people, leave, now = Date.now()) {
 export function listPeople(overview) {
   const entries = [...(overview?.entries || []), ...(overview?.absences || [])];
   const known = overview?.people || [];
-  const removed = [...new Set(entries.filter((entry) => !entry.profile_id || !known.some((person) => person.id === entry.profile_id)).map((entry) => entry.person_name))]
-    .map((name) => ({ id: `name:${name}`, name, role: '', cards: [], removed: true }));
+  const lost = entries.filter((entry) => !entry.profile_id || !known.some((person) => person.id === entry.profile_id));
+  const removed = [...new Set(lost.map((entry) => entry.person_name))]
+    .map((name) => ({ id: `name:${name}`, name, role: '', cards: [], removed: true, gone: lost.filter((entry) => entry.person_name === name).map((entry) => entry.profile_id || '') }));
   return [...known, ...removed]
     .filter((person) => person.role === 'Pracownik' || person.cards?.length || entries.some((entry) => samePerson(person, entry)))
     .sort((left, right) => left.name.localeCompare(right.name, 'pl'));
@@ -377,6 +379,8 @@ export const saveWorkTimeAbsence = ({ supabase, absenceId = null, profileId = nu
 export const cancelWorkTimeAbsence = ({ supabase, absenceId }) => call(() => supabase.rpc('admin_work_time_cancel_absence_v1569', { p_absence_id: absenceId }));
 export const loadWorkTimeLeave = ({ supabase, year }) => call(() => supabase.rpc('admin_work_time_leave_v1569', { p_year: year }));
 export const saveWorkTimeLeave = ({ supabase, profileId, year, carried, days }) => call(() => supabase.rpc('admin_work_time_save_leave_v1569', { p_profile_id: profileId, p_year: year, p_carried: carried, p_days: days }));
+export const saveWorkTimePerson = ({ supabase, personId = null, name }) => call(() => supabase.rpc('admin_work_time_save_person_v1570', { p_person_id: personId, p_name: name }));
+export const archiveWorkTimePerson = ({ supabase, personId }) => call(() => supabase.rpc('admin_work_time_archive_person_v1570', { p_person_id: personId }));
 export const assignWorkTimeCard = ({ supabase, profileId, card }) => call(() => supabase.rpc('admin_work_time_assign_card_v1562', { p_profile_id: profileId, p_card: card }));
 export const revokeWorkTimeCard = ({ supabase, cardId }) => call(() => supabase.rpc('admin_work_time_revoke_card_v1562', { p_card_id: cardId }));
 export const createWorkTimeDevice = ({ supabase, name }) => call(() => supabase.rpc('admin_work_time_create_device_v1562', { p_name: name }));

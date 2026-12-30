@@ -12,6 +12,7 @@ const MIGRATION = 'supabase/migrations/20261228190000_work_time_v1562.sql';
 const REPEAT = 'supabase/migrations/20261229083000_work_time_early_repeat_v1567.sql';
 const ROUNDING = 'supabase/migrations/20261229102500_work_time_rounding_v1568.sql';
 const ABSENCES = 'supabase/migrations/20261229133000_work_time_absences_v1569.sql';
+const PEOPLE = 'supabase/migrations/20261230093000_work_time_people_v1570.sql';
 const harness = read('scripts/audit-v1089/rebuild-rehearsal.mjs');
 const platformSql = harness.match(/const platformSql = `([\s\S]*?)`;/)[1].replace(/\\\\/g, '\\');
 const db = new PGlite();
@@ -77,10 +78,24 @@ await db.exec(read('docs/work-time-rollback-v1569.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodies68);
 assert.equal(await one("select count(*)::int from pg_class where relname in ('work_time_absences', 'work_time_leave_limits')"), 2);
 await apply(read(ABSENCES));
+// 15.70: osoby bez konta. Trzy nowe funkcje, jedenaście dostosowanych (cała reszta testu działa już na nich); wycofanie co do znaku.
+const bodies69again = (await one(BODIES)).split('\n');
+assert.deepEqual(bodies69again, bodies69);
+await apply(read(PEOPLE));
+await apply(read(PEOPLE));
+const bodies70 = (await one(BODIES)).split('\n');
+assert.deepEqual(bodies70.filter((line) => !bodies69.includes(line)).map((line) => line.split('(')[0]).sort(), [
+  'admin_work_time_archive_person_v1570', 'admin_work_time_assign_card_v1562', 'admin_work_time_leave_v1569', 'admin_work_time_overview_v1562', 'admin_work_time_save_absence_v1569',
+  'admin_work_time_save_entry_v1562', 'admin_work_time_save_leave_v1569', 'admin_work_time_save_person_v1570', 'admin_work_time_status_v1562',
+  'private.work_time_absence_json_v1569', 'private.work_time_entry_json_v1562', 'private.work_time_people_v1570', 'work_time_kiosk_state_v1562', 'work_time_punch_v1562']);
+assert.equal(bodies70.length, bodies69.length + 3);
+await db.exec(read('docs/work-time-rollback-v1570.sql'));
+assert.deepEqual((await one(BODIES)).split('\n'), bodies69);
+await apply(read(PEOPLE));
 assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
 
 // ---------- Uprawnienia ----------
-const tables = ['work_time_devices', 'work_time_cards', 'work_time_entries', 'work_time_punches', 'work_time_changes', 'work_time_absences', 'work_time_leave_limits'];
+const tables = ['work_time_devices', 'work_time_cards', 'work_time_entries', 'work_time_punches', 'work_time_changes', 'work_time_absences', 'work_time_leave_limits', 'work_time_people'];
 for (const table of tables) {
   assert.equal(await one(`select relrowsecurity from pg_class where oid = 'public.${table}'::regclass`), true, `${table}: RLS`);
   for (const role of ['anon', 'authenticated']) {
@@ -92,7 +107,7 @@ for (const table of tables) {
 const functions = await rows(`select n.nspname, p.proname, p.oid::regprocedure::text as sig, p.prosecdef, p.proconfig::text as config,
   has_function_privilege('anon', p.oid, 'EXECUTE') as anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth, has_function_privilege('service_role', p.oid, 'EXECUTE') as service
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%work_time%'`);
-assert.equal(functions.length, 22); // 16 z 15.62, licząca kwadranse z 15.68, dni wolne i urlopy z 15.69 (5)
+assert.equal(functions.length, 25); // 16 z 15.62, licząca kwadranse z 15.68, dni wolne i urlopy z 15.69 (5), osoby bez konta z 15.70 (3)
 for (const fn of functions) {
   const admin = fn.nspname === 'public' && fn.proname.startsWith('admin_');
   assert.equal(fn.anon, false, `${fn.sig}: niezalogowany nie wywoła`);
@@ -115,7 +130,7 @@ for (const [uid, name, role] of [[ADMIN, 'Anna Admin', 'Administrator'], [JAN, '
 }
 const as = (admin, uid) => db.exec(`select set_config('test.admin', '${admin ? 'yes' : ''}', false), set_config('test.uid', '${uid}', false)`);
 await as(false, JAN);
-for (const call of ['admin_work_time_leave_v1569(2027)', `admin_work_time_save_leave_v1569('${JAN}', 2027, 0, 26)`, `admin_work_time_save_absence_v1569(null, '${JAN}', 'vacation', '2027-01-04', '2027-01-08', '')`, `admin_work_time_cancel_absence_v1569('${JAN}')`, 'admin_work_time_status_v1562()', "admin_work_time_overview_v1562('2026-12-01', '2026-12-31')", `admin_work_time_save_entry_v1562(null, '${JAN}', now() - interval '2 hours', now(), 'próba')`,
+for (const call of ["admin_work_time_save_person_v1570(null, 'Obcy Człowiek')", `admin_work_time_archive_person_v1570('${JAN}')`, 'admin_work_time_leave_v1569(2027)', `admin_work_time_save_leave_v1569('${JAN}', 2027, 0, 26)`, `admin_work_time_save_absence_v1569(null, '${JAN}', 'vacation', '2027-01-04', '2027-01-08', '')`, `admin_work_time_cancel_absence_v1569('${JAN}')`, 'admin_work_time_status_v1562()', "admin_work_time_overview_v1562('2026-12-01', '2026-12-31')", `admin_work_time_save_entry_v1562(null, '${JAN}', now() - interval '2 hours', now(), 'próba')`,
   `admin_work_time_cancel_entry_v1562('${JAN}', 'próba')`, `admin_work_time_assign_card_v1562('${JAN}', '12345678')`, `admin_work_time_revoke_card_v1562('${JAN}')`, "admin_work_time_create_device_v1562('x')", `admin_work_time_revoke_device_v1562('${JAN}')`]) {
   await fails(`select public.${call}`, [], /tylko administrator/, call);
 }
@@ -285,6 +300,64 @@ const leaveYear = await one('select public.admin_work_time_leave_v1569($1)', [ye
 assert.deepEqual(leaveYear.limits.sort((left, right) => left.year - right.year), [{ profile_id: JAN, year: year - 1, carried: 0, days: 26 }, { profile_id: JAN, year, carried: 3, days: 26 }]);
 assert.ok(leaveYear.absences.some((item) => item.profile_id === JAN && item.date_from === d5) && !leaveYear.absences.some((item) => item.id === moved.id), 'usunięte wolne nie wraca');
 
+// ---------- 15.70: osoba bez konta ----------
+{
+  const person = (name, personId = null) => one('select public.admin_work_time_save_person_v1570($1, $2)', [personId, name]);
+  const listed = async (personId) => (await range()).people.find((item) => item.id === personId);
+  for (const name of [null, '', ' a ', 'x'.repeat(81)]) await assert.rejects(person(name), /Wpisz imię i nazwisko/);
+  await assert.rejects(person('  ewa   PRÓBNA '), /już jest na liście/, 'to samo nazwisko co konto myliłoby osoby');
+  const guest = await person('  Gość   Bezkontowy ');
+  assert.equal(guest.name, 'Gość Bezkontowy');
+  await assert.rejects(person('gość bezkontowy'), /już jest na liście/);
+  assert.equal((await person('Gość Bezkontowy', guest.id)).id, guest.id, 'zapis bez zmian nie blokuje sam siebie');
+  assert.deepEqual([(await listed(guest.id)).account, (await listed(guest.id)).role, (await listed(guest.id)).since, (await listed(EWA)).account], [false, 'Pracownik', null, true]);
+  assert.equal(await one('select count(*)::int from public.profiles where id = $1', [guest.id]), 0, 'nie powstaje żadne konto');
+
+  // Brelok, ekran iPada i odbicia działają jak u osoby z kontem.
+  assert.equal((await punch('0055554444')).outcome, 'unknown');
+  await one('select public.admin_work_time_assign_card_v1562($1, $2)', [guest.id, '0055554444']);
+  await fails('select public.admin_work_time_assign_card_v1562($1, $2)', [EWA, '0055554444'], /ma już: Gość Bezkontowy/);
+  const kiosk = await one('select public.work_time_kiosk_state_v1562($1)', [device.key]);
+  assert.ok(kiosk.cards.some((card) => card.name === 'Gość'));
+  const when = (days, time) => at(`(($$${day}$$::date - ${days}) + time '${time}') at time zone 'Europe/Warsaw'`);
+  const tap = async (days, time) => punch('0055554444', { at: await when(days, time), offline: true });
+  const started = await tap(3, '06:52');
+  assert.deepEqual([started.outcome, started.name], ['start', 'Gość']);
+  assert.deepEqual([(await tap(3, '07:40')).early, (await tap(3, '15:33')).day_minutes], [true, 510], 'te same zasady: „już odbite” rano i kwadranse od 7:00');
+  assert.equal((await tap(2, '07:00')).outcome, 'start');
+  const own = async () => (await range()).entries.filter((item) => item.profile_id === guest.id);
+  assert.deepEqual((await own()).map((item) => [item.person_name, item.start_source]), [['Gość Bezkontowy', 'card'], ['Gość Bezkontowy', 'card']]);
+  assert.deepEqual(await rows('select distinct profile_id, person_id from public.work_time_entries where person_name = $1', ['Gość Bezkontowy']), [{ profile_id: null, person_id: guest.id }]);
+  assert.equal((await listed(guest.id)).since, await dayAt(-3));
+
+  // Ręczne godziny, dni wolne i limit urlopu.
+  const save = (entryId, personId, from, to) => one('select public.admin_work_time_save_entry_v1562($1, $2, $3, $4, $5)', [entryId, personId, from, to, 'próba']);
+  await assert.rejects(save(null, guest.id, await when(3, '08:00'), await when(3, '09:00')), /nachodzą na inny wpis/);
+  const open = (await own()).find((item) => !item.ended_at);
+  assert.equal((await save(open.id, null, open.started_at, await when(2, '15:00'))).profile_id, guest.id);
+  assert.equal((await save(null, guest.id, await when(4, '07:00'), await when(4, '12:00'))).person_name, 'Gość Bezkontowy');
+  const sick = await absence(guest.id, 'sick', d5, d9);
+  assert.equal(sick.profile_id, guest.id);
+  await assert.rejects(absence(guest.id, 'vacation', d9, d12), /ma już wolne/);
+  await limit(guest.id, year, 1, 20);
+  await limit(guest.id, year, 2, 20);
+  assert.deepEqual((await one('select public.admin_work_time_leave_v1569($1)', [year])).limits.filter((item) => item.profile_id === guest.id), [{ profile_id: guest.id, year, carried: 2, days: 20 }]);
+  await fails(`insert into public.work_time_cards (profile_id, person_id, person_name, card_uid) values ('${EWA}', '${guest.id}', 'x', 'ZZZZ1')`, [], /one_person_v1570/);
+
+  // Poprawka nazwiska obejmuje zapisane godziny; zdjęcie z listy wyłącza brelok i zostawia godziny.
+  await person('Gość Poprawiony', guest.id);
+  assert.ok((await own()).every((item) => item.person_name === 'Gość Poprawiony'));
+  await one('select public.admin_work_time_archive_person_v1570($1)', [guest.id]);
+  await fails('select public.admin_work_time_archive_person_v1570($1)', [guest.id], /Nie znaleziono tej osoby/);
+  await assert.rejects(person('Ktoś Inny', guest.id), /Nie znaleziono tej osoby/);
+  assert.equal(await listed(guest.id), undefined);
+  assert.equal((await own()).length, 3, 'godziny zostają');
+  assert.equal((await punch('0055554444')).outcome, 'unknown', 'brelok już nie działa');
+  await assert.rejects(save(null, guest.id, await when(5, '07:00'), await when(5, '12:00')), /Nie znaleziono pracownika/);
+  await assert.rejects(absence(guest.id, 'vacation', d12, d12), /Nie znaleziono pracownika/);
+  assert.notEqual((await person('Gość Poprawiony')).id, guest.id, 'można dodać tę osobę od nowa');
+}
+
 // ---------- Zgubiony brelok, odłączony iPad, usunięte konto ----------
 const card = (await range()).people.find((person) => person.id === JAN).cards[0];
 await one('select public.admin_work_time_revoke_card_v1562($1)', [card.id]);
@@ -292,7 +365,7 @@ assert.equal((await punch('0012345678')).outcome, 'unknown', 'wycofany brelok ni
 await db.query('delete from auth.users where id = $1', [JAN]);
 assert.ok((await rows('select person_name from public.work_time_entries where person_name = $1', ['Jan Testowy'])).length >= 1, 'godziny zostają po usunięciu konta');
 assert.deepEqual(await rows('select profile_id, date_from::text from public.work_time_absences where person_name = $1 and cancelled_at is null', ['Jan Testowy']), [{ profile_id: null, date_from: d5 }], 'dni wolne też');
-assert.equal((await one('select public.admin_work_time_leave_v1569($1)', [year])).limits.length, 0, 'limit osoby bez konta nie wraca na listę');
+assert.equal((await one('select public.admin_work_time_leave_v1569($1)', [year])).limits.filter((item) => item.days === 26).length, 0, 'limit osoby bez konta nie wraca na listę');
 assert.equal(await one('select count(*)::int from public.work_time_leave_limits where person_name = $1', ['Jan Testowy']), 3);
 await one('select public.admin_work_time_revoke_device_v1562($1)', [device.id]);
 await assert.rejects(punch('ab12cd34'), /nie jest rejestratorem/);
