@@ -1,3 +1,8 @@
+## 15.74
+- **Strona próbna kamery na iPadzie przy wejściu** (`/proba-kamery.html`). Właściciel chce zwykłego zdjęcia przy odbiciu, ale tylko wtedy, gdy iPad nie będzie pytał „Pozwól” (30.12.2026). Strona otwarta z ikony sama robi zdjęcie i powtarza to co jakiś czas, a na ekranie widać, czy iPad o coś pytał.
+- Zdjęcie zostaje na ekranie: nic nie jest zapisywane ani wysyłane. Po próbie strona zostanie usunięta.
+- Rejestrator, „Godziny”, baza i funkcje serwera bez zmian. iPad się nie odświeży.
+
 ## 15.73
 - **iPad przy wejściu mówi, kiedy trzeba go dotknąć.** W pierwszej próbie z prawdziwym czytnikiem (30.12.2026) czytnik piknął, a iPad milczał, dopóki właściciel nie dotknął ekranu. Teraz po włączeniu iPada albo otwarciu WAWIS widać pomarańczowy napis „Dotknij raz ekranu”. Po dotknięciu zmienia się na „Przyłóż brelok do czytnika”.
 - Napis pokazuje się też po zgaszeniu i zapaleniu ekranu, bo wtedy iPad mógł przestać słuchać czytnika.
