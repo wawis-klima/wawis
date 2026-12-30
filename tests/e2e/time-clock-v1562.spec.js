@@ -233,6 +233,30 @@ test('15.67: dotknięcie ekranu nie odłącza czytnika; pomyłkowe drugie przył
   expect(await page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth, document.documentElement.scrollHeight <= window.innerHeight])).toEqual([true, true]);
 });
 
+test('15.73: po otwarciu ekran prosi o jedno dotknięcie, bo bez niego iPad nie słucha czytnika', async ({ page }) => {
+  await fakeServer(page);
+  await openTimeClock(page);
+  const hint = page.getByTestId('time-clock-hint');
+  const ASK = 'Dotknij raz ekranu';
+  const READY = 'Przyłóż brelok do czytnika';
+  await expect(hint).toHaveText(ASK);
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth, document.documentElement.scrollHeight <= window.innerHeight])).toEqual([true, true]);
+  await page.touchscreen.tap(380, 400);
+  await expect(hint).toHaveText(READY);
+  // Kolejne dotknięcia i zwykły upływ czasu niczego nie zmieniają (co 3 s strona pilnuje zaznaczenia pola).
+  await page.touchscreen.tap(30, 900);
+  await page.waitForTimeout(3500);
+  await expect(hint).toHaveText(READY);
+  // Zgaszony i zapalony ekran: nie wiadomo, czy czytnik słucha — znowu prosimy, a pola sami nie odznaczamy.
+  await page.evaluate(() => { window.__blurs = 0; document.querySelector('[data-testid="time-clock-reader"]').addEventListener('blur', () => { window.__blurs += 1; }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(hint).toHaveText(ASK);
+  expect(await page.evaluate(() => [document.activeElement?.dataset?.testid, window.__blurs])).toEqual(['time-clock-reader', 0]);
+  // Odczyt bez dotknięcia jest dowodem, że czytnik działa — prośba znika.
+  await tap(page, '0011112222');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Dzień dobry, Jan');
+  await expect(hint).toHaveText(READY, { timeout: 7000 });
+});
+
 test('15.66: nowa wersja WAWIS nie przeładowuje iPada; nowy numer rejestratora tak, ale nie w trakcie odbicia', async ({ page }) => {
   test.setTimeout(60_000);
   await fakeServer(page);

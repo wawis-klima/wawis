@@ -1,3 +1,8 @@
+## 15.73
+- **iPad przy wejściu mówi, kiedy trzeba go dotknąć.** W pierwszej próbie z prawdziwym czytnikiem (30.12.2026) czytnik piknął, a iPad milczał, dopóki właściciel nie dotknął ekranu. Teraz po włączeniu iPada albo otwarciu WAWIS widać pomarańczowy napis „Dotknij raz ekranu”. Po dotknięciu zmienia się na „Przyłóż brelok do czytnika”.
+- Napis pokazuje się też po zgaszeniu i zapaleniu ekranu, bo wtedy iPad mógł przestać słuchać czytnika.
+- Nowy numer rejestratora: 3. iPad przeładuje się sam i poprosi o jedno dotknięcie. Baza, funkcje serwera i reszta aplikacji bez zmian.
+
 ## 15.72
 - **Nowy pracownik ma własny kolor kółka z inicjałami.** Aplikacja wylicza kolor z imienia i nazwiska i nowej osobie wypadł żółty, który ma już ktoś inny. Teraz jest szary, na telefonie i komputerze. Kolory pozostałych osób bez zmian.
 
