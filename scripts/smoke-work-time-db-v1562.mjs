@@ -14,6 +14,7 @@ const ROUNDING = 'supabase/migrations/20261229102500_work_time_rounding_v1568.sq
 const ABSENCES = 'supabase/migrations/20261229133000_work_time_absences_v1569.sql';
 const PEOPLE = 'supabase/migrations/20261230093000_work_time_people_v1570.sql';
 const PHOTOS = 'supabase/migrations/20261230173000_work_time_photos_v1575.sql';
+const ONE_ENTRY = 'supabase/migrations/20261230203000_work_time_one_entry_v1576.sql';
 const harness = read('scripts/audit-v1089/rebuild-rehearsal.mjs');
 const platformSql = harness.match(/const platformSql = `([\s\S]*?)`;/)[1].replace(/\\\\/g, '\\');
 const db = new PGlite();
@@ -105,6 +106,15 @@ assert.equal(bodies75.length, bodies70.length + 5);
 await db.exec(read('docs/work-time-rollback-v1575.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodies70);
 await apply(read(PHOTOS));
+// 15.76: jedno przyjście i jedno wyjście dziennie. Zmienia się treść dokładnie jednej funkcji; wycofanie przywraca ją co do znaku.
+await apply(read(ONE_ENTRY));
+await apply(read(ONE_ENTRY));
+const bodies76 = (await one(BODIES)).split('\n');
+assert.deepEqual(bodies76.filter((line) => !bodies75.includes(line)).map((line) => line.split('(')[0]), ['work_time_punch_v1562']);
+assert.equal(bodies76.length, bodies75.length);
+await db.exec(read('docs/work-time-rollback-v1576.sql'));
+assert.deepEqual((await one(BODIES)).split('\n'), bodies75);
+await apply(read(ONE_ENTRY));
 assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
 
 // ---------- Uprawnienia ----------
@@ -217,9 +227,23 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
   }
   const finish = await tap(3, '15:32');
   assert.deepEqual([finish.outcome, finish.day_minutes, finish.early], ['end', 510, undefined], 'pomyłki rano nie zmieniają godzin');
-  // Tego samego dnia powrót i szybkie wyjście liczą się normalnie: zasada dotyczy tylko pierwszego wejścia.
-  assert.equal((await tap(3, '17:00')).outcome, 'start');
-  assert.deepEqual([(await tap(3, '17:25')).outcome], ['end']);
+  // 15.76: po wyjściu brelok tego dnia niczego już nie zaczyna — ani zaraz potem, ani wieczorem, ani tuż po północy.
+  const entries = () => rows("select started_at, ended_at from public.work_time_entries where profile_id = $1 and cancelled_at is null and work_date = $2::date - 3", [JAN, day]);
+  const closed = await entries();
+  for (const time of ['15:36', '17:00', '20:00', '23:59']) {
+    const again = await tap(3, time);
+    assert.deepEqual([again.outcome, again.previous, again.early, Date.parse(again.at)], ['repeat', 'end', undefined, Date.parse(await on(3, '15:32'))], `${time}: już odbite, koniec`);
+  }
+  assert.deepEqual(await entries(), closed, 'godziny bez zmian');
+  assert.equal((await tap(2, '06:55')).outcome, 'start', 'następnego ranka zaczyna się normalnie');
+  await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' and started_at = '${await on(2, '06:55')}'`);
+  // Dodatkowe godziny tego samego dnia dopisuje administrator; odbicia dalej niczego nie psują.
+  const extra = await one('select public.admin_work_time_save_entry_v1562(null, $1, $2, $3, $4)', [JAN, await on(3, '18:00'), await on(3, '19:00'), 'wieczorny serwis']);
+  assert.ok(extra.id);
+  assert.deepEqual([(await tap(3, '19:30')).previous, (await entries()).length], ['end', 2]);
+  // Usunięty dzień można odbić od nowa.
+  await db.exec(`update public.work_time_entries set cancelled_at = now() where profile_id = '${JAN}' and work_date = '${day}'::date - 3`);
+  assert.equal((await tap(3, '21:00')).outcome, 'start');
   // Zapomniane poranne odbicie: 15:00 i 15:30 to nie jest dzień pracy — zostaje „brak wyjścia” do uzupełnienia.
   assert.equal((await tap(4, '15:00')).outcome, 'start');
   assert.equal((await tap(4, '15:30')).outcome, 'repeat');
@@ -231,6 +255,18 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
   await db.exec(`update public.work_time_entries set cancelled_at = now() where profile_id = '${JAN}' and started_at = '${await on(6, '06:00')}'`);
   assert.equal((await tap(6, '07:00')).outcome, 'start');
   assert.equal((await tap(6, '08:00')).outcome, 'repeat');
+  await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' and started_at < '${base}'`);
+  // Praca do nocy: przyłożenie zaraz po wyjściu o 0:40 to pomyłka, a rano zaczyna się nowy dzień.
+  await db.exec(`delete from public.work_time_punches where profile_id = '${JAN}' and punched_at < '${base}'`);
+  assert.equal((await tap(5, '14:00')).outcome, 'start');
+  assert.equal((await tap(4, '00:40')).outcome, 'end');
+  assert.deepEqual([(await tap(4, '00:50')).previous, (await tap(4, '02:30')).previous], ['end', 'end']);
+  assert.equal((await tap(4, '06:58')).outcome, 'start');
+  // Odbicia bez internetu, które dotarły po ręcznym wpisaniu dnia, nie dokładają drugiego wpisu.
+  await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' and started_at < '${base}'`);
+  await one('select public.admin_work_time_save_entry_v1562(null, $1, $2, $3, $4)', [JAN, await on(6, '07:05'), await on(6, '15:00'), 'awaria internetu']);
+  assert.deepEqual([(await tap(6, '06:57')).outcome, (await tap(6, '15:31')).outcome], ['repeat', 'repeat']);
+  assert.equal(await one('select count(*)::int from public.work_time_entries where profile_id = $1 and work_date = $2::date - 6 and cancelled_at is null', [JAN, day]), 1);
   await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' and started_at < '${base}'`);
 }
 

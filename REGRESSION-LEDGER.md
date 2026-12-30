@@ -1,5 +1,14 @@
 # WAWIS — Regression Ledger
 
+## 15.76 — jedno przyjście i jedno wyjście dziennie (właściciel 30.12.2026)
+
+- „Dlaczego ma mieć możliwość odbicia się drugi raz, na przykład o 20? Nie ma mieć możliwości takiej.” Po zakończonym wpisie z tego dnia odbicie to zawsze `repeat` z `previous: 'end'` (`work_time_punch_v1562`, migracja v1576). Brelok nie tworzy drugiego wpisu; może go dodać tylko administrator.
+- Zastępuje zasadę z 15.67 „powrót o 15:00 i wyjście o 15:30 to normalny wpis” — to było założenie wykonawcy, nie decyzja właściciela. Nie przywracać.
+- Dzień liczy się po dacie wpisu, a po wyjściu po północy jeszcze przez 3 godziny. Nie używać tu granicy 5:00: kto przyjdzie o 4:45, musi móc zacząć nowy dzień.
+- Pomyłkowe „Do widzenia” w ciągu dnia (po 90 minutach od startu) zostaje jako koniec, dopóki administrator nie poprawi godziny.
+- Sprzęt: czytnik działa tylko z ładowarką wpiętą w przejściówkę. Bez niej iPad pokazuje „Cannot Use Accessory … requires too much power”, czytnik dalej piszczy, ale nic nie wysyła. WAWIS tego nie widzi (sprawdzone 30.12.2026).
+- Sprawdzone na iPadzie 30.12.2026: „Do widzenia” i zdjęcia przy odbiciu działają, a czytnik po zdjęciu nadal czyta.
+
 ## 15.75 — zdjęcie przy odbiciu (właściciel 30.12.2026)
 
 - Zmienia decyzję z 15.65 („wersja bez kamery”): zwykłe zdjęcie tak, porównywanie twarzy, wzory i odciski dalej nie (dane biometryczne).
@@ -62,7 +71,7 @@
 
 ## 15.67 — pomyłkowe przyłożenie, czytnik i cisza iPada (audyt i decyzje właściciela 29.12.2026)
 
-- „Przyłożenie po 3 minutach czy godzinie … trzeba napisać, że już odbite.” Przez 90 minut od pierwszego wejścia dnia drugie przyłożenie to `repeat` z `early: true`, nie `end` (`work_time_punch_v1562`, migracja v1567). Tylko pierwsze wejście dnia: powrót o 15:00 i wyjście o 15:30 to normalny wpis. Nie skracać bez decyzji właściciela.
+- „Przyłożenie po 3 minutach czy godzinie … trzeba napisać, że już odbite.” Przez 90 minut od pierwszego wejścia dnia drugie przyłożenie to `repeat` z `early: true`, nie `end` (`work_time_punch_v1562`, migracja v1567). (Dalsza część zasady, o powrocie tego samego dnia, zmieniona w 15.76.) Nie skracać bez decyzji właściciela.
 - Skutek uboczny jest zamierzony: kto zapomni odbić się rano i przyłoży brelok o 15:00 i 15:30, zostaje z „brak wyjścia” do uzupełnienia, zamiast po cichu dostać 30 minut pracy.
 - Próba na żywo: „Do widzenia” w 90 minut od startu można zobaczyć tylko po poprawieniu godziny startu w „Godzinach”.
 - Pole czytnika zajmuje cały ekran iPada (przezroczyste). Nie zmniejszać go do 1 px: dotknięcie obok pola zabiera mu fokus, a na iPadOS 15 programowe ustawienie fokusu nie zawsze łączy pole z klawiaturą. Bez `preventDefault()` na `touchstart` — w WebKit blokuje to klawiaturę sprzętową. Przyciski na tym ekranie muszą mieć `z-index` wyższy niż pole.

@@ -19,7 +19,7 @@ const ENDPOINT = 'https://mock-supabase.invalid/functions/v1/time-clock';
 
 // Serwer testowy: te same odpowiedzi co funkcja time-clock (zasady sprawdza smoke-work-time-db-v1562 na prawdziwej bazie).
 async function fakeServer(page) {
-  const server = { punches: [], results: new Map(), open: new Map(), mode: 'ok', states: 0 };
+  const server = { punches: [], results: new Map(), open: new Map(), closed: new Map(), mode: 'ok', states: 0 };
   await page.route(ENDPOINT, async (route) => {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST, OPTIONS' };
     if (server.mode === 'offline') { await route.abort('internetdisconnected'); return; }
@@ -43,10 +43,11 @@ async function fakeServer(page) {
       const started = server.open.get(body.card);
       let result;
       if (!name) result = { outcome: 'unknown', at, card_tail: body.card.slice(-4) };
+      else if (server.closed.has(body.card)) result = { outcome: 'repeat', name, at: server.closed.get(body.card), previous: 'end' };
       else if (started === undefined) { server.open.set(body.card, at); result = { outcome: 'start', name, at }; }
       else if (server.early) result = { outcome: 'repeat', name, at: started, previous: 'start', early: true };
       else if (server.repeat) result = { outcome: 'repeat', name, at: started, previous: 'start' };
-      else { server.open.delete(body.card); result = { outcome: 'end', name, at, day_minutes: 512 }; }
+      else { server.open.delete(body.card); server.closed.set(body.card, at); result = { outcome: 'end', name, at, day_minutes: 512 }; }
       server.results.set(body.clientId, result);
     }
     if (server.mode === 'lost-answer') { server.mode = 'ok'; await route.abort('connectionreset'); return; }
@@ -148,11 +149,15 @@ test('start, powtórka, koniec, nieznany brelok; czytnik bez Enter i z zerami na
   await tap(page, '0011112222', null);
   await expect(tone(page)).toHaveAttribute('data-tone', 'end');
   await expect(page.getByTestId('time-clock-note')).toHaveText('Dziś 8 h 32 min');
+  // 15.76: po wyjściu tego dnia nie ma drugiego „Dzień dobry”.
+  await tap(page, '0011112222');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'repeat');
+  await expect(page.getByTestId('time-clock-big')).toHaveText('Już odbite: koniec 12:30');
   await tap(page, '0099998888');
   await expect(tone(page)).toHaveAttribute('data-tone', 'unknown');
   await expect(page.getByTestId('time-clock-big')).toHaveText('Numer …8888');
   await expect(tone(page)).toHaveAttribute('data-tone', 'idle', { timeout: 8000 });
-  expect(server.punches).toHaveLength(4);
+  expect(server.punches).toHaveLength(5);
   expect(await queue(page)).toEqual([]);
   await expect(page.getByText(/Spóźnienie/)).toHaveCount(0);
 });

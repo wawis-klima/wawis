@@ -1,3 +1,10 @@
+## 15.76
+- **Jedno przyjście i jedno wyjście dziennie** (właściciel 30.12.2026: „dlaczego ma mieć możliwość odbicia się drugi raz, na przykład o 20? Nie ma mieć możliwości takiej”). Po „Do widzenia” każde kolejne przyłożenie breloka tego dnia pokazuje „Już odbite: koniec 15:32”, a godziny się nie zmieniają. Wcześniej zaczynało nową pracę i zostawiało „brak wyjścia”.
+- Po pracy do nocy zasada działa jeszcze 3 godziny od wyjścia, więc przyłożenie tuż po północy też niczego nie zaczyna. Rano dzień zaczyna się normalnie.
+- Dodatkowe godziny tego samego dnia, np. wieczorny serwis, wpisuje administrator w „Godzinach”. Gdy usunie wpis z danego dnia, brelok działa od nowa.
+- Odbicia zapisane bez internetu, które dotrą po ręcznym wpisaniu dnia, nie dokładają już drugiego wpisu.
+- Baza: zmieniona treść jednej funkcji (odbicie). Tabele, dane i uprawnienia bez zmian. Ekran iPada bez zmian, rejestrator zostaje przy numerze 4.
+
 ## 15.75
 - **Zdjęcie przy odbiciu** (właściciel 30.12.2026: „nie porównujemy, tylko robimy zdjęcie”). iPad robi jedno małe zdjęcie przy starcie i przy końcu. To zwykłe zdjęcie, bez rozpoznawania twarzy. Na ekranie jest o tym informacja.
 - Na początku **wyłączone**. Włącza je administrator w „Godziny” → „Breloki i iPad”, po uprzedzeniu pracowników.
