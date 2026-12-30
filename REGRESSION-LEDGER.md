@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.74 — próba kamery na iPadzie (właściciel 30.12.2026)
+
+- Decyzja właściciela: przy odbiciu ma powstawać zwykłe zdjęcie, bez porównywania twarzy, z kasowaniem po 30 dniach i wyłącznikiem (na początku wyłączony). Warunek: iPad nie może pytać „Pozwól”. Zgoda na zmiany serwera jest, ale dopiero po udanej próbie.
+- Aplikacja z ikony na iPadOS 15 nie pamięta zgody na kamerę między uruchomieniami (WebKit 215884). Jedyne znane obejście to zgoda dla wszystkich stron w ustawieniach Safari. Próba sprawdza je na iPadzie właściciela.
+- `public/proba-kamery.html` i `public/proba-kamery.js` usunąć po próbie, niezależnie od wyniku.
+- Przed uruchomieniem dla pracowników: informacja na piśmie co najmniej 2 tygodnie wcześniej i potwierdzenie podstawy prawnej — po stronie właściciela.
+
 ## 15.73 — iPad słucha czytnika dopiero po dotknięciu ekranu (próba z prawdziwym sprzętem 30.12.2026)
 
 - Sprzęt potwierdzony: HDWR HD-RD20XC + przejściówka Apple Lightning–USB 3 z zasilaniem + iPad mini na iPadOS 15. Czytnik wysyła 10 cyfr, odczyt trafia do bazy od razu.
