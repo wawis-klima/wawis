@@ -651,7 +651,7 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
             <span><strong>Zdjęcia przy odbiciu</strong> <span className="wtMuted">{device.photos ? 'włączone, kasują się po 30 dniach' : 'wyłączone'}</span></span>
             <button type="button" className="btn" disabled={busy} onClick={() => setConfirm(device.photos
               ? { title: 'Wyłączyć zdjęcia przy odbiciu?', text: 'iPad przestanie robić zdjęcia w ciągu 5 minut. Zrobione wcześniej skasują się po 30 dniach.', yes: 'Wyłącz', action: () => run(() => setWorkTimePhotos({ supabase, deviceId: device.id, enabled: false })) }
-              : { title: 'Włączyć zdjęcia przy odbiciu?', text: 'iPad zrobi zdjęcie przy każdym starcie i końcu. Zobaczysz je tylko Ty, po naciśnięciu godzin w „Dziś” albo „Miesiąc”. Pracowników trzeba uprzedzić na piśmie co najmniej 2 tygodnie wcześniej.', yes: 'Włącz', action: () => run(() => setWorkTimePhotos({ supabase, deviceId: device.id, enabled: true })) })}>{device.photos ? 'Wyłącz' : 'Włącz'}</button>
+              : { title: 'Włączyć zdjęcia przy odbiciu?', text: 'iPad zrobi zdjęcie przy każdym starcie i końcu. Zobaczysz je tylko Ty, po naciśnięciu godzin w „Dziś” albo „Miesiąc”. Pracownicy muszą wiedzieć o tym na piśmie co najmniej 2 tygodnie wcześniej. Na ekranie iPada nie ma napisu o zdjęciu, więc obok powinno wisieć oznaczenie.', yes: 'Włącz', action: () => run(() => setWorkTimePhotos({ supabase, deviceId: device.id, enabled: true })) })}>{device.photos ? 'Wyłącz' : 'Włącz'}</button>
           </div>
         ))}
         {/* Ikona na iPadzie ma osobną pamięć niż Safari — rejestrator uruchomiony w Safari nie zadziałałby z ikony. */}

@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.77 — ekran iPada bez napisu o zdjęciu (właściciel 30.12.2026)
+
+- „Pracownicy RODO podpisywali … wyłącz napis na ekranie, że zdjęcie będzie zrobione.” „Obejmuje, bo jest o rejestracji na terenie firmy.” Napis usunięty; oznaczenie miejsca (tabliczka przy iPadzie) i treść informacji dla pracowników są po stronie właściciela.
+- Zostaje komunikat o niedziałającej kamerze i przypomnienie w okienku włączania zdjęć. Nie usuwać przypomnienia: to jedyne miejsce w aplikacji, które mówi o obowiązku poinformowania.
+
 ## 15.76 — jedno przyjście i jedno wyjście dziennie (właściciel 30.12.2026)
 
 - „Dlaczego ma mieć możliwość odbicia się drugi raz, na przykład o 20? Nie ma mieć możliwości takiej.” Po zakończonym wpisie z tego dnia odbicie to zawsze `repeat` z `previous: 'end'` (`work_time_punch_v1562`, migracja v1576). Brelok nie tworzy drugiego wpisu; może go dodać tylko administrator.

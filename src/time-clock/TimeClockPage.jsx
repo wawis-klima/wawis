@@ -277,7 +277,6 @@ export default function TimeClockPage({ device, storage = window.localStorage })
           <p className="tcClock" data-testid="time-clock-clock">{showTime(parts.time)}</p>
           <p className="tcDate">{formatDayLabel(parts.date)}</p>
           <p className={linked ? 'tcHint' : 'tcHint tcHint--touch'} data-testid="time-clock-hint">{linked ? 'Przyłóż brelok do czytnika' : 'Dotknij raz ekranu'}</p>
-          {photos ? <p className="tcPhotoNote" data-testid="time-clock-photo-note">Przy odbiciu robimy zdjęcie</p> : null}
         </div>
       )}
       <footer className="tcFooter">
