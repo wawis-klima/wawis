@@ -113,6 +113,9 @@ function describeEntry(entry, now) {
     corrected: Array.isArray(entry.changes) && entry.changes.length > 0,
     // 15.80: brelok przyłożony jeszcze co najmniej pół godziny po zapisanym końcu — tamten koniec mógł być pomyłką
     againTime: entry.again ? warsawParts(entry.again)?.time || '' : '',
+    // 15.83: odbicie PIN-em; po ręcznej poprawce tej godziny napis znika
+    pinFrom: entry.start_source === 'card' && Boolean(entry.pins?.includes('start')),
+    pinTo: entry.end_source === 'card' && Boolean(entry.pins?.includes('end')),
     noMorning: entry.start_source === 'card' && Boolean(start) && start.date === entry.work_date && isWorkday(entry.work_date) && start.time >= NO_MORNING_FROM,
   };
 }
@@ -301,7 +304,7 @@ export function buildToday(overview, now = Date.now()) {
   // 15.80: iPad się łączy, ale do 7:30 nikt się nie odbił — czytnik mógł stracić zasilanie, a iPad tego nie zgłasza (30.12.2026).
   const nobodyYet = !silentDevice && isWorkday(today) && warsawParts(new Date(now)).time >= NOBODY_AFTER
     && rows.some((row) => row.hasCard && row.state === 'none') && !rows.some((row) => row.entries.length);
-  return { date: today, holiday: holidayName(today), rows, atWork: rows.filter((row) => row.state === 'work').length, expected: expected.length, missing, silentDevice, nobodyYet };
+  return { date: today, holiday: holidayName(today), rows, atWork: rows.filter((row) => row.state === 'work').length, expected: expected.length, missing, silentDevice, nobodyYet, lostPins: overview?.lost_pins || [] };
 }
 
 export const monthOf = (value = Date.now()) => warsawParts(new Date(value)).date.slice(0, 7);

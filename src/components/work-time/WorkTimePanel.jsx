@@ -9,7 +9,7 @@ import {
 } from '../../modules/work-time.js';
 import { printCards, printMonth } from '../../modules/work-time-print.js';
 import { startTimeClock } from '../../time-clock/start-time-clock.js';
-import { PIN_LENGTH, newPin, pinFromTail, pinToCard } from '../../time-clock/time-clock-pin.js';
+import { PIN_LENGTH, newPin, pinFromTail, pinToCard, similarPins } from '../../time-clock/time-clock-pin.js';
 import './work-time.css';
 
 const TABS = [['today', 'Dziś'], ['month', 'Miesiąc'], ['leave', 'Urlopy'], ['cards', 'Breloki i iPad']];
@@ -123,6 +123,7 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
     <AppModal open onClose={busy ? undefined : onClose} contentClassName="card modal wtModal" closeOnOverlay={false}>
       <div data-testid="work-time-entry-modal">
         <h3 className="wtModalTitle">{entry ? `Popraw godziny: ${person.name}` : 'Dodaj godziny'}</h3>
+        {entry && pinText(entry) ? <p className="wtMuted">{pinText(entry)}</p> : null}
         {entry?.photos?.length ? <EntryPhotos supabase={supabase} photos={entry.photos} /> : null}
         {hint ? (
           <div className="wtMissing" data-testid="work-time-entry-hint">
@@ -264,6 +265,10 @@ function NobodyYet({ show }) {
 const entryHint = (entry) => (entry.noMorning ? `Pierwsze odbicie dopiero o ${showTime(entry.from)}. Brak odbicia rano?` : entry.againTime ? `Brelok przyłożony jeszcze o ${showTime(entry.againTime)}` : '');
 const EntryHints = ({ entries }) => entries.map((entry) => { const text = entryHint(entry); return text ? <span key={entry.id} className="wtLate wtHint" data-testid="work-time-hint">{text}</span> : null; });
 
+// 15.83: kto odbił się PIN-em zamiast brelokiem. Przy PIN-ie warto spojrzeć na zdjęcie, bo PIN można komuś podać.
+const pinText = (entry) => (entry.pinFrom && entry.pinTo ? 'PIN: przyjście i wyjście' : entry.pinFrom ? 'PIN: przyjście' : entry.pinTo ? 'PIN: wyjście' : '');
+const PinNotes = ({ entries }) => entries.map((entry) => { const text = pinText(entry); return text ? <span key={entry.id} className="wtMuted" data-testid="work-time-pin-note">{text}</span> : null; });
+
 function stateLabel(row) {
   if (row.state === 'work') return 'W pracy';
   if (row.state === 'done') return 'Po pracy';
@@ -297,6 +302,17 @@ function TodayTab({ overview, now, onEdit, onAdd, onAbsence }) {
           </div>
         );
       })}
+      {today.lostPins.map((punch) => {
+        const at = warsawParts(punch.at);
+        const person = listPeople(overview).find((item) => item.id === punch.profile_id) || { id: '', name: punch.person_name };
+        const entry = today.rows.flatMap((row) => row.entries).concat(today.missing).find((item) => item.profile_id === punch.profile_id && item.work_date === at.date);
+        return (
+          <div key={punch.id} className="wtMissing" data-testid="work-time-lost-pin">
+            <span><strong>{person.name}</strong>: odbicie starym PIN-em {stamp(punch.at)} nie zapisało się. iPad nie miał wtedy internetu.</span>
+            <button type="button" className="btn" onClick={() => (entry ? onEdit(person, entry) : onAdd(at.date, person.id ? person : null))}>Uzupełnij</button>
+          </div>
+        );
+      })}
       <ul className="wtList">
         {today.rows.map((row) => (
           <li key={row.person.id} className="wtRow" data-testid="work-time-today-row" data-state={row.state}>
@@ -315,6 +331,7 @@ function TodayTab({ overview, now, onEdit, onAdd, onAbsence }) {
                   </button>
                 ))}
                 <span className="wtMuted">{formatMinutes(row.minutes)}{countedLabel(row.entries)}</span>
+                <PinNotes entries={row.entries} />
                 {row.late ? <span className="wtLate">Spóźnienie {row.late} min</span> : null}
                 <EntryHints entries={row.entries} />
               </div>
@@ -341,6 +358,7 @@ function DayCell({ day, person, onEdit }) {
         </button>
       ))}
       {day.minutes ? <span className="wtDayTotal">{formatMinutes(day.minutes)}</span> : null}
+      <PinNotes entries={day.entries} />
       {day.late ? <span className="wtLate">Spóźnienie {day.late} min</span> : null}
       <EntryHints entries={day.entries} />
     </>
@@ -618,14 +636,17 @@ function PinModal({ supabase, person, people, onClose, onSaved }) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const taken = people.filter((other) => other.id !== person.id).flatMap((other) => pinsOf(other).map((card) => ({ pin: card.pin, name: other.name })));
   const change = (value) => { setError(''); setPin(value.replace(/\D/g, '').slice(0, PIN_LENGTH)); };
   async function save(event) {
     event.preventDefault();
     if (busy) return;
     if (pin.length !== PIN_LENGTH) { setError('Wpisz 4 cyfry.'); return; }
     if (old.some((card) => card.pin === pin)) { onClose(); return; }
-    const owner = people.find((other) => pinsOf(other).some((card) => card.pin === pin));
-    if (owner) { setError(`Ten PIN ma już: ${owner.name}. Wpisz inny.`); return; }
+    const same = taken.find((other) => other.pin === pin);
+    if (same) { setError(`Ten PIN ma już: ${same.name}. Wpisz inny.`); return; }
+    const near = taken.find((other) => similarPins(other.pin, pin));
+    if (near) { setError(`Za bardzo podobny do PIN-u: ${near.name}. Jedna pomyłka odbiłaby tę osobę. Wpisz inny.`); return; }
     setBusy(true); setError('');
     try {
       // Najpierw nowy PIN, potem wycofanie starego — przerwane połączenie nie zostawi nikogo bez PIN-u.
@@ -639,8 +660,8 @@ function PinModal({ supabase, person, people, onClose, onSaved }) {
       <form data-testid="work-time-pin-modal" onSubmit={save}>
         <h3 className="wtModalTitle">PIN: {person.name}</h3>
         <label className="wtField">4 cyfry<input className="input" type="text" inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => change(event.target.value)} /></label>
-        <p className="wtMuted">Najlepiej taki, który ta osoba łatwo zapamięta. Unikaj 1111 i 1234, bo inni łatwo je zgadną.</p>
-        <button type="button" className="btn" disabled={busy} onClick={() => change(newPin(people.flatMap(pinsOf).map((card) => card.pin)))}>Wylosuj</button>
+        <p className="wtMuted">Taki, który ta osoba zapamięta, a koledzy nie zgadną: nie rok urodzenia i nie 1234.</p>
+        <button type="button" className="btn" disabled={busy} onClick={() => change(newPin([...taken, ...old].map((card) => card.pin)))}>Wylosuj</button>
         {error ? <p className="wtError" role="alert">{error}</p> : null}
         <div className="wtModalActions">
           <button type="button" className="btn" disabled={busy} onClick={onClose}>Anuluj</button>
@@ -806,7 +827,7 @@ export default function WorkTimePanel({ supabase, isMobile = false, onLogout = n
   const people = useMemo(() => (overview ? (overview.people || []).slice().sort((left, right) => left.name.localeCompare(right.name, 'pl')) : []), [overview]);
   const reload = async () => { await load({ silent: true }); setRevision((value) => value + 1); onChanged?.(); };
   const edit = (person, entry) => setTarget({ person, entry });
-  const add = (date) => setTarget({ person: null, entry: null, date });
+  const add = (date, person = null) => setTarget({ person, entry: null, date });
   const absence = (value) => setTarget({ type: 'absence', ...value });
 
   return (

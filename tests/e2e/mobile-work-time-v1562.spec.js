@@ -273,6 +273,11 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await field.fill(first);
     await save();
     await expect(modal.getByRole('alert')).toHaveText('Ten PIN ma już: Jan Próbny. Wpisz inny.');
+    for (const near of ['1986', '9185']) { // 15.83: jedna pomyłka palca odbiłaby kolegę
+      await field.fill(near);
+      await save();
+      await expect(modal.getByRole('alert')).toHaveText('Za bardzo podobny do PIN-u: Jan Próbny. Jedna pomyłka odbiłaby tę osobę. Wpisz inny.');
+    }
     await modal.getByRole('button', { name: 'Anuluj' }).click();
     await expect(page.getByTestId('work-time-card').filter({ hasText: 'Jan Próbny' })).toHaveCount(1); // PIN nie udaje breloka
     await jan.getByRole('button', { name: 'Zmień PIN: Jan Próbny' }).click();
@@ -291,6 +296,43 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await jan.getByRole('button', { name: 'Usuń PIN: Jan Próbny' }).click();
     await expect(jan).toContainText('bez PIN-u');
     expect(await cards()).toEqual(['0011112222']);
+  });
+
+  test('15.83: „PIN” przy godzinie, a odbicie starym PIN-em bez internetu widać do czasu uzupełnienia godzin', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
+      store.work_time_entries.find((entry) => entry.id === 'e-1').pins = ['start'];
+      store.work_time_entries.find((entry) => entry.id === 'e-4').pins = ['start', 'end'];
+      store.work_time_lost_pins = [{ id: 'lost-1', at: '2026-12-23T14:31:00Z', profile_id: 'e2e-jan', person_name: 'Jan Próbny' }];
+    }));
+    await page.getByTestId('work-time-open').click();
+    const row = (name) => page.getByTestId('work-time-today-row').filter({ hasText: name });
+    await expect(row('Jan Próbny').getByTestId('work-time-pin-note')).toHaveText('PIN: przyjście');
+    await expect(row('Ewa Testowa').getByTestId('work-time-pin-note')).toHaveCount(0);
+    const lost = page.getByTestId('work-time-lost-pin');
+    await expect(lost).toContainText('Jan Próbny: odbicie starym PIN-em 23.12 o 15:31 nie zapisało się.');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // Uzupełnienie otwiera wpis z tego dnia (start 7:00 bez wyjścia); po zapisaniu godziny ostrzeżenie znika.
+    await lost.getByRole('button', { name: 'Uzupełnij' }).click();
+    const modal = page.getByTestId('work-time-entry-modal');
+    await expect(modal).toContainText('Popraw godziny: Jan Próbny');
+    await modal.getByLabel('Do', { exact: true }).fill('15:30');
+    await modal.getByLabel('Powód poprawki').fill('Stary PIN');
+    await modal.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(lost).toHaveCount(0);
+    // Poprawiona ręcznie godzina nie udaje odbicia PIN-em.
+    await row('Jan Próbny').getByRole('button', { name: /Popraw godziny/ }).click();
+    await expect(modal).toContainText('PIN: przyjście');
+    await modal.getByLabel('Od', { exact: true }).fill('07:00');
+    await modal.getByLabel('Powód poprawki').fill('Poprawka');
+    await modal.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(row('Jan Próbny').getByTestId('work-time-pin-note')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Miesiąc' }).click();
+    const ewa = page.getByTestId('work-time-month-person').filter({ hasText: 'Ewa Testowa' });
+    await ewa.locator('summary').click();
+    await expect(ewa.getByTestId('work-time-pin-note')).toHaveText('PIN: przyjście i wyjście');
   });
 
   test('15.70: osoba bez konta — dodanie, brelok, „Dziś”, urlop, poprawka nazwiska i zdjęcie z listy', async ({ page }) => {

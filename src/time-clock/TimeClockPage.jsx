@@ -18,7 +18,10 @@ const RESULT_MS = 4500;
 const SLOW_MS = 3500; // dłuższe czekanie na serwer = pokazujemy „Zapisane”, wysyłka trwa dalej w tle
 const RETRY_MS = 15_000;
 const STATE_MS = 5 * 60_000;
-const PIN_TRIES = 3; // tyle błędnych PIN-ów z rzędu = minuta przerwy; breloki działają cały czas
+// 5 błędnych PIN-ów w 5 minut = minuta przerwy; breloki działają cały czas. 15.83: dobry PIN nie zeruje licznika (audyt: zgadujący
+// wpisywał pomiędzy swój własny), a po przerwie kolejny błąd w tych 5 minutach od razu daje następną.
+const PIN_TRIES = 5;
+const PIN_WINDOW_MS = 5 * 60_000;
 const PIN_LOCK_MS = 60_000;
 
 function newClientId() {
@@ -57,7 +60,7 @@ export default function TimeClockPage({ device, storage = window.localStorage })
   // 15.81: awaryjny PIN — czytnik może się zawiesić, a odbijanie ma działać dalej.
   const [pinOpen, setPinOpen] = useState(false);
   const [pinLockedUntil, setPinLockedUntil] = useState(0);
-  const pinMissesRef = useRef(0);
+  const pinMissesRef = useRef([]);
   const closePin = useCallback(() => setPinOpen(false), []);
 
   const correctedNow = useCallback(() => Date.now() + Number(stateRef.current.offsetMs || 0), []);
@@ -182,11 +185,11 @@ export default function TimeClockPage({ device, storage = window.localStorage })
     let known = await ownerOf(card);
     if (!known) { await refreshState(); known = await ownerOf(card); }
     if (!known) {
-      pinMissesRef.current += 1;
-      if (pinMissesRef.current >= PIN_TRIES) { pinMissesRef.current = 0; setPinLockedUntil(Date.now() + PIN_LOCK_MS); }
+      const at = Date.now();
+      pinMissesRef.current = [...pinMissesRef.current.filter((miss) => at - miss < PIN_WINDOW_MS), at];
+      if (pinMissesRef.current.length >= PIN_TRIES) setPinLockedUntil(at + PIN_LOCK_MS);
       return false;
     }
-    pinMissesRef.current = 0;
     void handleCard(card);
     return true;
   }, [handleCard, ownerOf, refreshState]);
