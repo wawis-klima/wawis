@@ -7,7 +7,7 @@ import {
 } from '../src/modules/work-time.js';
 import { buildCardsPrintHtml, buildMonthPrintHtml } from '../src/modules/work-time-print.js';
 import { callTimeClock, createCardReader, describePunch, isCard, normalizeCard, readQueue, writeQueue } from '../src/time-clock/time-clock-api.js';
-import { newPin, pinFromTail, pinToCard } from '../src/time-clock/time-clock-pin.js';
+import { newPin, pinFromTail, pinToCard, similarPins } from '../src/time-clock/time-clock-pin.js';
 import { forgetTimeClockDevice, isIpadUserAgent, readTimeClockDevice, saveTimeClockDevice } from '../src/time-clock/time-clock-device.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -322,8 +322,9 @@ for (let number = 0; number < 10_000; number += 1) {
   assert.equal(pinFromTail(uid.slice(-4)), pin);
 }
 for (const tail of ['0780', 'AB12', 'FFFF', 'CD34', '', null, 'GHI', 'GHIJK']) assert.equal(pinFromTail(tail), '', `brelok …${tail} to nie PIN`);
-const draws = [1234, 7777, 4321, 7890, 5207, 9031];
-assert.equal(newPin(['5207'], () => draws.shift()), '9031', 'bez łatwych i zajętych PIN-ów');
+const draws = [1234, 7777, 4321, 7890, 5207, 5208, 2507, 9031];
+assert.equal(newPin(['5207'], () => draws.shift()), '9031', 'bez łatwych, zajętych i podobnych PIN-ów');
+for (const [left, right, near] of [['1985', '1985', true], ['1985', '1986', true], ['1985', '2985', true], ['1985', '9185', true], ['1985', '1958', true], ['1985', '5981', false], ['1985', '1976', false], ['1212', '2121', false]]) assert.equal(similarPins(left, right), near, `${left} i ${right}`);
 assert.match(newPin(), /^\d{4}$/);
 assert.equal(describePunch({ outcome: 'unknown', at: '2026-12-28T06:00:00Z', card_tail: 'HJLN' }).title, 'Ten PIN już nie działa');
 assert.equal(describePunch({ outcome: 'unknown', at: '2026-12-28T06:00:00Z', card_tail: '0780' }).title, 'Nieznany brelok');

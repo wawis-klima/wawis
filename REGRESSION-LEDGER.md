@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.83 — dziury w awaryjnym PIN-ie znalezione w audycie (31.12.2026)
+
+- 15.81 zerowała licznik błędów po każdym dobrym PIN-ie, więc zgadujący wpisywał pomiędzy swój własny i nigdy nie trafiał na blokadę. Licznik dotyczy iPada, nie osoby: zdejmuje go tylko upływ 5 minut.
+- 15.81 chowała w „Godzinach” nieznane numery będące PIN-ami. Przez to odbicie zapisane bez internetu PIN-em, który tymczasem zmieniono, znikało bez śladu. Teraz oddaje je `lost_pins` (tylko odbicia bez internetu; z internetem iPad sam mówi, że PIN nie działa).
+- Odbicie starym PIN-em należy do osoby, która miała ten PIN w chwili odbicia, a nie do obecnego właściciela.
+- Wzór `^PIN[G-P]{4}$` jest w bazie i w `time-clock-pin.js`; zmiana kodowania wymaga zmiany w obu miejscach.
+
 ## 15.82 — PIN wybiera pracownik, wpisuje administrator (31.12.2026)
 
 - Losowy PIN z 15.81 trudno zapamiętać. PIN dalej nadaje tylko administrator w „Godzinach”: na iPadzie jest wyłącznie odbijanie, a w telefonie pracownika nie ma nic o godzinach.

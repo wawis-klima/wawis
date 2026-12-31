@@ -8,11 +8,19 @@ export const pinToCard = (pin) => `PIN${[...String(pin)].map((digit) => LETTERS[
 /** Cztery ostatnie znaki numeru → PIN albo '' (zwykły brelok). */
 export const pinFromTail = (tail) => (/^[G-P]{4}$/.test(String(tail || '')) ? [...tail].map((letter) => LETTERS.indexOf(letter)).join('') : '');
 
-/** Losowy PIN: niczyj i nie do zgadnięcia od razu (1111, 1234…). */
+/** 15.83: ten sam PIN albo o jedną pomyłkę palca od niego (inna jedna cyfra, dwie sąsiednie zamienione) — odbiłby kolegę. */
+export function similarPins(left, right) {
+  const different = [...left].map((digit, index) => (digit === right[index] ? -1 : index)).filter((index) => index >= 0);
+  if (different.length < 2) return true;
+  const [first, second] = different;
+  return different.length === 2 && second === first + 1 && left[first] === right[second] && left[second] === right[first];
+}
+
+/** Losowy PIN: niczyj, niepodobny do cudzego i nie do zgadnięcia od razu (1111, 1234…). */
 export function newPin(taken = [], random = () => crypto.getRandomValues(new Uint32Array(1))[0]) {
   const easy = (pin) => /^(\d)\1{3}$/.test(pin) || '01234567890'.includes(pin) || '09876543210'.includes(pin);
   for (;;) {
     const pin = String(random() % 10_000).padStart(PIN_LENGTH, '0');
-    if (!easy(pin) && !taken.includes(pin)) return pin;
+    if (!easy(pin) && !taken.some((other) => similarPins(other, pin))) return pin;
   }
 }

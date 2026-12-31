@@ -38,9 +38,10 @@ export function mockWorkTimeRpc({ store, name, payload, isAdmin, userId, now }) 
           since: [...active.filter((row) => row.profile_id === person.id).map((row) => row.work_date), ...absences.filter((row) => row.profile_id === person.id).map((row) => row.date_from)].sort()[0] || null,
           cards: store.work_time_cards.filter((card) => card.profile_id === person.id && !card.revoked_at).map((card) => ({ id: card.id, tail: card.card_uid.slice(-4), created_at: card.created_at })) })),
         entries: active.filter((entry) => (entry.work_date >= payload.p_from && entry.work_date <= payload.p_to) || !entry.ended_at)
-          .sort((left, right) => left.started_at.localeCompare(right.started_at)).map((entry) => ({ ...view(entry), changes: entry.changes || [], photos: entry.photos || [], again: entry.again || null })),
+          .sort((left, right) => left.started_at.localeCompare(right.started_at)).map((entry) => ({ ...view(entry), changes: entry.changes || [], photos: entry.photos || [], again: entry.again || null, pins: entry.pins || [] })),
         absences: absences.filter((row) => row.date_from <= payload.p_to && row.date_to >= payload.p_from).sort((left, right) => left.date_from.localeCompare(right.date_from)).map(absenceView),
         unknown_cards: store.work_time_unknown_cards.filter((row) => !store.work_time_cards.some((card) => card.card_uid === row.uid && !card.revoked_at)).map((row) => ({ uid: row.uid, tail: row.uid.slice(-4), at: row.at })),
+        lost_pins: (store.work_time_lost_pins || []).filter((punch) => !active.some((entry) => entry.profile_id === punch.profile_id && new Date(punch.at) >= new Date(entry.started_at) - 900_000 && new Date(punch.at) <= new Date(entry.ended_at || entry.started_at).getTime() + 900_000)),
         devices: store.work_time_devices.filter((device) => !device.revoked_at).map(({ id, name: label, created_at, last_seen_at, photos = false }) => ({ id, name: label, created_at, last_seen_at, photos })),
       });
     case 'admin_work_time_save_entry_v1562': {

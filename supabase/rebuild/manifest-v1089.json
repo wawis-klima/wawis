@@ -188,7 +188,8 @@
     "supabase/migrations/20261230093000_work_time_people_v1570.sql",
     "supabase/migrations/20261230173000_work_time_photos_v1575.sql",
     "supabase/migrations/20261230203000_work_time_one_entry_v1576.sql",
-    "supabase/migrations/20261231090000_work_time_hints_v1580.sql"
+    "supabase/migrations/20261231090000_work_time_hints_v1580.sql",
+    "supabase/migrations/20261231210000_work_time_pins_v1583.sql"
   ],
   "migrationCoverageFrom": "20260917000000"
 }

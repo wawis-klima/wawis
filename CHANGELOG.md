@@ -1,3 +1,10 @@
+## 15.83
+- **Blokada PIN-u nie do obejścia** (audyt 31.12.2026): liczą się błędne próby z ostatnich 5 minut i własny PIN ich nie zeruje. Blokada na minutę dopiero po 5 błędach, więc pojedyncze pomyłki kilku osób nie zatrzymują kolejki.
+- **PIN niepodobny do cudzego:** okienko odrzuca PIN różny o jedną cyfrę albo z zamienionymi dwiema sąsiednimi, bo jedna pomyłka odbiłaby kolegę. Podpowiedź odradza rok urodzenia.
+- **„PIN: przyjście / wyjście” przy godzinach** w „Dziś”, „Miesiąc” i w okienku wpisu. Po ręcznej poprawce godziny napis znika.
+- **Odbicie starym PIN-em nie przepada po cichu:** gdy PIN zmieniono, a iPad nie miał internetu, w „Dziś” jest ostrzeżenie z przyciskiem „Uzupełnij”. Znika po uzupełnieniu godzin.
+- Baza: dwie dodatkowe informacje w funkcji odczytu „Godzin” (`admin_work_time_overview_v1562`). Zapis odbić, tabele i uprawnienia bez zmian. Rejestrator 9.
+
 ## 15.82
 - **Własny PIN** (właściciel 31.12.2026: „żeby każdy mógł zapamiętać”). „Nadaj PIN” i „Zmień” otwierają okienko, w którym administrator wpisuje 4 cyfry wybrane przez pracownika. „Wylosuj” zostaje jako pomoc.
 - Dwie osoby nie mogą mieć tego samego PIN-u: okienko mówi, kto już go ma.

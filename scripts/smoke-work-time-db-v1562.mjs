@@ -18,6 +18,7 @@ const PEOPLE = 'supabase/migrations/20261230093000_work_time_people_v1570.sql';
 const PHOTOS = 'supabase/migrations/20261230173000_work_time_photos_v1575.sql';
 const ONE_ENTRY = 'supabase/migrations/20261230203000_work_time_one_entry_v1576.sql';
 const HINTS = 'supabase/migrations/20261231090000_work_time_hints_v1580.sql';
+const PINS = 'supabase/migrations/20261231210000_work_time_pins_v1583.sql';
 const harness = read('scripts/audit-v1089/rebuild-rehearsal.mjs');
 const platformSql = harness.match(/const platformSql = `([\s\S]*?)`;/)[1].replace(/\\\\/g, '\\');
 const db = new PGlite();
@@ -127,6 +128,15 @@ assert.equal(bodies80.length, bodies76.length);
 await db.exec(read('docs/work-time-rollback-v1580.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodies76);
 await apply(read(HINTS));
+// 15.83: PIN widoczny w „Godzinach”. Zmienia się treść dokładnie jednej funkcji odczytu; wycofanie przywraca ją co do znaku.
+await apply(read(PINS));
+await apply(read(PINS));
+const bodies83 = (await one(BODIES)).split('\n');
+assert.deepEqual(bodies83.filter((line) => !bodies80.includes(line)).map((line) => line.split('(')[0]), ['admin_work_time_overview_v1562']);
+assert.equal(bodies83.length, bodies80.length);
+await db.exec(read('docs/work-time-rollback-v1583.sql'));
+assert.deepEqual((await one(BODIES)).split('\n'), bodies80);
+await apply(read(PINS));
 assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
 
 // ---------- Uprawnienia ----------
@@ -241,8 +251,22 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
   assert.equal((await punch(pin, { at: await on(2, '06:58'), offline: true })).outcome, 'start');
   assert.deepEqual(await punch('ab12cd34', { at: await on(2, '15:02'), offline: true }).then((row) => [row.outcome, row.name, row.day_minutes]), ['end', 'Ewa', 480], 'rano PIN, po południu brelok: jeden wpis');
   assert.equal(await one('select count(*)::int from public.work_time_entries where profile_id = $1', [EWA]), 1);
+  // 15.83: „Godziny” wiedzą, które odbicie było PIN-em.
+  const view = () => one("select public.admin_work_time_overview_v1562($1::date - 8, $1::date)", [day]);
+  assert.deepEqual((await view()).entries.filter((entry) => entry.profile_id === EWA).map((entry) => entry.pins), [['start']]);
+  // PIN odebrany, gdy iPad nie miał internetu: odbicie nie przepada po cichu, tylko czeka na uzupełnienie godzin tej osoby.
+  await db.query('update public.work_time_cards set created_at = $1 where id = $2', [await on(6, '08:00'), given.id]);
   await one('select public.admin_work_time_revoke_card_v1562($1)', [given.id]);
-  assert.deepEqual(await punch(pin, { at: await on(2, '15:10'), offline: true }).then((row) => [row.outcome, pinFromTail(row.card_tail)]), ['unknown', '1357'], 'usunięty PIN już nie działa');
+  assert.deepEqual((await view()).lost_pins, []);
+  const late = await on(1, '06:57');
+  assert.deepEqual(await punch(pin, { at: late, offline: true }).then((row) => [row.outcome, pinFromTail(row.card_tail)]), ['unknown', '1357'], 'usunięty PIN już nie działa');
+  await punch(pin, { at: await on(2, '15:10'), offline: true }); // 8 minut po zapisanym wyjściu: godziny już się zgadzają
+  await punch(pin); // z internetem iPad od razu mówi „Ten PIN już nie działa”
+  await one('select public.admin_work_time_assign_card_v1562($1, $2)', [JAN, pin]); // ten sam PIN dostał potem ktoś inny
+  assert.deepEqual((await view()).lost_pins.map((row) => [row.person_name, row.profile_id, Date.parse(row.at)]), [['Ewa Próbna', EWA, Date.parse(late)]], 'odbicie należy do osoby, która miała ten PIN wtedy');
+  await db.query(`insert into public.work_time_entries (profile_id, person_name, work_date, started_at, ended_at, start_source, end_source) values ($1, 'Ewa Próbna', ($2::timestamptz at time zone 'Europe/Warsaw')::date, $3, $4, 'admin', 'admin')`, [EWA, late, await on(1, '07:00'), await on(1, '15:00')]);
+  assert.deepEqual((await view()).lost_pins, [], 'po uzupełnieniu godzin ostrzeżenie znika');
+  await db.query('update public.work_time_cards set revoked_at = now() where card_uid = $1 and revoked_at is null', [pin]);
   await db.exec(`delete from public.work_time_punches where profile_id = '${EWA}' or card_uid = '${pin}'; delete from public.work_time_entries where profile_id = '${EWA}'`);
 }
 

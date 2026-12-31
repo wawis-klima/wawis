@@ -303,7 +303,7 @@ test('15.66: nowa wersja WAWIS nie przeładowuje iPada; nowy numer rejestratora 
   expect(await sameLoad()).toBe(true); // bez pętli
 });
 
-test('15.81: czytnik nie działa — odbicie PIN-em, także bez internetu; błędny PIN nie wychodzi z iPada, trzy pod rząd to minuta przerwy', async ({ page }) => {
+test('15.81: czytnik nie działa — odbicie PIN-em, także bez internetu; błędny PIN nie wychodzi z iPada, pięć w 5 minut to minuta przerwy', async ({ page }) => {
   const server = await fakeServer(page);
   await openTimeClock(page);
   await expect(page.getByTestId('time-clock-connection')).toHaveText('Połączono');
@@ -336,15 +336,27 @@ test('15.81: czytnik nie działa — odbicie PIN-em, także bez internetu; błę
 
   await open();
   for (const pin of ['1111', '2222']) { await press(pin); await expect(message).toHaveText('Zły PIN. Wpisz jeszcze raz.'); }
-  await press('3333');
+  // 15.83: własny PIN pomiędzy próbami nie zeruje licznika (audyt: tak dało się zgadywać cudzy PIN bez końca).
+  await press('1357');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Do widzenia, Jan');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'idle', { timeout: 8000 });
+  await open();
+  for (const pin of ['3333', '4444']) { await press(pin); await expect(message).toHaveText('Zły PIN. Wpisz jeszcze raz.'); }
+  await press('5555');
   await expect(message).toHaveText('Za dużo prób. Poczekaj minutę.');
   await expect(pad.getByRole('button', { name: '5', exact: true })).toBeDisabled();
   await pad.getByRole('button', { name: 'Anuluj' }).tap();
   await open();
   await expect(message).toHaveText('Za dużo prób. Poczekaj minutę.'); // wyjście i powrót nie zdejmują blokady
-  expect(server.punches).toHaveLength(2);
+  expect(server.punches).toHaveLength(3);
   await page.clock.setFixedTime(new Date('2026-12-28T12:31:05+01:00'));
   await expect(message).toHaveText('');
+  await press('6666'); // po przerwie jedna próba, nie kolejne pięć
+  await expect(message).toHaveText('Za dużo prób. Poczekaj minutę.');
+  await page.clock.setFixedTime(new Date('2026-12-28T12:37:00+01:00'));
+  await expect(message).not.toHaveText('Za dużo prób. Poczekaj minutę.');
+  await press('7777');
+  await expect(message).toHaveText('Zły PIN. Wpisz jeszcze raz.'); // po 5 minutach liczenie zaczyna się od nowa
 
   server.mode = 'offline';
   await press('1357');
@@ -354,7 +366,7 @@ test('15.81: czytnik nie działa — odbicie PIN-em, także bez internetu; błę
   server.mode = 'ok';
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(page.getByTestId('time-clock-waiting')).toHaveCount(0);
-  expect(server.punches).toHaveLength(3);
+  expect(server.punches).toHaveLength(4);
 });
 
 test('odłączony iPad przestaje zapisywać i wraca do logowania dopiero po dotknięciu przycisku', async ({ page }) => {
