@@ -244,7 +244,7 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(ola).toContainText('bez wpisu: 1');
   });
 
-  test('15.81: awaryjny PIN — nadanie, zmiana i usunięcie; brelok i PIN to osobne wiersze', async ({ page }) => {
+  test('15.81, 15.82: awaryjny PIN — własny albo losowy, zmiana i usunięcie; brelok i PIN to osobne wiersze', async ({ page }) => {
     await login(page, ADMIN);
     await seedWorkTime(page);
     await page.getByTestId('work-time-open').click();
@@ -253,14 +253,33 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     const ewa = page.getByTestId('work-time-pin').filter({ hasText: 'Ewa Testowa' });
     const cards = () => page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.getStore().work_time_cards.filter((card) => !card.revoked_at && card.profile_id === 'e2e-jan').map((card) => card.card_uid));
     await expect(jan).toContainText('bez PIN-u');
+    const modal = page.getByTestId('work-time-pin-modal');
+    const field = modal.getByLabel('4 cyfry');
+    const save = () => modal.getByRole('button', { name: 'Zapisz' }).click();
+    const first = '1985';
     await jan.getByRole('button', { name: 'Nadaj PIN: Jan Próbny' }).click();
-    await expect(jan).toContainText(/PIN \d{4}/);
-    const first = (await jan.textContent()).match(/PIN (\d{4})/)[1];
+    await field.fill('19');
+    await save();
+    await expect(modal.getByRole('alert')).toHaveText('Wpisz 4 cyfry.');
+    await field.fill('19a-857'); // tylko cyfry i najwyżej cztery
+    await expect(field).toHaveValue(first);
+    await save();
+    await expect(modal).toHaveCount(0);
+    await expect(jan).toContainText('PIN 1985');
     const uid = (pin) => `PIN${[...pin].map((digit) => 'GHIJKLMNOP'[digit]).join('')}`;
     expect(await cards()).toEqual(['0011112222', uid(first)]);
     await expect(ewa).toContainText('bez PIN-u');
+    await ewa.getByRole('button', { name: 'Nadaj PIN: Ewa Testowa' }).click();
+    await field.fill(first);
+    await save();
+    await expect(modal.getByRole('alert')).toHaveText('Ten PIN ma już: Jan Próbny. Wpisz inny.');
+    await modal.getByRole('button', { name: 'Anuluj' }).click();
     await expect(page.getByTestId('work-time-card').filter({ hasText: 'Jan Próbny' })).toHaveCount(1); // PIN nie udaje breloka
     await jan.getByRole('button', { name: 'Zmień PIN: Jan Próbny' }).click();
+    await modal.getByRole('button', { name: 'Wylosuj' }).click();
+    await expect(field).toHaveValue(/^\d{4}$/);
+    await save();
+    await expect(modal).toHaveCount(0);
     await expect(jan).not.toContainText(first);
     await expect(jan).toContainText(/PIN \d{4}/);
     expect(await cards()).toHaveLength(2);

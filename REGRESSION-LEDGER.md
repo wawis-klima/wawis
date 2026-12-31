@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.82 — PIN wybiera pracownik, wpisuje administrator (31.12.2026)
+
+- Losowy PIN z 15.81 trudno zapamiętać. PIN dalej nadaje tylko administrator w „Godzinach”: na iPadzie jest wyłącznie odbijanie, a w telefonie pracownika nie ma nic o godzinach.
+- Przy zmianie najpierw zapisuje się nowy PIN, potem znika stary, więc przerwane połączenie nie zostawia nikogo bez PIN-u.
+
 ## 15.81 — czytnik breloków może się zawiesić, odbijanie nie (31.12.2026)
 
 - Między 9:42 a 16:15 czytnik USB przestał reagować (lampka stale czerwona, bez piknięcia), a iPad cały czas był połączony. Pomogło wyjęcie i włożenie jego wtyczki. Strona nie potrafi tego wykryć ani odciąć mu prądu: czytnik jest dla iPada zwykłą klawiaturą. Dlatego na ekranie zawsze jest droga bez czytnika (PIN).

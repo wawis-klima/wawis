@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.81",
+  "version": "15.82",
   "scope": "full",
-  "release_branch": "release/v15.81",
+  "release_branch": "release/v15.82",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Zgoda właściciela 31.12.2026: awaryjny PIN na iPadzie i wdrożenie 15.81. Zmiana tylko w aplikacji; baza, funkcje serwera i uprawnienia bez zmian. Rejestrator 8."
+    "notes": "Prośba właściciela 31.12.2026: własny PIN dla każdej osoby. Zmiana tylko w aplikacji; ekran iPada, baza, funkcje serwera i uprawnienia bez zmian. Rejestrator 8."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.81",
+    "source_branch": "release/v15.82",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.81, /time-clock-version.json = 8.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.82, /time-clock-version.json = 8.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.81: awaryjny PIN na iPadzie",
+    "code": "15.82: własny PIN w „Godzinach”",
     "release_ci": "WAWIS PR checks + smoke-work-time-db-v1562",
-    "postdeploy": "Vercel READY/15.81; aplikacja startuje bez błędów."
+    "postdeploy": "Vercel READY/15.82; aplikacja startuje bez błędów."
   }
 }

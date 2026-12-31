@@ -9,7 +9,7 @@ import {
 } from '../../modules/work-time.js';
 import { printCards, printMonth } from '../../modules/work-time-print.js';
 import { startTimeClock } from '../../time-clock/start-time-clock.js';
-import { newPin, pinFromTail, pinToCard } from '../../time-clock/time-clock-pin.js';
+import { PIN_LENGTH, newPin, pinFromTail, pinToCard } from '../../time-clock/time-clock-pin.js';
 import './work-time.css';
 
 const TABS = [['today', 'Dziś'], ['month', 'Miesiąc'], ['leave', 'Urlopy'], ['cards', 'Breloki i iPad']];
@@ -612,6 +612,45 @@ function LinkModal({ supabase, person, accounts, onClose, onSaved }) {
 // 15.81: awaryjny PIN, gdy czytnik się zawiesi. W bazie to drugi numer tej samej osoby, tylko zapisany literami (time-clock-pin.js).
 const pinsOf = (person) => (person.cards || []).map((card) => ({ ...card, pin: pinFromTail(card.tail) })).filter((card) => card.pin);
 
+// 15.82: PIN wybiera sobie pracownik, a wpisuje go administrator (właściciel 31.12.2026: „żeby każdy mógł zapamiętać”).
+function PinModal({ supabase, person, people, onClose, onSaved }) {
+  const old = pinsOf(person);
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const change = (value) => { setError(''); setPin(value.replace(/\D/g, '').slice(0, PIN_LENGTH)); };
+  async function save(event) {
+    event.preventDefault();
+    if (busy) return;
+    if (pin.length !== PIN_LENGTH) { setError('Wpisz 4 cyfry.'); return; }
+    if (old.some((card) => card.pin === pin)) { onClose(); return; }
+    const owner = people.find((other) => pinsOf(other).some((card) => card.pin === pin));
+    if (owner) { setError(`Ten PIN ma już: ${owner.name}. Wpisz inny.`); return; }
+    setBusy(true); setError('');
+    try {
+      // Najpierw nowy PIN, potem wycofanie starego — przerwane połączenie nie zostawi nikogo bez PIN-u.
+      await assignWorkTimeCard({ supabase, profileId: person.id, card: pinToCard(pin) });
+      for (const card of old) await revokeWorkTimeCard({ supabase, cardId: card.id });
+      await onSaved();
+    } catch (failure) { setError(failure.message.replace('Ten brelok', 'Ten PIN')); setBusy(false); }
+  }
+  return (
+    <AppModal open onClose={busy ? undefined : onClose} contentClassName="card modal wtModal" closeOnOverlay={false}>
+      <form data-testid="work-time-pin-modal" onSubmit={save}>
+        <h3 className="wtModalTitle">PIN: {person.name}</h3>
+        <label className="wtField">4 cyfry<input className="input" type="text" inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => change(event.target.value)} /></label>
+        <p className="wtMuted">Najlepiej taki, który ta osoba łatwo zapamięta. Unikaj 1111 i 1234, bo inni łatwo je zgadną.</p>
+        <button type="button" className="btn" disabled={busy} onClick={() => change(newPin(people.flatMap(pinsOf).map((card) => card.pin)))}>Wylosuj</button>
+        {error ? <p className="wtError" role="alert">{error}</p> : null}
+        <div className="wtModalActions">
+          <button type="button" className="btn" disabled={busy} onClick={onClose}>Anuluj</button>
+          <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Zapisywanie…' : 'Zapisz'}</button>
+        </div>
+      </form>
+    </AppModal>
+  );
+}
+
 function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -622,6 +661,7 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
   const accounts = people.filter((person) => person.account !== false);
   const [linked, setLinked] = useState(null);
   const [promoted, setPromoted] = useState(null);
+  const [pinFor, setPinFor] = useState(null);
   const cards = people.flatMap((person) => (person.cards || []).filter((card) => !pinFromTail(card.tail)).map((card) => ({ ...card, person })));
   const unknown = (overview.unknown_cards || []).filter((card) => !pinFromTail(card.tail));
   const touch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1;
@@ -633,12 +673,6 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
     setBusy(false); setConfirm(null);
   }
   const dropPins = async (pins) => { for (const card of pins) await revokeWorkTimeCard({ supabase, cardId: card.id }); };
-  // Najpierw nowy PIN, potem wycofanie starego — przerwane połączenie nie zostawi nikogo bez PIN-u.
-  async function givePin(person, old) {
-    const pin = newPin(people.flatMap(pinsOf).map((card) => card.pin));
-    await assignWorkTimeCard({ supabase, profileId: person.id, card: pinToCard(pin) });
-    await dropPins(old);
-  }
   async function start() {
     if (busy) return;
     setBusy(true); setError('');
@@ -672,7 +706,7 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
             <div key={person.id} className="wtLine wtLine--wrap" data-testid="work-time-pin">
               <span><strong>{person.name}</strong> <span className="wtMuted">{pins.length ? `PIN ${pins.map((card) => card.pin).join(', ')}` : 'bez PIN-u'}</span></span>
               <span className="wtLineActions">
-                <button type="button" className="btn" disabled={busy} aria-label={`${pins.length ? 'Zmień' : 'Nadaj'} PIN: ${person.name}`} onClick={() => run(() => givePin(person, pins))}>{pins.length ? 'Zmień' : 'Nadaj PIN'}</button>
+                <button type="button" className="btn" disabled={busy} aria-label={`${pins.length ? 'Zmień' : 'Nadaj'} PIN: ${person.name}`} onClick={() => setPinFor(person)}>{pins.length ? 'Zmień' : 'Nadaj PIN'}</button>
                 {pins.length ? <button type="button" className="btn" disabled={busy} aria-label={`Usuń PIN: ${person.name}`} onClick={() => run(() => dropPins(pins))}>Usuń</button> : null}
               </span>
             </div>
@@ -717,6 +751,7 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
         ) : <p className="wtMuted">Aby uruchomić rejestrator, zaloguj się na iPadzie i naciśnij „Uruchom rejestrator”. Jeśli iPad pokaże całą aplikację, przycisk jest w Godziny → Breloki i iPad.</p>}
       </section>
       {edited ? <PersonModal supabase={supabase} person={edited.person} onClose={() => setEdited(null)} onSaved={async () => { await reload(); setEdited(null); }} /> : null}
+      {pinFor ? <PinModal supabase={supabase} person={pinFor} people={people} onClose={() => setPinFor(null)} onSaved={async () => { await reload(); setPinFor(null); }} /> : null}
       {promoted ? <CreateAccountModal supabase={supabase} person={promoted} onClose={() => setPromoted(null)} onCreated={reload} /> : null}
       {linked ? <LinkModal supabase={supabase} person={linked} accounts={accounts} onClose={() => setLinked(null)} onSaved={async () => { await reload(); setLinked(null); }} /> : null}
       {confirm ? (
