@@ -108,28 +108,38 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(page.getByRole('button', { name: /Uruchom rejestrator/ })).toHaveCount(0);
   });
 
-  test('15.65: dwa breloki prawie jednocześnie — spokojna informacja dziś i podsumowanie par w miesiącu', async ({ page }) => {
+  test('15.80: podpowiedzi o pomyłkach — pomyłkowy koniec, zapomniane rano i ranek bez odbić; poprawka jednym dotknięciem', async ({ page }) => {
     await login(page, ADMIN);
     await seedWorkTime(page);
+    await page.clock.setFixedTime(new Date('2026-12-28T16:00:00+01:00'));
+    const change = (id, values) => page.evaluate(([key, next]) => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => Object.assign(store.work_time_entries.find((item) => item.id === key), next)), [id, values]);
+    await change('e-1', { started_at: '2026-12-28T14:32:10.000Z' }); // Jan: pierwsze odbicie o 15:32
+    await change('e-2', { again: '2026-12-28T14:31:00.000Z' }); // Ewa: 7:12–12:05, a brelok jeszcze o 15:31
     await page.getByTestId('work-time-open').click();
-    await expect(page.getByTestId('work-time-at-work')).toBeVisible();
-    await expect(page.getByTestId('work-time-close-today')).toHaveCount(0);
-    await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
-      const row = (id) => store.work_time_entries.find((item) => item.id === id);
-      row('e-2').started_at = new Date(new Date(row('e-1').started_at).getTime() + 3000).toISOString();
-      row('e-4').started_at = new Date(new Date(row('e-3').started_at).getTime() + 2000).toISOString();
-    }));
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    const today = page.getByTestId('work-time-close-today');
-    await expect(today).toContainText('6:58: Ewa Testowa i Jan Próbny (odstęp 3 s)');
-    await expect(today).toContainText('Mogli po prostu wejść razem.');
-    await page.getByRole('tab', { name: 'Miesiąc' }).click();
-    const month = page.getByTestId('work-time-close-month');
-    await expect(month.locator('summary')).toContainText('Dwa breloki prawie jednocześnie: 2 razy');
-    await month.locator('summary').click();
-    await expect(month).toContainText('Ewa Testowa i Jan Próbny: 2 razy');
-    await expect(month).toContainText('23.12 o 7:00 (2 s), 28.12 o 6:58 (3 s)');
+    await expect(row(page, 'Jan Próbny').getByTestId('work-time-hint')).toHaveText('Pierwsze odbicie dopiero o 15:32. Brak odbicia rano?');
+    await expect(row(page, 'Jan Próbny')).not.toContainText('Spóźnienie');
+    await expect(row(page, 'Ewa Testowa').getByTestId('work-time-hint')).toHaveText('Brelok przyłożony jeszcze o 15:31');
+    await expect(page.getByTestId('work-time-nobody')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await row(page, 'Ewa Testowa').getByRole('button', { name: /7:12–12:05/ }).click();
+    await modal(page).getByRole('button', { name: 'Ustaw 7:12–15:31' }).click();
+    await expect(modal(page).getByLabel('Powód poprawki')).toHaveValue('Pomyłkowe odbicie w ciągu dnia');
+    await modal(page).getByRole('button', { name: 'Zapisz' }).click();
+    await expect(modal(page)).toHaveCount(0);
+    await expect(row(page, 'Ewa Testowa')).toContainText('7:12–15:31');
+    await row(page, 'Jan Próbny').getByRole('button', { name: /15:32/ }).click();
+    await modal(page).getByRole('button', { name: 'Ustaw 7:00–15:32' }).click();
+    await modal(page).getByRole('button', { name: 'Zapisz' }).click();
+    await expect(modal(page)).toHaveCount(0);
+    await expect(row(page, 'Jan Próbny')).toContainText('7:00–15:32');
+    await expect(row(page, 'Jan Próbny').getByTestId('work-time-hint')).toHaveCount(0);
+
+    // Wtorek 7:30: iPad się łączy, ale nikt się nie odbił.
+    await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => { store.work_time_devices[0].last_seen_at = '2026-12-29T06:29:00Z'; }));
+    await page.clock.setFixedTime(new Date('2026-12-29T07:30:00+01:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByTestId('work-time-nobody')).toContainText('Dziś jeszcze nikt się nie odbił. Sprawdź ładowarkę iPada i czytnik.');
   });
 
   test('15.69: urlop i L4 — dodanie, norma miesiąca, poprawka, nakładka i usunięcie', async ({ page }) => {

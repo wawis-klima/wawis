@@ -78,11 +78,21 @@ export function isOpenNow(entry, now = Date.now()) {
 }
 export const isMissingEnd = (entry, now = Date.now()) => Boolean(entry) && !entry.ended_at && !isOpenNow(entry, now);
 
+// 15.80 (właściciel 31.12.2026): spóźnienie dopiero od 7:08 — do 7:07 czas pracy i tak liczy się od 7:00.
+export const LATE_FROM_MINUTES = 8;
 /** Minuty spóźnienia pierwszego wejścia w dzień roboczy (0 = o czasie). */
 export function lateMinutes(date, firstStart) {
   if (!isWorkday(date)) return 0;
   const start = warsawParts(firstStart);
-  return start && start.date === date ? Math.max(0, timeToMinutes(start.time) - timeToMinutes(WORK_START)) : 0;
+  const late = start && start.date === date ? timeToMinutes(start.time) - timeToMinutes(WORK_START) : 0;
+  return late >= LATE_FROM_MINUTES ? late : 0;
+}
+// 15.80: pierwsze odbicie dnia roboczego dopiero od południa to prawie zawsze zapomniane odbicie rano, a nie spóźnienie.
+export const NO_MORNING_FROM = '12:00';
+/** Zostawia „brak odbicia rano” tylko przy pierwszym wpisie dnia i oddaje spóźnienie tego dnia. */
+function markDay(date, entries) {
+  entries.forEach((entry, index) => { if (index) entry.noMorning = false; });
+  return entries.length && !entries[0].noMorning ? lateMinutes(date, entries[0].started_at) : 0;
 }
 
 function describeEntry(entry, now) {
@@ -101,6 +111,9 @@ function describeEntry(entry, now) {
     open: isOpenNow(entry, now),
     missingEnd: isMissingEnd(entry, now),
     corrected: Array.isArray(entry.changes) && entry.changes.length > 0,
+    // 15.80: brelok przyłożony jeszcze co najmniej pół godziny po zapisanym końcu — tamten koniec mógł być pomyłką
+    againTime: entry.again ? warsawParts(entry.again)?.time || '' : '',
+    noMorning: entry.start_source === 'card' && Boolean(start) && start.date === entry.work_date && isWorkday(entry.work_date) && start.time >= NO_MORNING_FROM,
   };
 }
 
@@ -169,6 +182,21 @@ export function buildBalance({ person, days, absences, month, now }) {
   norm = Math.max(0, norm);
   return { from, to, full: from === range.from && to === range.to, norm, worked, difference: worked - norm, blank };
 }
+// 15.80: karta pracownika. Pora nocna to 8 godzin między 21:00 a 7:00 (art. 151(7) Kodeksu pracy); przyjmujemy 22:00–6:00.
+export const NIGHT = Object.freeze({ from: '22:00', to: '06:00' });
+export function nightMinutes(entry) {
+  const span = countedSpan(entry);
+  if (!span?.to) return 0;
+  let total = 0;
+  for (const date of [shiftDate(entry.work_date, -1), entry.work_date, shiftDate(entry.work_date, 1)]) {
+    const from = toMinute(warsawToIso(date, NIGHT.from));
+    const to = toMinute(warsawToIso(shiftDate(date, 1), NIGHT.to));
+    total += Math.max(0, Math.min(span.to, to) - Math.max(span.from, from));
+  }
+  return total;
+}
+/** Godziny ponad 8 w dniu roboczym, a w dzień wolny wszystkie. */
+export const extraMinutes = (day) => (isWorkday(day.date) ? Math.max(0, day.minutes - DAY_MINUTES) : day.minutes);
 export const formatHours = (minutes) => (minutes % 60 ? formatMinutes(minutes) : `${minutes / 60} h`);
 const shortDate = (date) => showDate(date).slice(0, 5);
 export const NORM_NOTE = 'Norma: pełny etat, 8 godzin w każdy dzień roboczy. Urlop, L4 i inne nieobecności ją zmniejszają, wolne za nadgodziny lub święto nie. Święto w sobotę zmniejsza ją o 8 godzin.';
@@ -199,6 +227,8 @@ export function buildLeave(people, leave, now = Date.now()) {
     const past = to < today ? to : today;
     return { ...absence, from, to, label: absenceLabel(absence), workdays: countWorkdays(from, to), taken: countWorkdays(from, past) };
   };
+  // 15.80: kto odszedł (miał godziny, a nie ma już breloka), zostaje tylko w latach, w których ma urlop, wolne albo limit.
+  const listed = (row) => stillHere(row.person) || row.limit || row.vacations.length || row.others.length;
   return people.filter((person) => person.role === 'Pracownik').sort((left, right) => left.name.localeCompare(right.name, 'pl')).map((person) => {
     const own = (leave.absences || []).filter((absence) => absence.profile_id === person.id);
     const limitOf = (wanted) => (leave.limits || []).find((limit) => limit.profile_id === person.id && limit.year === wanted) || null;
@@ -216,8 +246,11 @@ export function buildLeave(people, leave, now = Date.now()) {
       overdue: limit ? Math.max(0, limit.carried - total) : 0,
       suggested: { carried: before ? Math.max(0, before.carried + before.days - used(year - 1)) : null, days: before ? before.days : null },
     };
-  });
+  }).filter(listed);
 }
+
+/** Pracownik z brelokiem albo nowy, który jeszcze go nie dostał. Kto miał godziny, a nie ma breloka, już nie pracuje (15.80). */
+const stillHere = (person) => person.role === 'Pracownik' && !person.removed && (Boolean(person.cards?.length) || !person.since);
 
 /** Pracownicy z brelokiem, godzinami albo wolnym; osoby po usunięciu konta zostają pod nazwiskiem z wpisu. */
 export function listPeople(overview) {
@@ -244,64 +277,31 @@ export function findSilentDevice(overview) {
   return silent ? { name: device.name, lastSeenAt: device.last_seen_at || null } : null;
 }
 
+export const NOBODY_AFTER = '07:30';
 export function buildToday(overview, now = Date.now()) {
   const today = warsawParts(new Date(now)).date;
   const rows = listPeople(overview).map((person) => {
     const own = (overview?.entries || []).filter((entry) => samePerson(person, entry)).map((entry) => describeEntry(entry, now));
     const entries = own.filter((entry) => entry.work_date === today || entry.open);
     const open = entries.find((entry) => entry.open) || null;
-    const first = entries.find((entry) => entry.work_date === today);
+    const late = markDay(today, entries.filter((entry) => entry.work_date === today));
     const absence = (overview?.absences || []).find((item) => samePerson(person, item) && covers(item, today)) || null;
     return {
       person, entries, absence,
       state: open ? 'work' : entries.length ? 'done' : absence ? 'off' : isWorkday(today) ? 'none' : 'free',
-      late: first ? lateMinutes(today, first.started_at) : 0,
+      late,
       minutes: entries.reduce((sum, entry) => sum + (entry.open ? Math.max(0, toMinute(now) - entry.countedStart) : entry.minutes), 0),
       hasCard: Boolean(person.cards?.length),
     };
-  });
+  }).filter((row) => row.entries.length || row.absence || stillHere(row.person)); // 15.80: bez administratora i osób, które odeszły
   const expected = rows.filter((row) => (row.hasCard && row.state === 'none') || row.entries.length); // urlop, L4 i dzień wolny nie są „do odbicia”
   const missing = (overview?.entries || []).map((entry) => describeEntry(entry, now)).filter((entry) => entry.missingEnd)
     .sort((left, right) => String(left.started_at).localeCompare(String(right.started_at)));
-  return { date: today, holiday: holidayName(today), rows, atWork: rows.filter((row) => row.state === 'work').length, expected: expected.length, missing, close: findClosePunches(overview, (date) => date === today), silentDevice: findSilentDevice(overview) };
-}
-
-/**
- * 15.65: breloki dwóch osób odbite niemal jednocześnie (właściciel 29.12.2026). To tylko wskazówka dla administratora:
- * rano wszyscy przychodzą na 7:00, więc para mogła po prostu wejść razem. Liczą się wyłącznie odbicia z breloka,
- * nie godziny wpisane ręcznie. Bez kamery i bez danych biometrycznych (art. 22(1b) Kodeksu pracy, stanowisko UODO).
- */
-export const CLOSE_PUNCH_SECONDS = 5;
-export function findClosePunches(overview, matches = () => true) {
-  const punches = [];
-  for (const entry of overview?.entries || []) {
-    const person = entry.profile_id || `name:${entry.person_name}`;
-    const name = (overview?.people || []).find((item) => item.id === entry.profile_id)?.name || entry.person_name;
-    if (entry.start_source === 'card' && entry.started_at) punches.push({ person, name, at: new Date(entry.started_at).getTime() });
-    if (entry.end_source === 'card' && entry.ended_at) punches.push({ person, name, at: new Date(entry.ended_at).getTime() });
-  }
-  punches.sort((left, right) => left.at - right.at);
-  const pairs = [];
-  punches.forEach((first, index) => {
-    for (let next = index + 1; next < punches.length && punches[next].at - first.at <= CLOSE_PUNCH_SECONDS * 1000; next += 1) {
-      const second = punches[next];
-      const moment = warsawParts(first.at);
-      if (second.person === first.person || !moment || !matches(moment.date)) continue;
-      const [one, two] = [first, second].sort((left, right) => left.name.localeCompare(right.name, 'pl') || left.person.localeCompare(right.person));
-      pairs.push({ key: `${one.person}|${two.person}`, names: `${one.name} i ${two.name}`, date: moment.date, time: moment.time, seconds: Math.round((second.at - first.at) / 1000) });
-    }
-  });
-  return pairs;
-}
-
-/** Te same pary razem, najczęstsze pierwsze — dopiero powtarzanie się pary coś mówi. */
-export function groupClosePunches(pairs) {
-  const groups = new Map();
-  for (const pair of pairs) {
-    if (!groups.has(pair.key)) groups.set(pair.key, { key: pair.key, names: pair.names, moments: [] });
-    groups.get(pair.key).moments.push(pair);
-  }
-  return [...groups.values()].sort((left, right) => right.moments.length - left.moments.length || left.names.localeCompare(right.names, 'pl'));
+  const silentDevice = findSilentDevice(overview);
+  // 15.80: iPad się łączy, ale do 7:30 nikt się nie odbił — czytnik mógł stracić zasilanie, a iPad tego nie zgłasza (30.12.2026).
+  const nobodyYet = !silentDevice && isWorkday(today) && warsawParts(new Date(now)).time >= NOBODY_AFTER
+    && rows.some((row) => row.hasCard && row.state === 'none') && !rows.some((row) => row.entries.length);
+  return { date: today, holiday: holidayName(today), rows, atWork: rows.filter((row) => row.state === 'work').length, expected: expected.length, missing, silentDevice, nobodyYet };
 }
 
 export const monthOf = (value = Date.now()) => warsawParts(new Date(value)).date.slice(0, 7);
@@ -327,7 +327,7 @@ export function buildMonth(overview, month, now = Date.now()) {
     for (const entry of entries) {
       let day = days.at(-1);
       if (!day || day.date !== entry.work_date) {
-        day = { date: entry.work_date, entries: [], minutes: 0, late: lateMinutes(entry.work_date, entry.started_at), missingEnd: false, open: false };
+        day = { date: entry.work_date, entries: [], minutes: 0, late: 0, missingEnd: false, open: false };
         days.push(day);
       }
       day.entries.push(entry);
@@ -335,6 +335,7 @@ export function buildMonth(overview, month, now = Date.now()) {
       day.missingEnd ||= entry.missingEnd;
       day.open ||= entry.open;
     }
+    for (const day of days) day.late = markDay(day.date, day.entries);
     const absences = (overview?.absences || []).filter((absence) => samePerson(person, absence) && absence.date_from <= range.to && absence.date_to >= range.from)
       .map((absence) => {
         const from = absence.date_from > range.from ? absence.date_from : range.from;
@@ -349,8 +350,8 @@ export function buildMonth(overview, month, now = Date.now()) {
       lateMinutes: days.reduce((sum, day) => sum + day.late, 0),
       missing: days.filter((day) => day.missingEnd).length,
     };
-  }).filter((row) => row.days.length || row.absences.length || (!row.person.removed && (row.person.role === 'Pracownik' || row.person.cards?.length)));
-  return { month, norm: monthNorm(month), people, minutes: people.reduce((sum, row) => sum + row.minutes, 0), close: groupClosePunches(findClosePunches(overview, (date) => date.startsWith(month))) };
+  }).filter((row) => row.days.length || row.absences.length || (row.person.role === 'Pracownik' && row.person.cards?.length)); // 15.80: bez pustych kolumn
+  return { month, norm: monthNorm(month), people, minutes: people.reduce((sum, row) => sum + row.minutes, 0) };
 }
 
 // ---------- Baza ----------

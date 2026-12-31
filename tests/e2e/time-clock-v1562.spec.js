@@ -48,6 +48,7 @@ async function fakeServer(page) {
       else if (server.early) result = { outcome: 'repeat', name, at: started, previous: 'start', early: true };
       else if (server.repeat) result = { outcome: 'repeat', name, at: started, previous: 'start' };
       else { server.open.delete(body.card); server.closed.set(body.card, at); result = { outcome: 'end', name, at, day_minutes: 512 }; }
+      if (server.noMorning && ['start', 'repeat'].includes(result.outcome)) result.no_morning = true;
       server.results.set(body.clientId, result);
     }
     if (server.mode === 'lost-answer') { server.mode = 'ok'; await route.abort('connectionreset'); return; }
@@ -235,6 +236,12 @@ test('15.67: dotknięcie ekranu nie odłącza czytnika; pomyłkowe drugie przył
   await tap(page, '0011112222');
   await expect(page.getByTestId('time-clock-big')).toHaveText('Już odbite: start 12:30');
   await expect(page.getByTestId('time-clock-note')).toHaveText('Wychodzisz wcześniej? Zgłoś to szefowi.');
+  // 15.80: pierwsze odbicie dopiero po południu — zamiast „Dzień dobry” ekran mówi, że brakuje odbicia rano.
+  server.noMorning = true;
+  await tap(page, 'AB12CD34');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Ewa, nie było odbicia rano');
+  await expect(page.getByTestId('time-clock-big')).toHaveText('Zapisane 12:30');
+  await expect(page.getByTestId('time-clock-note')).toHaveText('Zgłoś to szefowi.');
   expect(await page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth, document.documentElement.scrollHeight <= window.innerHeight])).toEqual([true, true]);
 });
 

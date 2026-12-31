@@ -15,6 +15,7 @@ const ABSENCES = 'supabase/migrations/20261229133000_work_time_absences_v1569.sq
 const PEOPLE = 'supabase/migrations/20261230093000_work_time_people_v1570.sql';
 const PHOTOS = 'supabase/migrations/20261230173000_work_time_photos_v1575.sql';
 const ONE_ENTRY = 'supabase/migrations/20261230203000_work_time_one_entry_v1576.sql';
+const HINTS = 'supabase/migrations/20261231090000_work_time_hints_v1580.sql';
 const harness = read('scripts/audit-v1089/rebuild-rehearsal.mjs');
 const platformSql = harness.match(/const platformSql = `([\s\S]*?)`;/)[1].replace(/\\\\/g, '\\');
 const db = new PGlite();
@@ -115,6 +116,15 @@ assert.equal(bodies76.length, bodies75.length);
 await db.exec(read('docs/work-time-rollback-v1576.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodies75);
 await apply(read(ONE_ENTRY));
+// 15.80: podpowiedzi o pomyłkach. Zmienia się treść dokładnie dwóch funkcji; wycofanie przywraca je co do znaku.
+await apply(read(HINTS));
+await apply(read(HINTS));
+const bodies80 = (await one(BODIES)).split('\n');
+assert.deepEqual(bodies80.filter((line) => !bodies76.includes(line)).map((line) => line.split('(')[0]).sort(), ['admin_work_time_overview_v1562', 'work_time_punch_v1562']);
+assert.equal(bodies80.length, bodies76.length);
+await db.exec(read('docs/work-time-rollback-v1580.sql'));
+assert.deepEqual((await one(BODIES)).split('\n'), bodies76);
+await apply(read(HINTS));
 assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
 
 // ---------- Uprawnienia ----------
@@ -228,6 +238,7 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
   const finish = await tap(3, '15:32');
   assert.deepEqual([finish.outcome, finish.day_minutes, finish.early], ['end', 510, undefined], 'pomyłki rano nie zmieniają godzin');
   // 15.76: po wyjściu brelok tego dnia niczego już nie zaczyna — ani zaraz potem, ani wieczorem, ani tuż po północy.
+  const shift = (days) => new Date(Date.parse(`${day}T12:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
   const entries = () => rows("select started_at, ended_at from public.work_time_entries where profile_id = $1 and cancelled_at is null and work_date = $2::date - 3", [JAN, day]);
   const closed = await entries();
   for (const time of ['15:36', '17:00', '20:00', '23:59']) {
@@ -235,6 +246,13 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
     assert.deepEqual([again.outcome, again.previous, again.early, Date.parse(again.at)], ['repeat', 'end', undefined, Date.parse(await on(3, '15:32'))], `${time}: już odbite, koniec`);
   }
   assert.deepEqual(await entries(), closed, 'godziny bez zmian');
+  // 15.80: administrator widzi ostatnie przyłożenie co najmniej pół godziny po zapisanym końcu; po poprawce końca znika.
+  const again = async (days) => (await one("select public.admin_work_time_overview_v1562($1::date - 8, $1::date)", [day])).entries.filter((entry) => entry.profile_id === JAN && entry.work_date === shift(days)).map((entry) => entry.again && Date.parse(entry.again));
+  assert.deepEqual(await again(3), [Date.parse(await on(3, '23:59'))]);
+  const endedAt = (time) => on(3, time).then((value) => db.query("update public.work_time_entries set ended_at = $1 where profile_id = $2 and work_date = $3::date - 3 and cancelled_at is null", [value, JAN, day]));
+  await endedAt('23:40');
+  assert.deepEqual(await again(3), [null], 'krócej niż pół godziny po końcu to nie podpowiedź');
+  await endedAt('15:32');
   assert.equal((await tap(2, '06:55')).outcome, 'start', 'następnego ranka zaczyna się normalnie');
   await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' and started_at = '${await on(2, '06:55')}'`);
   // Dodatkowe godziny tego samego dnia dopisuje administrator; odbicia dalej niczego nie psują.
@@ -245,11 +263,15 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
   await db.exec(`update public.work_time_entries set cancelled_at = now() where profile_id = '${JAN}' and work_date = '${day}'::date - 3`);
   assert.equal((await tap(3, '21:00')).outcome, 'start');
   // Zapomniane poranne odbicie: 15:00 i 15:30 to nie jest dzień pracy — zostaje „brak wyjścia” do uzupełnienia.
-  assert.equal((await tap(4, '15:00')).outcome, 'start');
-  assert.equal((await tap(4, '15:30')).outcome, 'repeat');
+  // 15.80: w dzień powszedni od południa iPad dostaje informację „nie było odbicia rano”, także przy drugim przyłożeniu.
+  const weekday = (days) => new Date(`${shift(days)}T12:00:00Z`).getUTCDay() % 6 !== 0;
+  const late = await tap(4, '15:00');
+  assert.deepEqual([late.outcome, late.no_morning], ['start', weekday(4) ? true : undefined]);
+  const later = await tap(4, '15:30');
+  assert.deepEqual([later.outcome, later.early, later.no_morning], ['repeat', true, weekday(4) ? true : undefined]);
   // Po półtorej godzinie wyjście działa (np. nagła choroba).
-  assert.equal((await tap(5, '07:00')).outcome, 'start');
-  assert.equal((await tap(5, '08:31')).outcome, 'end');
+  assert.deepEqual(await tap(5, '07:00').then((result) => [result.outcome, 'no_morning' in result]), ['start', false]);
+  assert.deepEqual(await tap(5, '08:31').then((result) => [result.outcome, 'no_morning' in result]), ['end', false]);
   // Usunięty wpis próbny nie udaje pierwszego wejścia.
   assert.equal((await tap(6, '06:00')).outcome, 'start');
   await db.exec(`update public.work_time_entries set cancelled_at = now() where profile_id = '${JAN}' and started_at = '${await on(6, '06:00')}'`);

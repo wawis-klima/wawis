@@ -30,9 +30,6 @@
 .wtSummaryBig { font-size: 24px; font-weight: 800; }
 .wtMissing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--wr-line-c-f3d38a); border-radius: 14px;
   background: var(--wr-bg-amber-50); color: var(--wr-text-c-72510d); font-size: 14px; }
-.wtClose { display: grid; gap: 5px; padding: 12px 14px; border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 14px; background: var(--wr-bg-slate-50); font-size: 14px; }
-.wtPerson > summary > strong, .wtCloseGroup strong { font-size: 14px; }
-.wtCloseGroup { display: grid; gap: 3px; padding: 10px 14px; border-top: 1px solid var(--wr-line-c-dbe6f2); font-size: 14px; }
 .wtList { list-style: none; margin: 0; padding: 0; display: grid; }
 .wtRow { padding: 12px 0; border-top: 1px solid var(--wr-line-c-dbe6f2); display: grid; gap: 8px; }
 .wtRow:first-child { border-top: 0; }
@@ -56,6 +53,9 @@
 .wtLine--wrap .wtLineActions { flex-wrap: wrap; flex-shrink: 1; }
 .wtBalance { font-size: 13px; font-weight: 700; color: var(--wr-text-c-10203a); }
 .wtLate { color: var(--wr-text-c-72510d); font-size: 13px; font-weight: 700; }
+.wtHint { flex-basis: 100%; }
+.wtTable .wtHint { display: block; margin-top: 2px; }
+.wtCardLink { min-height: 0; padding: 0 2px; font-size: 13px; }
 .wtMonthBar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
 .wtMonthNav, .wtMonthActions { display: flex; align-items: center; gap: 8px; }
 .wtMonthNav strong { min-width: 150px; text-align: center; font-size: 17px; }
