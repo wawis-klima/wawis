@@ -9,6 +9,8 @@ import {
 import { createPunchCamera } from './time-clock-camera.js';
 import { forgetTimeClockDevice } from './time-clock-device.js';
 import { createPhotoQueue } from './time-clock-photos.js';
+import { pinToCard } from './time-clock-pin.js';
+import TimeClockPinPad from './time-clock-pin-pad.jsx';
 import { TIME_CLOCK_VERSION } from './time-clock-version.js';
 import './time-clock.css';
 
@@ -16,6 +18,8 @@ const RESULT_MS = 4500;
 const SLOW_MS = 3500; // dłuższe czekanie na serwer = pokazujemy „Zapisane”, wysyłka trwa dalej w tle
 const RETRY_MS = 15_000;
 const STATE_MS = 5 * 60_000;
+const PIN_TRIES = 3; // tyle błędnych PIN-ów z rzędu = minuta przerwy; breloki działają cały czas
+const PIN_LOCK_MS = 60_000;
 
 function newClientId() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -50,12 +54,18 @@ export default function TimeClockPage({ device, storage = window.localStorage })
   const photosLeftRef = useRef(true); // po otwarciu sprawdzamy, czy nie zostało coś z poprzedniego razu
   const noPhotoRef = useRef(new Set()); // odbicia, przy których zdjęcie jest zbędne: nieznany brelok, „już odbite”
   photoQueueRef.current ||= createPhotoQueue();
+  // 15.81: awaryjny PIN — czytnik może się zawiesić, a odbijanie ma działać dalej.
+  const [pinOpen, setPinOpen] = useState(false);
+  const [pinLockedUntil, setPinLockedUntil] = useState(0);
+  const pinMissesRef = useRef(0);
+  const closePin = useCallback(() => setPinOpen(false), []);
 
   const correctedNow = useCallback(() => Date.now() + Number(stateRef.current.offsetMs || 0), []);
 
   const show = useCallback((clientId, view) => {
     currentRef.current = clientId;
     setScreen(view);
+    setPinOpen(false);
     clearTimeout(screenTimerRef.current);
     if (view.tone !== 'wait') screenTimerRef.current = setTimeout(() => { currentRef.current = ''; setScreen(null); }, RESULT_MS);
   }, []);
@@ -129,6 +139,13 @@ export default function TimeClockPage({ device, storage = window.localStorage })
     } catch (error) { handleFailure(error); }
   }, [device.key, flush, handleFailure, storage]);
 
+  const ownerOf = useCallback(async (card) => {
+    try {
+      const hash = await cardHash(stateRef.current.device_id, card);
+      return stateRef.current.cards.find((entry) => entry.hash === hash)?.name || '';
+    } catch { return ''; }
+  }, []);
+
   const handleCard = useCallback(async (card) => {
     if (revokedRef.current) return;
     const at = new Date(correctedNow()).toISOString();
@@ -150,17 +167,29 @@ export default function TimeClockPage({ device, storage = window.localStorage })
       });
     }
     show(clientId, { tone: 'wait', title: 'Chwila…', big: showTime(warsawParts(at).time), note: '' });
-    let name = '';
-    try {
-      const hash = await cardHash(stateRef.current.device_id, card);
-      name = stateRef.current.cards.find((entry) => entry.hash === hash)?.name || '';
-    } catch { name = ''; }
+    const name = await ownerOf(card);
     const saved = () => { if (currentRef.current === clientId && readQueue(storage).some((row) => row.clientId === clientId)) show(clientId, describePunch({ outcome: 'saved', name, at })); };
     const slow = setTimeout(saved, SLOW_MS);
     await flush();
     // Gdy wysyłka już trwała (kilka osób naraz), wynik tej próby pokaże tamta pętla albo „Zapisane” po chwili.
     if (!sendingRef.current) { clearTimeout(slow); saved(); }
-  }, [correctedNow, flush, sendPhotos, show, storage]);
+  }, [correctedNow, flush, ownerOf, sendPhotos, show, storage]);
+
+  // Błędny PIN nie wychodzi z iPada: sprawdzamy go na liście, którą iPad i tak ma (także bez internetu). Świeżo nadany PIN
+  // może jeszcze nie być na liście, więc przed odmową pytamy serwer.
+  const handlePin = useCallback(async (pin) => {
+    const card = pinToCard(pin);
+    let known = await ownerOf(card);
+    if (!known) { await refreshState(); known = await ownerOf(card); }
+    if (!known) {
+      pinMissesRef.current += 1;
+      if (pinMissesRef.current >= PIN_TRIES) { pinMissesRef.current = 0; setPinLockedUntil(Date.now() + PIN_LOCK_MS); }
+      return false;
+    }
+    pinMissesRef.current = 0;
+    void handleCard(card);
+    return true;
+  }, [handleCard, ownerOf, refreshState]);
 
   useEffect(() => {
     document.title = 'WAWIS — rejestrator godzin';
@@ -191,7 +220,7 @@ export default function TimeClockPage({ device, storage = window.localStorage })
     return () => { cameraRef.current = null; camera.dispose(); setCameraBlocked(false); };
   }, [photos]);
   // Dopóki ktoś się odbija, iPad się nie przeładuje.
-  const busy = Boolean(screen);
+  const busy = Boolean(screen) || pinOpen;
   useEffect(() => (busy ? blockUpdateReload('time-clock-punch') : undefined), [busy]);
 
   // Czytnik przedstawia się jako klawiatura. Ukryte pole trzyma fokus (bez klawiatury ekranowej), a klawisze łapie całe okno.
@@ -272,6 +301,8 @@ export default function TimeClockPage({ device, storage = window.localStorage })
           <p className="tcResultBig" data-testid="time-clock-big">{screen.big}</p>
           {screen.note ? <p className="tcResultNote" data-testid="time-clock-note">{screen.note}</p> : null}
         </div>
+      ) : pinOpen ? (
+        <TimeClockPinPad locked={now < pinLockedUntil} onPin={handlePin} onClose={closePin} />
       ) : (
         <div className="tcIdle">
           <p className="tcClock" data-testid="time-clock-clock">{showTime(parts.time)}</p>
@@ -279,6 +310,7 @@ export default function TimeClockPage({ device, storage = window.localStorage })
           <p className="tcHint" data-testid="time-clock-hint">Przyłóż brelok do czytnika</p>
           {/* 15.79: po wczytaniu od nowa czytnik zwykle działa bez dotykania (31.12.2026), ale nie zawsze (30.12.2026). */}
           <p className="tcTouch" data-testid="time-clock-touch">{linked ? '' : 'Nic się nie dzieje? Dotknij raz ekranu'}</p>
+          <button type="button" className="tcButton tcPinOpen" onMouseDown={(event) => event.preventDefault()} onClick={() => setPinOpen(true)}>Nie piknęło? Wpisz PIN</button>
         </div>
       )}
       <footer className="tcFooter">

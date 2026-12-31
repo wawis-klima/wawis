@@ -2,6 +2,7 @@
 // iPad nie ma konta ani hasła. W pamięci trzyma tylko klucz, imiona do wyświetlenia i odbicia czekające na internet.
 import { formatMinutes, showTime, warsawParts } from './time-clock-format.js';
 import { QUEUE_STORAGE_KEY, STATE_STORAGE_KEY } from './time-clock-device.js';
+import { pinFromTail } from './time-clock-pin.js';
 
 const env = typeof import.meta !== 'undefined' && import.meta?.env ? import.meta.env : {};
 const MOCK = String(env.VITE_SUPABASE_MODE || '').trim().toLowerCase() === 'mock' || String(env.VITE_SUPABASE_MOCK || '') === '1';
@@ -94,5 +95,6 @@ export function describePunch(result) {
   if (result.outcome === 'repeat') return { tone: 'repeat', title: result.name, big: `Już odbite: ${result.previous === 'end' ? 'koniec' : 'start'} ${time}`, note: result.early ? 'Wychodzisz wcześniej? Zgłoś to szefowi.' : '' };
   if (result.outcome === 'covered') return { tone: 'repeat', title: result.name, big: `Zapisane ${time}`, note: '' };
   if (result.outcome === 'saved') return { tone: 'saved', title: result.name || 'Zapisano', big: `Zapisane ${time}`, note: 'Brak internetu. Odbicie wyśle się samo.' };
+  if (pinFromTail(result.card_tail)) return { tone: 'unknown', title: 'Ten PIN już nie działa', big: 'Nie zapisano', note: 'Zgłoś się do szefa.' };
   return { tone: 'unknown', title: 'Nieznany brelok', big: result.card_tail ? `Numer …${result.card_tail}` : 'Spróbuj ponownie', note: 'Zgłoś się do szefa.' };
 }

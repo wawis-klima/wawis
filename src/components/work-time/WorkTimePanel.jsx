@@ -9,6 +9,7 @@ import {
 } from '../../modules/work-time.js';
 import { printCards, printMonth } from '../../modules/work-time-print.js';
 import { startTimeClock } from '../../time-clock/start-time-clock.js';
+import { newPin, pinFromTail, pinToCard } from '../../time-clock/time-clock-pin.js';
 import './work-time.css';
 
 const TABS = [['today', 'Dziś'], ['month', 'Miesiąc'], ['leave', 'Urlopy'], ['cards', 'Breloki i iPad']];
@@ -608,6 +609,9 @@ function LinkModal({ supabase, person, accounts, onClose, onSaved }) {
   );
 }
 
+// 15.81: awaryjny PIN, gdy czytnik się zawiesi. W bazie to drugi numer tej samej osoby, tylko zapisany literami (time-clock-pin.js).
+const pinsOf = (person) => (person.cards || []).map((card) => ({ ...card, pin: pinFromTail(card.tail) })).filter((card) => card.pin);
+
 function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -618,7 +622,8 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
   const accounts = people.filter((person) => person.account !== false);
   const [linked, setLinked] = useState(null);
   const [promoted, setPromoted] = useState(null);
-  const cards = people.flatMap((person) => (person.cards || []).map((card) => ({ ...card, person })));
+  const cards = people.flatMap((person) => (person.cards || []).filter((card) => !pinFromTail(card.tail)).map((card) => ({ ...card, person })));
+  const unknown = (overview.unknown_cards || []).filter((card) => !pinFromTail(card.tail));
   const touch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1;
 
   async function run(action) {
@@ -626,6 +631,13 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
     setBusy(true); setError('');
     try { await action(); await reload(); } catch (failure) { setError(failure.message); }
     setBusy(false); setConfirm(null);
+  }
+  const dropPins = async (pins) => { for (const card of pins) await revokeWorkTimeCard({ supabase, cardId: card.id }); };
+  // Najpierw nowy PIN, potem wycofanie starego — przerwane połączenie nie zostawi nikogo bez PIN-u.
+  async function givePin(person, old) {
+    const pin = newPin(people.flatMap(pinsOf).map((card) => card.pin));
+    await assignWorkTimeCard({ supabase, profileId: person.id, card: pinToCard(pin) });
+    await dropPins(old);
   }
   async function start() {
     if (busy) return;
@@ -638,7 +650,7 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
       {error ? <p className="wtError" role="alert">{error}</p> : null}
       <section className="wtBox">
         <h3>Nowe breloki</h3>
-        {overview.unknown_cards?.length ? overview.unknown_cards.map((card) => (
+        {unknown.length ? unknown.map((card) => (
           <UnknownCard key={card.uid} card={card} people={people} busy={busy} onAssign={(profileId, uid) => run(() => assignWorkTimeCard({ supabase, profileId, card: uid }))} />
         )) : <p className="wtMuted">Przyłóż nowy brelok do czytnika przy iPadzie. Pojawi się tutaj i wybierzesz, czyj jest.</p>}
       </section>
@@ -647,9 +659,25 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
         {cards.length ? cards.map((card) => (
           <div key={card.id} className="wtLine" data-testid="work-time-card">
             <span><strong>{card.person.name}</strong> <span className="wtMuted">brelok …{card.tail}</span></span>
-            <button type="button" className="btn" disabled={busy} onClick={() => setConfirm({ title: `Wycofać brelok …${card.tail}?`, text: `${card.person.name} nie odbije się już tym brelokiem. Zapisane godziny zostają.`, yes: 'Wycofaj', action: () => run(() => revokeWorkTimeCard({ supabase, cardId: card.id })) })}>Wycofaj</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => setConfirm({ title: `Wycofać brelok …${card.tail}?`, text: `${card.person.name} nie odbije się już tym brelokiem.${pinsOf(card.person).length ? ' PIN tej osoby działa dalej.' : ''} Zapisane godziny zostają.`, yes: 'Wycofaj', action: () => run(() => revokeWorkTimeCard({ supabase, cardId: card.id })) })}>Wycofaj</button>
           </div>
         )) : <p className="wtMuted">Nikt nie ma jeszcze breloka.</p>}
+      </section>
+      <section className="wtBox">
+        <h3>PIN, gdy czytnik nie działa</h3>
+        <p className="wtMuted">Na iPadzie: „Nie piknęło? Wpisz PIN” i 4 cyfry. Zdjęcie robi się tak samo jak przy breloku.</p>
+        {people.map((person) => {
+          const pins = pinsOf(person);
+          return (
+            <div key={person.id} className="wtLine wtLine--wrap" data-testid="work-time-pin">
+              <span><strong>{person.name}</strong> <span className="wtMuted">{pins.length ? `PIN ${pins.map((card) => card.pin).join(', ')}` : 'bez PIN-u'}</span></span>
+              <span className="wtLineActions">
+                <button type="button" className="btn" disabled={busy} aria-label={`${pins.length ? 'Zmień' : 'Nadaj'} PIN: ${person.name}`} onClick={() => run(() => givePin(person, pins))}>{pins.length ? 'Zmień' : 'Nadaj PIN'}</button>
+                {pins.length ? <button type="button" className="btn" disabled={busy} aria-label={`Usuń PIN: ${person.name}`} onClick={() => run(() => dropPins(pins))}>Usuń</button> : null}
+              </span>
+            </div>
+          );
+        })}
       </section>
       <section className="wtBox">
         <h3>Osoby bez konta</h3>
@@ -660,7 +688,7 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
               <button type="button" className="btn" disabled={busy} aria-label={`Zmień nazwisko: ${person.name}`} onClick={() => setEdited({ person })}>Zmień</button>
               <button type="button" className="btn" disabled={busy} aria-label={`Załóż konto: ${person.name}`} onClick={() => setPromoted(person)}>Załóż konto</button>
               <button type="button" className="btn" disabled={busy} aria-label={`Ma już konto: ${person.name}`} onClick={() => setLinked(person)}>Ma już konto</button>
-              <button type="button" className="btn" disabled={busy} aria-label={`Usuń z listy: ${person.name}`} onClick={() => setConfirm({ title: `Usunąć z listy: ${person.name}?`, text: 'Brelok przestanie działać. Zapisane godziny i dni wolne zostają, ale nie da się ich już poprawić. Jeśli ta osoba ma dostać konto w WAWIS, wybierz „Załóż konto”.', yes: 'Usuń', action: () => run(() => archiveWorkTimePerson({ supabase, personId: person.id })) })}>Usuń</button>
+              <button type="button" className="btn" disabled={busy} aria-label={`Usuń z listy: ${person.name}`} onClick={() => setConfirm({ title: `Usunąć z listy: ${person.name}?`, text: 'Brelok i PIN przestaną działać. Zapisane godziny i dni wolne zostają, ale nie da się ich już poprawić. Jeśli ta osoba ma dostać konto w WAWIS, wybierz „Załóż konto”.', yes: 'Usuń', action: () => run(() => archiveWorkTimePerson({ supabase, personId: person.id })) })}>Usuń</button>
             </span>
           </div>
         )) : <p className="wtMuted">Dla kogoś, kto odbija godziny, ale nie korzysta z WAWIS.</p>}

@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.81 — czytnik breloków może się zawiesić, odbijanie nie (31.12.2026)
+
+- Między 9:42 a 16:15 czytnik USB przestał reagować (lampka stale czerwona, bez piknięcia), a iPad cały czas był połączony. Pomogło wyjęcie i włożenie jego wtyczki. Strona nie potrafi tego wykryć ani odciąć mu prądu: czytnik jest dla iPada zwykłą klawiaturą. Dlatego na ekranie zawsze jest droga bez czytnika (PIN).
+- PIN zapisany jest w `work_time_cards` jako `PIN` i cztery litery G–P (0 = G … 9 = P). „Godziny” dostają z bazy tylko cztery ostatnie znaki numeru, a brelok ma tam cyfry albo A–F, więc PIN się z nim nie myli. Nie zmieniać tego kodowania bez przepisania nadanych PIN-ów (`src/time-clock/time-clock-pin.js`).
+- Klawisze PIN-u nie mogą odznaczyć pola czytnika (`onMouseDown` z `preventDefault`): na iPadOS 15 iPad przestaje wtedy słuchać breloków.
+- Bez powiadomienia o użyciu PIN-u (właściciel: ktoś może po prostu woleć PIN).
+
 ## 15.80 — wnioski z audytu „Godzin” (właściciel 31.12.2026: „zróbmy te punkty od 1 do 6”)
 
 - Podpowiedzi nigdy same nie zmieniają godzin. `again` (odczyt) = ostatnie `repeat` z `previous: 'end'` co najmniej 30 minut po zapisanym końcu; po poprawce końca znika samo. `no_morning` (odbicie) = pierwsze wejście z breloka w dzień powszedni od 12:00.

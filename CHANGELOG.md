@@ -1,3 +1,9 @@
+## 15.81
+- **Awaryjny PIN na iPadzie** (właściciel 31.12.2026: czytnik się zawiesił i nikt by się nie odbił). Pod zegarem jest „Nie piknęło? Wpisz PIN”. Pracownik wpisuje 4 cyfry i odbija się tak samo jak brelokiem: te same zasady, zdjęcie i praca bez internetu.
+- **PIN-y nadaje tylko administrator:** Godziny → Breloki i iPad → „PIN, gdy czytnik nie działa”. PIN jest losowy, można go zmienić albo usunąć. Po wycofaniu zgubionego breloka PIN działa dalej, a okienko o tym mówi.
+- Błędny PIN nie wychodzi z iPada. Trzy błędne z rzędu blokują wpisywanie na minutę; breloki działają cały czas.
+- Baza, funkcje serwera i uprawnienia bez zmian: PIN jest drugim numerem tej samej osoby. Nowy numer rejestratora: 8 (iPad odświeży się sam).
+
 ## 15.80
 - **Pomyłkowy koniec widać od razu.** Gdy ktoś przyłoży brelok jeszcze co najmniej pół godziny po zapisanym końcu, administrator widzi przy jego godzinach „Brelok przyłożony jeszcze o 15:30”. Poprawka to jedno dotknięcie „Ustaw 7:00–15:30”. Zasada „jedno przyjście, jedno wyjście” bez zmian.
 - **Zapomniane odbicie rano.** Pierwsze odbicie w dzień powszedni dopiero od 12:00: iPad zamiast „Dzień dobry” pokazuje „nie było odbicia rano, zgłoś to szefowi”, a administrator podpowiedź i przycisk „Ustaw 7:00–…”. Taki dzień nie liczy się jako spóźnienie.
