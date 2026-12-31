@@ -1,3 +1,8 @@
+## 15.82
+- **Własny PIN** (właściciel 31.12.2026: „żeby każdy mógł zapamiętać”). „Nadaj PIN” i „Zmień” otwierają okienko, w którym administrator wpisuje 4 cyfry wybrane przez pracownika. „Wylosuj” zostaje jako pomoc.
+- Dwie osoby nie mogą mieć tego samego PIN-u: okienko mówi, kto już go ma.
+- Ekran iPada (rejestrator 8), baza i funkcje serwera bez zmian.
+
 ## 15.81
 - **Awaryjny PIN na iPadzie** (właściciel 31.12.2026: czytnik się zawiesił i nikt by się nie odbił). Pod zegarem jest „Nie piknęło? Wpisz PIN”. Pracownik wpisuje 4 cyfry i odbija się tak samo jak brelokiem: te same zasady, zdjęcie i praca bez internetu.
 - **PIN-y nadaje tylko administrator:** Godziny → Breloki i iPad → „PIN, gdy czytnik nie działa”. PIN jest losowy, można go zmienić albo usunąć. Po wycofaniu zgubionego breloka PIN działa dalej, a okienko o tym mówi.
