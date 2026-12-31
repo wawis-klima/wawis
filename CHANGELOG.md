@@ -1,3 +1,13 @@
+## 15.80
+- **Pomyłkowy koniec widać od razu.** Gdy ktoś przyłoży brelok jeszcze co najmniej pół godziny po zapisanym końcu, administrator widzi przy jego godzinach „Brelok przyłożony jeszcze o 15:30”. Poprawka to jedno dotknięcie „Ustaw 7:00–15:30”. Zasada „jedno przyjście, jedno wyjście” bez zmian.
+- **Zapomniane odbicie rano.** Pierwsze odbicie w dzień powszedni dopiero od 12:00: iPad zamiast „Dzień dobry” pokazuje „nie było odbicia rano, zgłoś to szefowi”, a administrator podpowiedź i przycisk „Ustaw 7:00–…”. Taki dzień nie liczy się jako spóźnienie.
+- **Nikt się nie odbił do 7:30.** W dzień roboczy „Dziś” ostrzega, żeby sprawdzić ładowarkę i czytnik, jeśli iPad się łączy, a odbić nie ma.
+- **Spóźnienie dopiero od 7:08.** Do 7:07 czas pracy i tak liczy się od 7:00.
+- Usunięte „Dwa breloki prawie jednocześnie”: zwykła kolejka rano wyglądała jak podejrzenie. Kto się odbił, widać na zdjęciach.
+- **Wydruk:** „Drukuj karty” daje kartę ewidencji każdego pracownika na osobnej stronie (od–do, czas pracy, ponad 8 h, w nocy 22:00–6:00, dni wolne). „Karta” przy nazwisku drukuje jedną osobę. Wspólna tabela to teraz „Zestawienie godzin”; do 7 osób mieści się na jednej stronie.
+- Bez pustych kolumn i wierszy administratora oraz osób, które odeszły (miały godziny, a nie mają już breloka).
+- Baza: treść dwóch funkcji (odczyt „Godzin” i odbicie), wyłącznie dodatkowe informacje. Zapisane godziny, tabele i uprawnienia bez zmian. Nowy numer rejestratora: 7.
+
 ## 15.79
 - **iPad przy wejściu: duży napis to zawsze „Przyłóż brelok do czytnika”** (próba właściciela 31.12.2026: ekran prosił o dotknięcie, a brelok zadziałał bez niego). Po wczytaniu od nowa pod spodem jest tylko mała podpowiedź „Nic się nie dzieje? Dotknij raz ekranu”. Znika po dotknięciu albo po pierwszym odczycie.
 - Nowy numer rejestratora: 6 (iPad odświeży się sam). Baza, funkcje serwera i zasady odbijania bez zmian.

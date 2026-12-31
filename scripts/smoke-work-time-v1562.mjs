@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, countWorkdays, countedSpan, entryMinutes, holidayName, monthNorm, shiftDate, findClosePunches, findSilentDevice, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, shiftMonth, warsawParts, warsawToIso,
+  balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, countWorkdays, countedSpan, entryMinutes, holidayName, monthNorm, shiftDate, extraMinutes, findSilentDevice, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, nightMinutes, shiftMonth, warsawParts, warsawToIso,
 } from '../src/modules/work-time.js';
-import { buildMonthPrintHtml } from '../src/modules/work-time-print.js';
+import { buildCardsPrintHtml, buildMonthPrintHtml } from '../src/modules/work-time-print.js';
 import { callTimeClock, createCardReader, describePunch, isCard, normalizeCard, readQueue, writeQueue } from '../src/time-clock/time-clock-api.js';
 import { forgetTimeClockDevice, isIpadUserAgent, readTimeClockDevice, saveTimeClockDevice } from '../src/time-clock/time-clock-device.js';
 
@@ -24,9 +24,10 @@ assert.equal(buildEntryTimes({ date: '2026-12-28', from: '', to: '15:00' }).erro
 assert.equal(formatMinutes(516), '8 h 36 min');
 assert.equal(formatMinutes(480), '8 h 00 min');
 
-// Spóźnienie: po 7:00, tylko dni robocze, tylko pierwsze wejście.
+// Spóźnienie: od 7:08 (15.80), tylko dni robocze, tylko pierwsze wejście.
 assert.equal(lateMinutes('2026-12-28', '2026-12-28T06:00:59Z'), 0, '7:00:59 to nadal 7:00');
 assert.equal(lateMinutes('2026-12-28', '2026-12-28T06:12:00Z'), 12);
+assert.deepEqual(['06:01:00', '06:07:59', '06:08:00'].map((time) => lateMinutes('2026-12-28', `2026-12-28T${time}Z`)), [0, 0, 8], 'do 7:07 czas i tak liczy się od 7:00');
 assert.equal(lateMinutes('2026-12-28', '2026-12-28T05:40:00Z'), 0);
 assert.equal(lateMinutes('2026-12-26', '2026-12-26T09:00:00Z'), 0, 'sobota');
 
@@ -46,7 +47,7 @@ const overview = {
 };
 const today = buildToday(overview, now);
 assert.deepEqual([today.atWork, today.expected], [2, 2]);
-assert.deepEqual(today.rows.map((row) => row.person.name), ['Były Pracownik', 'Ewa', 'Jan'], 'administrator bez breloka i godzin nie jest na liście');
+assert.deepEqual(today.rows.map((row) => row.person.name), ['Ewa', 'Jan'], 'administrator i osoby, które odeszły, nie są na dzisiejszej liście');
 const ewa = today.rows.find((row) => row.person.id === 'ewa');
 assert.deepEqual([ewa.state, ewa.late, ewa.minutes], ['work', 30, 150 + 90]);
 assert.deepEqual(today.missing.map((item) => item.id), ['4']);
@@ -166,9 +167,9 @@ assert.equal(lateMinutes('2027-01-06', '2027-01-06T08:00:00Z'), 0, 'w święto n
   gone[0].person_name = 'Dawny Pracownik';
   const report = buildMonth({ people: [{ id: 'jan', name: 'Jan', role: 'Pracownik', cards: [{ id: 'c' }] }], entries: gone, absences: [] }, '2026-12', now);
   assert.deepEqual(report.people.map((row) => [row.person.name, row.minutes, Boolean(row.person.removed)]), [['Bez Konta', 480, true], ['Dawny Pracownik', 480, true], ['Jan', 480, false]]);
-  // Ta sama osoba dodana od nowa pod tym samym nazwiskiem nie przejmuje starych godzin po cichu — widać oba wiersze.
+  // Ta sama osoba dodana od nowa pod tym samym nazwiskiem nie przejmuje starych godzin po cichu.
   const again = buildMonth({ people: [{ id: 'nowy', name: 'Dawny Pracownik', role: 'Pracownik', cards: [] }], entries: gone.slice(0, 1), absences: [] }, '2026-12', now);
-  assert.deepEqual(again.people.map((row) => row.minutes).sort(), [0, 480]);
+  assert.deepEqual(again.people.map((row) => [row.minutes, Boolean(row.person.removed)]), [[480, true]], 'nowa osoba bez breloka i godzin pojawi się z pierwszym wpisem (15.80)');
 }
 
 // ---------- 15.69: limit urlopu ----------
@@ -255,27 +256,55 @@ assert.match(mobileApp, /!isAdmin && !\["jobs", "fuel", "pricelist"\]\.includes\
 for (const file of ['TimeClockPage.jsx', 'time-clock-api.js', 'time-clock-device.js']) assert.doesNotMatch(read(`src/time-clock/${file}`), /supabase\.js|supabase-js|contractors|jobs/, file);
 assert.match(read('src/main.jsx'), /if \(timeClockDevice\) return bootTimeClock\(\)/);
 
-// ---------- 15.65: dwa breloki prawie jednocześnie ----------
-const second = (time, extra) => new Date(new Date(at('2026-12-28', time)).getTime() + extra * 1000).toISOString();
-const punched = (person, started_at, ended_at, extra = {}) => ({ id: `${person}${started_at}`, profile_id: person, person_name: person, work_date: '2026-12-28', started_at, ended_at, start_source: 'card', end_source: ended_at ? 'card' : null, changes: [], ...extra });
-const crowd = { people: overview.people, entries: [
-  punched('jan', second('06:58', 10), second('15:30', 0)), punched('ewa', second('06:58', 13), second('15:30', 6)),
-  punched('szef', second('06:58', 18), null),
-] };
-assert.deepEqual(findClosePunches(crowd).map((pair) => [pair.names, pair.time, pair.seconds]), [['Ewa i Jan', '06:58', 3], ['Ewa i Szef', '06:58', 5]], 'do 5 sekund; 6 i 8 sekund już nie');
-assert.deepEqual(findClosePunches({ people: [], entries: [punched('jan', second('06:58', 0), second('06:58', 4))] }), [], 'ta sama osoba to nie para');
-assert.deepEqual(findClosePunches({ people: [], entries: [punched('jan', second('06:58', 0), null), punched('ewa', second('06:58', 1), null, { start_source: 'admin' })] }), [], 'godziny wpisane ręcznie się nie liczą');
-assert.deepEqual(findClosePunches({ people: [], entries: [punched('jan', second('06:58', 0), second('15:30', 0)), punched('ewa', second('07:20', 0), second('15:30', 2))] }).map((pair) => pair.time), ['15:30'], 'wyjścia też');
-const crowdToday = buildToday(crowd, now);
-assert.equal(crowdToday.close.length, 2);
-assert.equal(buildToday(overview, now).close.length, 0);
-const crowdMonth = buildMonth(crowd, '2026-12', now);
-assert.deepEqual(crowdMonth.close.map((group) => [group.names, group.moments.length]), [['Ewa i Jan', 1], ['Ewa i Szef', 1]]);
-assert.deepEqual(buildMonth(crowd, '2026-11', now).close, []);
-assert.doesNotMatch(buildMonthPrintHtml(crowdMonth, now), /jednocześnie|odstęp/, 'księgowa tego nie widzi');
+// ---------- 15.80: podpowiedzi o pomyłkach, puste kolumny i karta pracownika ----------
+{
+  const team = [
+    { id: 'jan', name: 'Jan', role: 'Pracownik', since: '2027-01-04', cards: [{ id: 'c1' }] }, { id: 'ewa', name: 'Ewa', role: 'Pracownik', since: '2027-01-04', cards: [{ id: 'c2' }] },
+    { id: 'szef', name: 'Szef', role: 'Administrator', since: '2027-01-04', cards: [{ id: 'c3' }] }, { id: 'ola', name: 'Ola Odeszła', role: 'Pracownik', since: '2026-12-01', cards: [] },
+    { id: 'nowy', name: 'Nowy', role: 'Pracownik', since: null, cards: [] },
+  ];
+  const view = (date, time, entries, extra = {}) => buildToday({ people: team, entries, absences: [], ...extra }, new Date(at(date, time)).getTime());
+  const rowOf = (report, name) => report.rows.find((row) => row.person.name === name);
+  // Lista: bez szefa i osoby, która odeszła; nowy pracownik bez breloka zostaje. Szef pojawia się dopiero ze swoim odbiciem.
+  assert.deepEqual(view('2027-01-05', '07:10', []).rows.map((row) => row.person.name), ['Ewa', 'Jan', 'Nowy']);
+  assert.deepEqual([view('2027-01-05', '07:10', []).expected, view('2027-01-05', '08:00', [entry('s', 'szef', '2027-01-05', '07:40', null, card)]).rows.map((row) => row.person.name)], [2, ['Ewa', 'Jan', 'Nowy', 'Szef']]);
+  // Nikt się nie odbił: od 7:30 w dzień roboczy, gdy iPad się łączy.
+  const silent = { server_time: at('2027-01-05', '08:00'), devices: [{ name: 'iPad', created_at: at('2027-01-04', '07:00'), last_seen_at: at('2027-01-05', '06:00') }] };
+  assert.deepEqual([view('2027-01-05', '07:29', []), view('2027-01-05', '07:30', []), view('2027-01-05', '08:00', [entry('a', 'jan', '2027-01-05', '06:58', null, card)]), view('2027-01-06', '08:00', []), view('2027-01-09', '08:00', []), view('2027-01-05', '08:00', [], silent)].map((report) => report.nobodyYet),
+    [false, true, false, false, false, false], 'przed 7:30, po 7:30, ktoś jest, święto, sobota, iPad milczy (osobne ostrzeżenie)');
+  const off = (id) => ({ id, profile_id: id, person_name: id, kind: 'vacation', date_from: '2027-01-05', date_to: '2027-01-05', note: '' });
+  assert.equal(view('2027-01-05', '08:00', [], { absences: [off('jan'), off('ewa')] }).nobodyYet, false, 'wszyscy na urlopie');
+  // Zapomniane rano: podpowiedź zamiast „spóźnienie 512 min”; po poprawce znika.
+  const evening = rowOf(view('2027-01-05', '16:00', [entry('e', 'jan', '2027-01-05', '15:32', null, card)]), 'Jan');
+  assert.deepEqual([evening.late, evening.entries[0].noMorning], [0, true]);
+  const flags = (date, from, extra = card) => { const row = buildMonth({ people: team, entries: [entry('e', 'jan', date, from, '18:00', extra)], absences: [] }, '2027-01', new Date(at('2027-02-01', '12:00')).getTime()).people.find((item) => item.person.id === 'jan'); return [row.days[0].entries[0].noMorning, row.lateMinutes]; };
+  assert.deepEqual([flags('2027-01-05', '11:59'), flags('2027-01-05', '12:00'), flags('2027-01-05', '15:32', { start_source: 'admin', end_source: 'card' }), flags('2027-01-09', '13:00')], [[false, 299], [true, 0], [false, 512], [false, 0]], 'rano, od południa, wpisane ręcznie, sobota');
+  const second = buildMonth({ people: team, entries: [entry('e1', 'jan', '2027-01-05', '07:20', '11:00', card), entry('e2', 'jan', '2027-01-05', '13:00', '16:00', card)], absences: [] }, '2027-01', now).people.find((row) => row.person.id === 'jan').days[0];
+  assert.deepEqual([second.entries.map((item) => item.noMorning), second.late], [[false, false], 20], 'tylko pierwsze wejście dnia');
+  // Pomyłkowy koniec: godzina późniejszego przyłożenia z bazy.
+  const mistake = rowOf(view('2027-01-05', '16:00', [entry('e', 'jan', '2027-01-05', '06:58', '11:00', { ...card, again: at('2027-01-05', '15:32') })]), 'Jan').entries[0];
+  assert.deepEqual([mistake.againTime, mistake.to], ['15:32', '11:00']);
+  // Miesiąc i wydruki: bez pustych kolumn szefa, osoby, która odeszła, i nowego bez godzin.
+  const january = buildMonth({ people: team, entries: [entry('e', 'jan', '2027-01-05', '14:00', '23:30', card), entry('f', 'jan', '2027-01-09', '05:00', '09:00', card), entry('g', 'jan', '2027-01-11', '21:00', '07:00', card)].map((item) => (item.id === 'g' ? { ...item, ended_at: at('2027-01-12', '07:00') } : item)), absences: [] }, '2027-01', new Date(at('2027-02-01', '12:00')).getTime());
+  assert.deepEqual(january.people.map((row) => row.person.name), ['Ewa', 'Jan']);
+  const own = january.people[1];
+  assert.deepEqual(own.days.map((day) => [day.minutes, extraMinutes(day), day.entries.reduce((sum, item) => sum + nightMinutes(item), 0)]), [[570, 90, 90], [240, 240, 60], [600, 120, 480]], 'po południu do 23:30, sobota od 5:00, cała noc');
+  assert.equal(nightMinutes({ ...entry('z', 'jan', '2027-03-27', '21:00', null, card), ended_at: at('2027-03-28', '07:00') }), 7 * 60, 'noc zmiany czasu');
+  assert.equal(nightMinutes(entry('o', 'jan', '2027-01-05', '22:00', null, card)), 0, 'bez wyjścia nie liczymy');
+  const cards = buildCardsPrintHtml(january, [{ ...own, person: { ...own.person, name: 'Jan <b>' } }], now);
+  for (const text of ['<h2>Jan &lt;b&gt;</h2>', 'Karta ewidencji czasu pracy: styczeń 2027', '<td>14:00–23:30</td><td>9 h 30 min</td><td>1 h 30 min</td><td>1 h 30 min</td>', '<td>23 h 30 min</td><td>7 h 30 min</td><td>10 h 30 min</td>', 'Trzech Króli', 'W nocy: 22:00–6:00.', '<td>bez wpisu</td>']) assert.ok(cards.includes(text), text);
+  assert.doesNotMatch(cards, /Ewa|<script|późnieni/i, 'na karcie tylko jedna osoba i bez spóźnień');
+  assert.equal(buildCardsPrintHtml(january).match(/<section>/g).length, 2);
+  // iPad: zapomniane rano mówi, co zrobić, zamiast „Dzień dobry”.
+  assert.deepEqual(describePunch({ outcome: 'start', name: 'Jan', at: '2027-01-05T14:32:00Z', no_morning: true }), { tone: 'saved', title: 'Jan, nie było odbicia rano', big: 'Zapisane 15:32', note: 'Zgłoś to szefowi.' });
+  assert.deepEqual(describePunch({ outcome: 'repeat', name: 'Jan', at: '2027-01-05T14:32:00Z', previous: 'start', early: true, no_morning: true }), { tone: 'repeat', title: 'Jan', big: 'Już zapisane 15:32', note: 'Nie było odbicia rano. Zgłoś to szefowi.' });
+  // Urlopy: kto odszedł, zostaje tylko w roku, w którym ma limit albo wolne.
+  const leave = (year, limits) => buildLeave(team, { year, limits, absences: [] }, now).map((row) => row.person.name);
+  assert.deepEqual([leave(2027, []), leave(2027, [{ profile_id: 'ola', year: 2027, carried: 0, days: 20 }])], [['Ewa', 'Jan', 'Nowy'], ['Ewa', 'Jan', 'Nowy', 'Ola Odeszła']]);
+}
 // Nigdy kamera ani rozpoznawanie twarzy (UODO: danych biometrycznych nie wolno używać do ewidencji czasu pracy).
 for (const file of ['src/time-clock/TimeClockPage.jsx', 'src/time-clock/time-clock-api.js', 'src/modules/work-time.js']) assert.doesNotMatch(read(file), /getUserMedia|FaceDetector|mediaDevices/, file);
-assert.doesNotMatch(read('src/time-clock/TimeClockPage.jsx') + read('src/mobile791/components/jobs/WorkTimeClockButton.jsx'), /ClosePunch/, 'na iPadzie i przy zegarze nic nie pokazujemy');
+assert.doesNotMatch(read('src/modules/work-time.js') + read('src/components/work-time/WorkTimePanel.jsx'), /ClosePunch|prawie jednocześnie/, '15.80: zwykła kolejka rano to nie podejrzenie — zostały zdjęcia');
 
 // ---------- 15.63: iPad mini podaje się za telefon ----------
 assert.equal(isIpadUserAgent('Mozilla/5.0 (iPad; CPU OS 15_8_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'), true);

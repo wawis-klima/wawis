@@ -82,6 +82,11 @@ export function createCardReader({ onCard, idleMs = 180, setTimer = setTimeout, 
 /** Wynik serwera (albo zapis bez internetu) → to, co pracownik widzi na ekranie. */
 export function describePunch(result) {
   const time = showTime(warsawParts(result.at)?.time);
+  // 15.80: pierwsze odbicie w dzień powszedni dopiero od południa — zwykle ktoś zapomniał odbić się rano i właśnie wychodzi.
+  if (result.no_morning) {
+    return result.outcome === 'start' ? { tone: 'saved', title: `${result.name}, nie było odbicia rano`, big: `Zapisane ${time}`, note: 'Zgłoś to szefowi.' }
+      : { tone: 'repeat', title: result.name, big: `Już zapisane ${time}`, note: 'Nie było odbicia rano. Zgłoś to szefowi.' };
+  }
   if (result.outcome === 'start') return { tone: 'start', title: `Dzień dobry, ${result.name}`, big: `Start ${time}`, note: '' };
   if (result.outcome === 'end') {
     return { tone: 'end', title: `Do widzenia, ${result.name}`, big: `Koniec ${time}`, note: Number.isFinite(result.day_minutes) ? `Dziś ${formatMinutes(result.day_minutes)}` : '' };

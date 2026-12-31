@@ -4,10 +4,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import AppModal from '../../mobile791/components/modals/AppModal.jsx';
 import CreateAccountModal from '../auth/CreateAccountModal.jsx';
 import {
-  ABSENCE_KINDS, COUNT_NOTE, NORM_NOTE, absenceLabel, absenceTotals, archiveWorkTimePerson, assignWorkTimeCard, balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, cancelWorkTimeAbsence, cancelWorkTimeEntry,
+  WORK_START, ABSENCE_KINDS, COUNT_NOTE, NORM_NOTE, absenceLabel, absenceTotals, archiveWorkTimePerson, assignWorkTimeCard, balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, cancelWorkTimeAbsence, cancelWorkTimeEntry,
   countWorkdays, dayName, daysText, entryMinutes, formatDayLabel, formatHours, formatMinutes, holidayName, holidaysText, linkWorkTimePerson, listPeople, loadWorkTime, loadWorkTimeLeave, loadWorkTimePhotos, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeAbsence, saveWorkTimeEntry, saveWorkTimeLeave, saveWorkTimePerson, setWorkTimePhotos, shiftDate, shiftMonth, showDate, showTime, warsawParts,
 } from '../../modules/work-time.js';
-import { printMonth } from '../../modules/work-time-print.js';
+import { printCards, printMonth } from '../../modules/work-time-print.js';
 import { startTimeClock } from '../../time-clock/start-time-clock.js';
 import './work-time.css';
 
@@ -82,6 +82,9 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
     ended_at: sameEnd ? entry.ended_at : times.endedAt, end_source: sameEnd ? entry.end_source : 'admin',
   };
   const set = (key) => (event) => { setError(''); setForm((current) => ({ ...current, [key]: event.target.value })); };
+  // 15.80: poprawka jednym dotknięciem. Zapomniane rano: to jedyne odbicie było wyjściem, więc wpis od 7:00 do tej godziny.
+  const hint = entry ? entryHint(entry) : '';
+  const fix = entry?.noMorning ? { from: WORK_START, to: entry.to || entry.from, reason: 'Brak odbicia rano' } : { from: entry?.from, to: entry?.againTime, reason: 'Pomyłkowe odbicie w ciągu dnia' };
 
   async function run(kind, action) {
     if (busy) return;
@@ -120,6 +123,12 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
       <div data-testid="work-time-entry-modal">
         <h3 className="wtModalTitle">{entry ? `Popraw godziny: ${person.name}` : 'Dodaj godziny'}</h3>
         {entry?.photos?.length ? <EntryPhotos supabase={supabase} photos={entry.photos} /> : null}
+        {hint ? (
+          <div className="wtMissing" data-testid="work-time-entry-hint">
+            <span>{hint}</span>
+            <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => { setError(''); setForm((current) => ({ ...current, ...fix, reason: current.reason.trim() ? current.reason : fix.reason })); }}>{`Ustaw ${showTime(fix.from)}–${showTime(fix.to)}`}</button>
+          </div>
+        ) : null}
         {entry ? null : (
           <label className="wtField">Pracownik
             <select className="input" value={form.profileId} onChange={set('profileId')}>
@@ -228,37 +237,6 @@ function AbsenceModal({ supabase, target, people, onClose, onSaved, onHours }) {
   );
 }
 
-const times = (count) => (count === 1 ? '1 raz' : `${count} razy`);
-const CLOSE_NOTE = 'Mogli po prostu wejść razem. Zwróć uwagę, gdy ta sama para powtarza się często.';
-
-// 15.65: spokojna informacja, nie alarm — bez licznika przy zegarze i bez wydruku.
-function CloseToday({ pairs }) {
-  if (!pairs.length) return null;
-  return (
-    <div className="wtClose" data-testid="work-time-close-today">
-      <strong>Dwa breloki prawie jednocześnie</strong>
-      {pairs.map((pair) => <p key={`${pair.key}-${pair.time}-${pair.seconds}`}>{showTime(pair.time)}: {pair.names} (odstęp {pair.seconds} s)</p>)}
-      <p className="wtMuted">{CLOSE_NOTE}</p>
-    </div>
-  );
-}
-
-function CloseMonth({ groups }) {
-  if (!groups.length) return null;
-  const total = groups.reduce((sum, group) => sum + group.moments.length, 0);
-  return (
-    <details className="wtPerson" data-testid="work-time-close-month">
-      <summary><strong>Dwa breloki prawie jednocześnie: {times(total)}</strong><span className="wtMuted">{CLOSE_NOTE}</span></summary>
-      {groups.map((group) => (
-        <div key={group.key} className="wtCloseGroup">
-          <strong>{group.names}: {times(group.moments.length)}</strong>
-          <span className="wtMuted">{group.moments.map((pair) => `${showDate(pair.date).slice(0, 5)} o ${showTime(pair.time)} (${pair.seconds} s)`).join(', ')}</span>
-        </div>
-      ))}
-    </details>
-  );
-}
-
 // 15.67: iPad milczy ponad 15 minut (rozładowany, bez Wi-Fi albo zamknięty) — bez tego nikt by tego nie zauważył.
 function SilentDevice({ device, date }) {
   if (!device) return null;
@@ -270,6 +248,20 @@ function SilentDevice({ device, date }) {
     </div>
   );
 }
+
+// 15.80: iPad działa, ale nikt się jeszcze nie odbił. Najczęściej wypięta ładowarka: czytnik piszczy, a iPad go nie słyszy.
+function NobodyYet({ show }) {
+  if (!show) return null;
+  return (
+    <div className="wtMissing" role="status" data-testid="work-time-nobody">
+      <span><strong>Dziś jeszcze nikt się nie odbił.</strong> Sprawdź ładowarkę iPada i czytnik. Bez ładowarki czytnik piszczy, ale odbicia się nie zapisują.</span>
+    </div>
+  );
+}
+
+// 15.80: podpowiedzi o pomyłkach przy odbijaniu. Same niczego nie zmieniają — godziny poprawia administrator.
+const entryHint = (entry) => (entry.noMorning ? `Pierwsze odbicie dopiero o ${showTime(entry.from)}. Brak odbicia rano?` : entry.againTime ? `Brelok przyłożony jeszcze o ${showTime(entry.againTime)}` : '');
+const EntryHints = ({ entries }) => entries.map((entry) => { const text = entryHint(entry); return text ? <span key={entry.id} className="wtLate wtHint" data-testid="work-time-hint">{text}</span> : null; });
 
 function stateLabel(row) {
   if (row.state === 'work') return 'W pracy';
@@ -294,6 +286,7 @@ function TodayTab({ overview, now, onEdit, onAdd, onAbsence }) {
         </div>
       </div>
       <SilentDevice device={today.silentDevice} date={today.date} />
+      <NobodyYet show={today.nobodyYet} />
       {today.missing.map((entry) => {
         const person = listPeople(overview).find((item) => item.id === entry.profile_id) || { id: '', name: entry.person_name };
         return (
@@ -322,12 +315,12 @@ function TodayTab({ overview, now, onEdit, onAdd, onAbsence }) {
                 ))}
                 <span className="wtMuted">{formatMinutes(row.minutes)}{countedLabel(row.entries)}</span>
                 {row.late ? <span className="wtLate">Spóźnienie {row.late} min</span> : null}
+                <EntryHints entries={row.entries} />
               </div>
             ) : null}
           </li>
         ))}
       </ul>
-      <CloseToday pairs={today.close} />
       {today.rows.length ? null : <p className="wtMuted">Brak pracowników z brelokiem. Przypisz breloki w zakładce „Breloki i iPad”.</p>}
     </div>
   );
@@ -348,6 +341,7 @@ function DayCell({ day, person, onEdit }) {
       ))}
       {day.minutes ? <span className="wtDayTotal">{formatMinutes(day.minutes)}</span> : null}
       {day.late ? <span className="wtLate">Spóźnienie {day.late} min</span> : null}
+      <EntryHints entries={day.entries} />
     </>
   );
 }
@@ -405,7 +399,8 @@ function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, o
         <div className="wtMonthActions">
           <button type="button" className="btn" onClick={() => onAdd(startDate)}>Dodaj godziny</button>
           <button type="button" className="btn" onClick={() => onAbsence({ date: startDate })}>Dodaj wolne</button>
-          {isMobile ? null : <button type="button" className="btn primary" disabled={loading || !report.people.length} onClick={() => printMonth(report)}>Drukuj</button>}
+          {isMobile ? null : <button type="button" className="btn primary" disabled={loading || !report.people.length} onClick={() => printCards(report)}>Drukuj karty</button>}
+          {isMobile ? null : <button type="button" className="btn" disabled={loading || !report.people.length} onClick={() => printMonth(report)}>Drukuj zestawienie</button>}
         </div>
       </div>
       <p className="wtMuted" data-testid="work-time-norm">Norma miesiąca: {formatHours(report.norm.minutes)} ({report.norm.days} dni po 8 h).{report.norm.holidays.length ? ` Święta: ${holidaysText(report.norm)}.` : ''}</p>
@@ -418,7 +413,7 @@ function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, o
       )) : (
         <div className="wtSheet" data-testid="work-time-sheet">
           <table className="wtTable">
-            <thead><tr><th scope="col">Dzień</th>{report.people.map((row) => <th key={row.person.id} scope="col">{row.person.name}</th>)}</tr></thead>
+            <thead><tr><th scope="col">Dzień</th>{report.people.map((row) => <th key={row.person.id} scope="col">{row.person.name} <button type="button" className="wtLink wtCardLink" disabled={loading} aria-label={`Drukuj kartę: ${row.person.name}`} onClick={() => printCards(report, [row])}>Karta</button></th>)}</tr></thead>
             <tbody>
               {dates.map((date) => {
                 const weekend = [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
@@ -452,7 +447,6 @@ function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, o
         </div>
       )}
       {report.people.length ? <p className="wtMuted" data-testid="work-time-count-note">{corrected ? '* godziny poprawione ręcznie. ' : ''}{COUNT_NOTE} {NORM_NOTE}</p> : null}
-      <CloseMonth groups={report.close} />
     </div>
   );
 }

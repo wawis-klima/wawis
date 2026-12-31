@@ -20,7 +20,7 @@ test('miesiąc: tabela dni i osób, poprawka z tabeli, wydruk na jednej stronie 
   await page.getByRole('tab', { name: 'Miesiąc' }).click();
   const sheet = page.getByTestId('work-time-sheet');
   await expect(sheet.locator('tbody tr')).toHaveCount(31);
-  await expect(sheet.locator('thead th')).toHaveText(['Dzień', 'Ewa Testowa', 'Jan Próbny', 'Pracownik Testowy']);
+  await expect(sheet.locator('thead th')).toHaveText(['Dzień', 'Ewa Testowa Karta', 'Jan Próbny Karta']); // 15.80: bez kolumny osoby bez breloka i godzin
   const day = (number) => sheet.locator('tbody tr').nth(number - 1);
   await expect(day(23)).toContainText('6:55–15:31');
   await expect(day(23)).toContainText('8 h 30 min');
@@ -28,7 +28,7 @@ test('miesiąc: tabela dni i osób, poprawka z tabeli, wydruk na jednej stronie 
   await expect(day(28)).toContainText('Spóźnienie 12 min');
   await expect(sheet.locator('tfoot')).toContainText('13 h 15 min');
   // 15.69: święta w tabeli i norma od pierwszego dnia pracownika (święto w sobotę 26.12 zmniejsza ją o 8 godzin).
-  await expect(day(24).locator('td')).toHaveText(['Święto', 'Święto', 'Święto']);
+  await expect(day(24).locator('td')).toHaveText(['Święto', 'Święto']);
   await expect(page.getByTestId('work-time-norm')).toContainText('Norma miesiąca: 160 h (20 dni po 8 h). Święta: 24.12 Wigilia, 25.12 Boże Narodzenie');
   await expect(sheet.locator('tfoot')).toContainText('Norma 8 h (23.12–28.12), nadgodziny 5 h 15 min');
 
@@ -41,13 +41,13 @@ test('miesiąc: tabela dni i osób, poprawka z tabeli, wydruk na jednej stronie 
   await expect(sheet.locator('tfoot')).toContainText('16 h 00 min');
 
   await page.getByTestId('desktop-theme-toggle').click();
-  await page.getByRole('button', { name: 'Drukuj' }).click();
+  await page.getByRole('button', { name: 'Drukuj zestawienie' }).click();
   await expect.poll(() => page.evaluate(() => window.__printed?.length || 0)).toBe(1);
   const html = await page.evaluate(() => window.__printed[0]);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const paper = await page.context().newPage();
   await paper.setContent(html);
-  await expect(paper.getByRole('heading')).toHaveText('Ewidencja czasu pracy: grudzień 2026');
+  await expect(paper.getByRole('heading')).toHaveText('Zestawienie godzin: grudzień 2026');
   await expect(paper.locator('tbody tr')).toHaveCount(31);
   await expect(paper.locator('tbody tr').nth(22)).toContainText('7:00–15:00 * 8 h 00 min');
   await expect(paper.locator('tfoot')).toContainText('16 h 00 min');
@@ -55,8 +55,23 @@ test('miesiąc: tabela dni i osób, poprawka z tabeli, wydruk na jednej stronie 
   await expect(paper.locator('tbody tr').nth(24)).toContainText('święto');
   await expect(paper.locator('body')).toContainText('* godziny poprawione ręcznie');
   await expect(paper.locator('body')).not.toContainText('późnieni');
-  const pdf = await paper.pdf({ preferCSSPageSize: true, printBackground: true });
-  expect((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length).toBe(1);
+  const pages = async () => ((await paper.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  expect(await pages()).toBe(1);
+
+  // 15.80: karta ewidencji — każdy na osobnej stronie, a jedna osoba bez godzin pozostałych.
+  await page.getByRole('button', { name: 'Drukuj karty' }).click();
+  await expect.poll(() => page.evaluate(() => window.__printed.length)).toBe(2);
+  await paper.setContent(await page.evaluate(() => window.__printed[1]));
+  await expect(paper.locator('h2')).toHaveText(['Ewa Testowa', 'Jan Próbny']);
+  expect(await pages()).toBe(2);
+  await page.getByRole('button', { name: 'Drukuj kartę: Jan Próbny' }).click();
+  await expect.poll(() => page.evaluate(() => window.__printed.length)).toBe(3);
+  await paper.setContent(await page.evaluate(() => window.__printed[2]));
+  await expect(paper.getByRole('heading', { level: 1 })).toHaveText('Karta ewidencji czasu pracy: grudzień 2026');
+  await expect(paper.locator('h2')).toHaveText('Jan Próbny');
+  await expect(paper.locator('tbody tr').nth(22).locator('td')).toHaveText(['7:00–15:00 *', '8 h 00 min', '', '', '']);
+  await expect(paper.locator('body')).not.toContainText(/Ewa|późnieni/);
+  expect(await pages()).toBe(1);
 });
 
 test('zwykły komputer: bez przycisku uruchamiania, iPad można odłączyć', async ({ page }) => {

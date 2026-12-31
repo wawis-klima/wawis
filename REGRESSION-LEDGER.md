@@ -1,5 +1,15 @@
 # WAWIS — Regression Ledger
 
+## 15.80 — wnioski z audytu „Godzin” (właściciel 31.12.2026: „zróbmy te punkty od 1 do 6”)
+
+- Podpowiedzi nigdy same nie zmieniają godzin. `again` (odczyt) = ostatnie `repeat` z `previous: 'end'` co najmniej 30 minut po zapisanym końcu; po poprawce końca znika samo. `no_morning` (odbicie) = pierwsze wejście z breloka w dzień powszedni od 12:00.
+- Spóźnienie od 7:08, bo do 7:07 kwadrans i tak zaokrągla się do 7:00. Zmiana zaokrąglania wymaga zmiany `LATE_FROM_MINUTES`.
+- „Dwa breloki prawie jednocześnie” (15.65) usunięte na życzenie właściciela. Nie przywracać: przy jednym czytniku kolejka rano zawsze daje takie pary.
+- „Odszedł” = pracownik, który miał godziny lub wolne, a nie ma breloka. Znika z „Dziś”, z miesięcy bez godzin i z lat bez limitu; jego godziny zostają. Nowa osoba bez breloka jest nadal widoczna w „Dziś”.
+- Karta ewidencji jest osobna dla każdego pracownika (rozporządzenie o dokumentacji pracowniczej). Pora nocna przyjęta 22:00–6:00; gdy księgowa poda inną, zmienić `NIGHT`.
+- Wydruk zestawienia sprawdzony dla 5, 6 i 7 osób na jednej stronie A4. Przy 5 osobach pionowo dni po 10 godzin łamały się na dwie linie i wychodziły dwie strony.
+- Sprawdzenie zasad: symulacja całego 2027 roku (6 osób, 3246 odbić) z osobno napisanymi zasadami — zero różnic, także po 15.80.
+
 ## 15.79 — podpowiedź o dotknięciu ekranu iPada (próba właściciela 31.12.2026)
 
 - Po nocy i po wczytaniu nowej wersji czytnik zadziałał bez dotknięcia, choć ekran prosił „Dotknij raz ekranu”. 30.12.2026 po otwarciu ekranu dotknięcie było potrzebne. iPad nie pozwala tego sprawdzić z góry, więc duży napis zawsze mówi, co robić z brelokiem, a dotknięcie jest tylko podpowiedzią. Nie wracać do samego „Dotknij raz ekranu”: pracownik pomyśli, że nie może się odbić.
