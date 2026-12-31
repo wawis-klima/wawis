@@ -238,16 +238,21 @@ test('15.67: dotknięcie ekranu nie odłącza czytnika; pomyłkowe drugie przył
   expect(await page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth, document.documentElement.scrollHeight <= window.innerHeight])).toEqual([true, true]);
 });
 
-test('15.73: po otwarciu ekran prosi o jedno dotknięcie, bo bez niego iPad nie słucha czytnika', async ({ page }) => {
+test('15.73, 15.79: brelok można przyłożyć zawsze; po otwarciu mała podpowiedź o dotknięciu, gdyby iPad nie słuchał czytnika', async ({ page }) => {
   await fakeServer(page);
   await openTimeClock(page);
-  const hint = page.getByTestId('time-clock-hint');
-  const ASK = 'Dotknij raz ekranu';
-  const READY = 'Przyłóż brelok do czytnika';
+  const hint = page.getByTestId('time-clock-touch');
+  const ASK = 'Nic się nie dzieje? Dotknij raz ekranu';
+  const READY = '';
+  await expect(page.getByTestId('time-clock-hint')).toHaveText('Przyłóż brelok do czytnika');
+  const clockTop = () => page.getByTestId('time-clock-clock').evaluate((item) => item.getBoundingClientRect().top);
+  const top = await clockTop();
   await expect(hint).toHaveText(ASK);
   expect(await page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth, document.documentElement.scrollHeight <= window.innerHeight])).toEqual([true, true]);
   await page.touchscreen.tap(380, 400);
   await expect(hint).toHaveText(READY);
+  await expect(page.getByTestId('time-clock-hint')).toHaveText('Przyłóż brelok do czytnika');
+  expect(await clockTop()).toBe(top); // zegar nie skacze, gdy podpowiedź znika
   // Kolejne dotknięcia i zwykły upływ czasu niczego nie zmieniają (co 3 s strona pilnuje zaznaczenia pola).
   await page.touchscreen.tap(30, 900);
   await page.waitForTimeout(3500);

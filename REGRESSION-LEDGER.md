@@ -1,5 +1,10 @@
 # WAWIS — Regression Ledger
 
+## 15.79 — podpowiedź o dotknięciu ekranu iPada (próba właściciela 31.12.2026)
+
+- Po nocy i po wczytaniu nowej wersji czytnik zadziałał bez dotknięcia, choć ekran prosił „Dotknij raz ekranu”. 30.12.2026 po otwarciu ekranu dotknięcie było potrzebne. iPad nie pozwala tego sprawdzić z góry, więc duży napis zawsze mówi, co robić z brelokiem, a dotknięcie jest tylko podpowiedzią. Nie wracać do samego „Dotknij raz ekranu”: pracownik pomyśli, że nie może się odbić.
+- Próba całonocna zaliczona: czytnik HDWR z przejściówką Apple pod ładowarką, odbicie i zdjęcie rano bez dotykania.
+
 ## 15.78 — usuwanie w „Godzinach” i wąski telefon (właściciel 30.12.2026)
 
 - „Czemu jak coś usunąłem, to nie ma tego, tylko zostaje.” W bazie była pusta poprawka: powód wpisany, naciśnięte „Zapisz”. Usuwanie musi być osobnym widokiem (`RemoveQuestion`), bez pól poprawki i bez „Zapisz”. Zapis bez zmiany godzin jest blokowany.

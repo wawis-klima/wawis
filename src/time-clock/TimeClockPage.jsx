@@ -276,7 +276,9 @@ export default function TimeClockPage({ device, storage = window.localStorage })
         <div className="tcIdle">
           <p className="tcClock" data-testid="time-clock-clock">{showTime(parts.time)}</p>
           <p className="tcDate">{formatDayLabel(parts.date)}</p>
-          <p className={linked ? 'tcHint' : 'tcHint tcHint--touch'} data-testid="time-clock-hint">{linked ? 'Przyłóż brelok do czytnika' : 'Dotknij raz ekranu'}</p>
+          <p className="tcHint" data-testid="time-clock-hint">Przyłóż brelok do czytnika</p>
+          {/* 15.79: po wczytaniu od nowa czytnik zwykle działa bez dotykania (31.12.2026), ale nie zawsze (30.12.2026). */}
+          <p className="tcTouch" data-testid="time-clock-touch">{linked ? '' : 'Nic się nie dzieje? Dotknij raz ekranu'}</p>
         </div>
       )}
       <footer className="tcFooter">

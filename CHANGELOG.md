@@ -1,3 +1,7 @@
+## 15.79
+- **iPad przy wejściu: duży napis to zawsze „Przyłóż brelok do czytnika”** (próba właściciela 31.12.2026: ekran prosił o dotknięcie, a brelok zadziałał bez niego). Po wczytaniu od nowa pod spodem jest tylko mała podpowiedź „Nic się nie dzieje? Dotknij raz ekranu”. Znika po dotknięciu albo po pierwszym odczycie.
+- Nowy numer rejestratora: 6 (iPad odświeży się sam). Baza, funkcje serwera i zasady odbijania bez zmian.
+
 ## 15.78
 - **„Godziny”: usuwanie wpisu nie myli się już z poprawką** (zgłoszenie właściciela 30.12.2026: „jak coś usunąłem, to zostaje”). „Usuń ten wpis” to teraz wyraźny czerwony przycisk. Po naciśnięciu zostaje samo pytanie z „Nie” i „Tak, usuń”, bez „Zapisz” obok. Powód usunięcia nie jest wymagany.
 - „Zapisz” bez żadnej zmiany godzin niczego nie zapisuje i podpowiada, jak usunąć wpis. Wcześniej powstawała pusta poprawka z gwiazdką. Tak samo przy dniach wolnych.
