@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.80",
+  "version": "15.81",
   "scope": "full",
-  "release_branch": "release/v15.80",
+  "release_branch": "release/v15.81",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Zgoda właściciela 31.12.2026 na punkty 1–6 z audytu „Godzin”, w tym na zmianę dwóch funkcji. Migracja 20261231090000 zmienia treść admin_work_time_overview_v1562 i work_time_punch_v1562 (tylko dodatkowe informacje); tabele, dane i uprawnienia bez zmian. Scalenie po zastosowaniu migracji. Rejestrator 7."
+    "notes": "Zgoda właściciela 31.12.2026: awaryjny PIN na iPadzie i wdrożenie 15.81. Zmiana tylko w aplikacji; baza, funkcje serwera i uprawnienia bez zmian. Rejestrator 8."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.80",
+    "source_branch": "release/v15.81",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.80, /time-clock-version.json = 7; dwie funkcje na produkcji = repozytorium.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.81, /time-clock-version.json = 8.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.80: podpowiedzi o pomyłkach i karta ewidencji pracownika",
+    "code": "15.81: awaryjny PIN na iPadzie",
     "release_ci": "WAWIS PR checks + smoke-work-time-db-v1562",
-    "postdeploy": "Vercel READY/15.80; aplikacja startuje bez błędów."
+    "postdeploy": "Vercel READY/15.81; aplikacja startuje bez błędów."
   }
 }

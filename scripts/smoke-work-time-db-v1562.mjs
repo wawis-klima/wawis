@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { cardHash } from '../src/time-clock/time-clock-api.js';
+import { pinFromTail, pinToCard } from '../src/time-clock/time-clock-pin.js';
 import { decodeJpeg, describeDatabaseError, parseRequest, purgePhotos, savePhoto } from '../supabase/functions/time-clock/logic.ts';
 import { entryMinutes } from '../src/modules/work-time.js';
 
@@ -224,6 +226,25 @@ const late = await at(`(($$${day}$$::date - 6) + time '20:00') at time zone 'Eur
 assert.equal((await punch('0012345678', { at: late, offline: true })).outcome, 'start');
 assert.equal((await punch('0012345678', { at: await at(`(($$${day}$$::date - 5) + time '01:15') at time zone 'Europe/Warsaw'`), offline: true })).outcome, 'end', 'powrót po północy też');
 await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' and started_at < '${base}'`);
+
+// ---------- 15.81: awaryjny PIN — drugi numer tej samej osoby, bez zmian w bazie ----------
+{
+  const pin = pinToCard('1357');
+  const given = await one('select public.admin_work_time_assign_card_v1562($1, $2)', [EWA, pin]);
+  assert.equal(pinFromTail(given.tail), '1357', '„Godziny” odczytują PIN z czterech ostatnich znaków');
+  await fails('select public.admin_work_time_assign_card_v1562($1, $2)', [JAN, pin], /ma już: Ewa Próbna/);
+  const state = await one('select public.work_time_kiosk_state_v1562($1)', [device.key]);
+  const hash = await cardHash(state.device_id, pin);
+  assert.equal(state.cards.find((card) => card.hash === hash)?.name, 'Ewa', 'iPad sprawdza PIN sam, bez wysyłania');
+  assert.ok(!JSON.stringify(state).includes(pin), 'iPad nie dostaje PIN-ów');
+  const on = (days, time) => at(`(($$${day}$$::date - ${days}) + time '${time}') at time zone 'Europe/Warsaw'`);
+  assert.equal((await punch(pin, { at: await on(2, '06:58'), offline: true })).outcome, 'start');
+  assert.deepEqual(await punch('ab12cd34', { at: await on(2, '15:02'), offline: true }).then((row) => [row.outcome, row.name, row.day_minutes]), ['end', 'Ewa', 480], 'rano PIN, po południu brelok: jeden wpis');
+  assert.equal(await one('select count(*)::int from public.work_time_entries where profile_id = $1', [EWA]), 1);
+  await one('select public.admin_work_time_revoke_card_v1562($1)', [given.id]);
+  assert.deepEqual(await punch(pin, { at: await on(2, '15:10'), offline: true }).then((row) => [row.outcome, pinFromTail(row.card_tail)]), ['unknown', '1357'], 'usunięty PIN już nie działa');
+  await db.exec(`delete from public.work_time_punches where profile_id = '${EWA}' or card_uid = '${pin}'; delete from public.work_time_entries where profile_id = '${EWA}'`);
+}
 
 // ---------- 15.67: drugie przyłożenie rano to pomyłka, nie koniec pracy ----------
 {

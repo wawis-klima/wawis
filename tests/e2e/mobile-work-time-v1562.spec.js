@@ -244,6 +244,36 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(ola).toContainText('bez wpisu: 1');
   });
 
+  test('15.81: awaryjny PIN — nadanie, zmiana i usunięcie; brelok i PIN to osobne wiersze', async ({ page }) => {
+    await login(page, ADMIN);
+    await seedWorkTime(page);
+    await page.getByTestId('work-time-open').click();
+    await page.getByRole('tab', { name: 'Breloki i iPad' }).click();
+    const jan = page.getByTestId('work-time-pin').filter({ hasText: 'Jan Próbny' });
+    const ewa = page.getByTestId('work-time-pin').filter({ hasText: 'Ewa Testowa' });
+    const cards = () => page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.getStore().work_time_cards.filter((card) => !card.revoked_at && card.profile_id === 'e2e-jan').map((card) => card.card_uid));
+    await expect(jan).toContainText('bez PIN-u');
+    await jan.getByRole('button', { name: 'Nadaj PIN: Jan Próbny' }).click();
+    await expect(jan).toContainText(/PIN \d{4}/);
+    const first = (await jan.textContent()).match(/PIN (\d{4})/)[1];
+    const uid = (pin) => `PIN${[...pin].map((digit) => 'GHIJKLMNOP'[digit]).join('')}`;
+    expect(await cards()).toEqual(['0011112222', uid(first)]);
+    await expect(ewa).toContainText('bez PIN-u');
+    await expect(page.getByTestId('work-time-card').filter({ hasText: 'Jan Próbny' })).toHaveCount(1); // PIN nie udaje breloka
+    await jan.getByRole('button', { name: 'Zmień PIN: Jan Próbny' }).click();
+    await expect(jan).not.toContainText(first);
+    await expect(jan).toContainText(/PIN \d{4}/);
+    expect(await cards()).toHaveLength(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // Zgubiony brelok: PIN działa dalej i ekran o tym mówi.
+    await page.getByTestId('work-time-card').filter({ hasText: 'Jan Próbny' }).getByRole('button', { name: 'Wycofaj' }).click();
+    await expect(page.getByRole('dialog')).toContainText('PIN tej osoby działa dalej.');
+    await page.getByRole('dialog').getByRole('button', { name: 'Anuluj' }).click();
+    await jan.getByRole('button', { name: 'Usuń PIN: Jan Próbny' }).click();
+    await expect(jan).toContainText('bez PIN-u');
+    expect(await cards()).toEqual(['0011112222']);
+  });
+
   test('15.70: osoba bez konta — dodanie, brelok, „Dziś”, urlop, poprawka nazwiska i zdjęcie z listy', async ({ page }) => {
     await login(page, ADMIN);
     await seedWorkTime(page);

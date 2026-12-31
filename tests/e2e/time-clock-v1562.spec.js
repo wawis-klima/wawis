@@ -13,7 +13,7 @@ const IPAD_MINI = 'Mozilla/5.0 (iPad; CPU OS 15_8_8 like Mac OS X) AppleWebKit/6
 test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, serviceWorkers: 'block', userAgent: IPAD_MINI });
 const KEY = 'a1b2c3d4'.repeat(8);
 const DEVICE = '00000000-0000-4000-8000-0000000000aa';
-const CARDS = { '0011112222': 'Jan', AB12CD34: 'Ewa' };
+const CARDS = { '0011112222': 'Jan', AB12CD34: 'Ewa', PINHJLN: 'Jan' }; // PINHJLN = PIN 1357 (15.81)
 const tone = (page) => page.getByTestId('time-clock');
 const ENDPOINT = 'https://mock-supabase.invalid/functions/v1/time-clock';
 
@@ -301,6 +301,60 @@ test('15.66: nowa wersja WAWIS nie przeładowuje iPada; nowy numer rejestratora 
   await poke();
   await page.waitForTimeout(2500);
   expect(await sameLoad()).toBe(true); // bez pętli
+});
+
+test('15.81: czytnik nie działa — odbicie PIN-em, także bez internetu; błędny PIN nie wychodzi z iPada, trzy pod rząd to minuta przerwy', async ({ page }) => {
+  const server = await fakeServer(page);
+  await openTimeClock(page);
+  await expect(page.getByTestId('time-clock-connection')).toHaveText('Połączono');
+  await page.evaluate(() => { window.__blurs = 0; document.querySelector('[data-testid="time-clock-reader"]').addEventListener('blur', () => { window.__blurs += 1; }); });
+  const pad = page.getByTestId('time-clock-pin');
+  const message = page.getByTestId('time-clock-pin-message');
+  const press = async (digits) => { for (const digit of digits) await pad.getByRole('button', { name: digit, exact: true }).tap(); };
+  const open = () => page.getByRole('button', { name: 'Nie piknęło? Wpisz PIN' }).tap();
+  const fits = () => page.evaluate(() => [...document.querySelectorAll('.tcPin, .tcPinOpen')].every((item) => { const box = item.getBoundingClientRect(); return box.top >= 0 && box.bottom <= document.querySelector('.tcFooter').getBoundingClientRect().top; }));
+  expect(await fits()).toBe(true);
+  await open();
+  expect(await fits()).toBe(true);
+  await press('19');
+  await pad.getByRole('button', { name: 'Cofnij' }).tap();
+  await press('357');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Dzień dobry, Jan');
+  await expect(page.getByTestId('time-clock-big')).toHaveText('Start 12:30');
+  expect(server.punches.map((item) => item.card)).toEqual(['PINHJLN']);
+  // Pisanie po ekranie nie odłącza czytnika breloków.
+  expect(await page.evaluate(() => [document.activeElement?.dataset?.testid, window.__blurs])).toEqual(['time-clock-reader', 0]);
+  await expect(tone(page)).toHaveAttribute('data-tone', 'idle', { timeout: 8000 });
+  await expect(pad).toHaveCount(0);
+
+  // Brelok przyłożony w trakcie wpisywania działa normalnie i zamyka klawiaturę.
+  await open();
+  await press('13');
+  await tap(page, 'AB12CD34');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Dzień dobry, Ewa');
+  await expect(tone(page)).toHaveAttribute('data-tone', 'idle', { timeout: 8000 });
+
+  await open();
+  for (const pin of ['1111', '2222']) { await press(pin); await expect(message).toHaveText('Zły PIN. Wpisz jeszcze raz.'); }
+  await press('3333');
+  await expect(message).toHaveText('Za dużo prób. Poczekaj minutę.');
+  await expect(pad.getByRole('button', { name: '5', exact: true })).toBeDisabled();
+  await pad.getByRole('button', { name: 'Anuluj' }).tap();
+  await open();
+  await expect(message).toHaveText('Za dużo prób. Poczekaj minutę.'); // wyjście i powrót nie zdejmują blokady
+  expect(server.punches).toHaveLength(2);
+  await page.clock.setFixedTime(new Date('2026-12-28T12:31:05+01:00'));
+  await expect(message).toHaveText('');
+
+  server.mode = 'offline';
+  await press('1357');
+  await expect(page.getByTestId('time-clock-title')).toHaveText('Jan');
+  await expect(page.getByTestId('time-clock-note')).toHaveText('Brak internetu. Odbicie wyśle się samo.');
+  expect(await queue(page)).toMatchObject([{ card: 'PINHJLN', offline: true }]);
+  server.mode = 'ok';
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.getByTestId('time-clock-waiting')).toHaveCount(0);
+  expect(server.punches).toHaveLength(3);
 });
 
 test('odłączony iPad przestaje zapisywać i wraca do logowania dopiero po dotknięciu przycisku', async ({ page }) => {

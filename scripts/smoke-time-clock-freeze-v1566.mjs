@@ -8,7 +8,7 @@ import { checkTimeClockVersion } from '../src/time-clock/time-clock-updates.js';
 import { TIME_CLOCK_VERSION } from '../src/time-clock/time-clock-version.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const FILES = ['TimeClockPage.jsx', 'time-clock.css', 'time-clock-api.js', 'time-clock-device.js', 'time-clock-format.js', 'time-clock-updates.js', 'time-clock-camera.js', 'time-clock-photos.js'];
+const FILES = ['TimeClockPage.jsx', 'time-clock.css', 'time-clock-api.js', 'time-clock-device.js', 'time-clock-format.js', 'time-clock-updates.js', 'time-clock-camera.js', 'time-clock-photos.js', 'time-clock-pin.js', 'time-clock-pin-pad.jsx'];
 const sha256 = createHash('sha256').update(FILES.map((file) => `${file}\n${read(`src/time-clock/${file}`)}`).join('\n')).digest('hex');
 const recorded = JSON.parse(read('scripts/time-clock-fingerprint.json'));
 assert.equal(JSON.parse(read('public/time-clock-version.json')).version, TIME_CLOCK_VERSION, 'numer rejestratora w obu plikach taki sam');

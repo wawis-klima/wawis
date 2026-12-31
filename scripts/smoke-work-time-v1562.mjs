@@ -7,6 +7,7 @@ import {
 } from '../src/modules/work-time.js';
 import { buildCardsPrintHtml, buildMonthPrintHtml } from '../src/modules/work-time-print.js';
 import { callTimeClock, createCardReader, describePunch, isCard, normalizeCard, readQueue, writeQueue } from '../src/time-clock/time-clock-api.js';
+import { newPin, pinFromTail, pinToCard } from '../src/time-clock/time-clock-pin.js';
 import { forgetTimeClockDevice, isIpadUserAgent, readTimeClockDevice, saveTimeClockDevice } from '../src/time-clock/time-clock-device.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -313,4 +314,18 @@ assert.equal(isIpadUserAgent(undefined), false);
 assert.match(read('src/main.jsx'), /if \(isIpadUserAgent\(userAgent\)\) return widthLooksMobile\s+return widthLooksMobile \|\| phoneUserAgent \|\| iPhoneLike/, 'iPad nie dostaje układu telefonu; iPhone bez zmian');
 assert.match(read('src/App.jsx'), /if \(isAdmin && isIpadUserAgent\(navigator\.userAgent\)\) \{\s+return \(/, '15.64: na iPadzie tylko rejestrator');
 for (const file of ['TimeClockSetup.jsx', 'start-time-clock.js']) assert.doesNotMatch(read(`src/time-clock/${file}`), /password|signIn/, file);
+// ---------- 15.81: awaryjny PIN jest w bazie drugim numerem osoby i nie myli się z prawdziwym brelokiem ----------
+for (let number = 0; number < 10_000; number += 1) {
+  const pin = String(number).padStart(4, '0');
+  const uid = pinToCard(pin);
+  assert.ok(isCard(uid) && normalizeCard(uid) === uid, `baza i serwer przyjmą ${uid}`);
+  assert.equal(pinFromTail(uid.slice(-4)), pin);
+}
+for (const tail of ['0780', 'AB12', 'FFFF', 'CD34', '', null, 'GHI', 'GHIJK']) assert.equal(pinFromTail(tail), '', `brelok …${tail} to nie PIN`);
+const draws = [1234, 7777, 4321, 7890, 5207, 9031];
+assert.equal(newPin(['5207'], () => draws.shift()), '9031', 'bez łatwych i zajętych PIN-ów');
+assert.match(newPin(), /^\d{4}$/);
+assert.equal(describePunch({ outcome: 'unknown', at: '2026-12-28T06:00:00Z', card_tail: 'HJLN' }).title, 'Ten PIN już nie działa');
+assert.equal(describePunch({ outcome: 'unknown', at: '2026-12-28T06:00:00Z', card_tail: '0780' }).title, 'Nieznany brelok');
+
 console.log('smoke-work-time-v1562: OK');
