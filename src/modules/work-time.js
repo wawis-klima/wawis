@@ -1,6 +1,6 @@
 // WAWIS 15.62 — godziny pracy (tylko administrator). Liczenie i odczyt; zapis wyłącznie przez funkcje bazy ze śladem poprawek.
 // Wszystkie godziny są w czasie polskim, bez względu na ustawienia urządzenia. Pokazujemy prawdziwe
-// godziny odbić, a czas pracy liczymy do najbliższego kwadransa (15.68) — zasada w countedSpan, ta sama co w bazie.
+// godziny odbić, a czas pracy liczymy co do minuty (15.85) — zasada w countedStart, ta sama co w bazie.
 import { dayName, formatDayLabel, formatMinutes, showTime, warsawParts } from '../time-clock/time-clock-format.js';
 import { holidayName } from './polish-holidays.js';
 
@@ -44,27 +44,25 @@ export function buildEntryTimes({ date, from, to }) {
 const toMinute = (value) => Math.floor(new Date(value).getTime() / 60_000);
 
 /**
- * 15.68 (właściciel 29.12.2026): odbicie z breloka liczy się do najbliższego kwadransa. Przyjście 10–20 minut przed 7:00
- * liczy się od 7:00, a o 6:30, 6:00 i wcześniej — od przyjścia. Godzina wpisana ręcznie liczy się dokładnie, więc
- * administrator zawsze może ustalić inaczej. To samo liczy baza: private.work_time_counted_minutes_v1568.
+ * 15.85 (właściciel 01.01.2027: „liczyć po prostu dokładnie godziny i minuty”): czas liczy się co do minuty, bez kwadransów i spóźnień.
+ * Wyjątek: kto przyjdzie najwyżej 20 minut przed pełną godziną, a najpóźniej przed 7:00, zaczyna od tej godziny (6:50 → 7:00,
+ * 5:50 → 6:00; 6:10 i 6:20 zostają). Godzina wpisana ręcznie liczy się zawsze tak, jak ją wpisano.
+ * To samo liczy baza: private.work_time_counted_minutes_v1568 (treść z 15.85).
  */
-export const ROUND_MINUTES = 15;
-export const EARLY_FREE_MINUTES = 30;
-export const COUNT_NOTE = 'Czas liczymy do najbliższego kwadransa. Przyjście do 20 minut przed 7:00 liczy się od 7:00, wcześniejsze od przyjścia. Godziny wpisane ręcznie liczą się dokładnie.';
-function countedMinute(value, source, isStart) {
-  const minute = toMinute(value);
-  if (source !== 'card') return minute;
-  const shown = timeToMinutes(warsawParts(value).time);
-  const workStart = timeToMinutes(WORK_START);
-  let rounded = Math.round(shown / ROUND_MINUTES) * ROUND_MINUTES;
-  if (isStart && rounded < workStart && rounded > workStart - EARLY_FREE_MINUTES) rounded = workStart;
-  return minute + rounded - shown;
+export const EARLY_MINUTES = 20;
+export const COUNT_NOTE = 'Czas liczymy co do minuty. Przyjście przed 7:00 najwyżej 20 minut przed pełną godziną liczy się od tej godziny, np. 6:50 od 7:00.';
+function countedStart(entry) {
+  const minute = toMinute(entry.started_at);
+  if (entry.start_source !== 'card') return minute;
+  const shown = timeToMinutes(warsawParts(entry.started_at).time);
+  const toFullHour = 60 - (shown % 60);
+  return shown < timeToMinutes(WORK_START) && toFullHour <= EARLY_MINUTES ? minute + toFullHour : minute;
 }
 /** Od–do, które wchodzi do czasu pracy (minuty od 1970); „to” puste, gdy nie ma jeszcze wyjścia. */
 export function countedSpan(entry) {
   if (!entry?.started_at) return null;
-  const from = countedMinute(entry.started_at, entry.start_source, true);
-  return { from, to: entry.ended_at ? Math.max(from, countedMinute(entry.ended_at, entry.end_source, false)) : null };
+  const from = countedStart(entry);
+  return { from, to: entry.ended_at ? Math.max(from, toMinute(entry.ended_at)) : null };
 }
 export function entryMinutes(entry) {
   const span = countedSpan(entry);
@@ -78,22 +76,10 @@ export function isOpenNow(entry, now = Date.now()) {
 }
 export const isMissingEnd = (entry, now = Date.now()) => Boolean(entry) && !entry.ended_at && !isOpenNow(entry, now);
 
-// 15.80 (właściciel 31.12.2026): spóźnienie dopiero od 7:08 — do 7:07 czas pracy i tak liczy się od 7:00.
-export const LATE_FROM_MINUTES = 8;
-/** Minuty spóźnienia pierwszego wejścia w dzień roboczy (0 = o czasie). */
-export function lateMinutes(date, firstStart) {
-  if (!isWorkday(date)) return 0;
-  const start = warsawParts(firstStart);
-  const late = start && start.date === date ? timeToMinutes(start.time) - timeToMinutes(WORK_START) : 0;
-  return late >= LATE_FROM_MINUTES ? late : 0;
-}
-// 15.80: pierwsze odbicie dnia roboczego dopiero od południa to prawie zawsze zapomniane odbicie rano, a nie spóźnienie.
+// 15.80: pierwsze odbicie dnia roboczego dopiero od południa to prawie zawsze zapomniane odbicie rano, a nie późne przyjście.
 export const NO_MORNING_FROM = '12:00';
-/** Zostawia „brak odbicia rano” tylko przy pierwszym wpisie dnia i oddaje spóźnienie tego dnia. */
-function markDay(date, entries) {
-  entries.forEach((entry, index) => { if (index) entry.noMorning = false; });
-  return entries.length && !entries[0].noMorning ? lateMinutes(date, entries[0].started_at) : 0;
-}
+/** Zostawia „brak odbicia rano” tylko przy pierwszym wpisie dnia. */
+const keepFirstHint = (entries) => entries.forEach((entry, index) => { if (index) entry.noMorning = false; });
 
 function describeEntry(entry, now) {
   const start = warsawParts(entry.started_at);
@@ -105,7 +91,6 @@ function describeEntry(entry, now) {
     to: end?.time || '',
     countedStart: span?.from ?? 0,
     countedFrom: span ? minuteTime(span.from) : '',
-    countedTo: span?.to ? minuteTime(span.to) : '',
     nextDay: Boolean(end && start && end.date !== start.date),
     minutes: entryMinutes(entry),
     open: isOpenNow(entry, now),
@@ -169,6 +154,10 @@ export function buildBalance({ person, days, absences, month, now }) {
   if (from > to) return null;
   let norm = 0;
   let worked = 0;
+  // 15.85: z czego bierze się różnica — dni dłuższe niż 8 godzin, krótsze i odebrane wolne osobno, bo w sumie mogą się znosić.
+  let over = 0;
+  let under = 0;
+  let taken = 0;
   const blank = [];
   for (let date = from; date <= to; date = shiftDate(date, 1)) {
     const day = days.find((item) => item.date === date);
@@ -177,13 +166,16 @@ export function buildBalance({ person, days, absences, month, now }) {
     const minutes = day?.minutes || 0;
     worked += minutes;
     const excused = Boolean(absence) && absence.kind !== 'time_off';
+    const wanted = !isWorkday(date) ? 0 : excused ? Math.min(DAY_MINUTES, minutes) : DAY_MINUTES;
+    over += Math.max(0, minutes - wanted);
+    if (absence?.kind === 'time_off') taken += Math.max(0, wanted - minutes); else under += Math.max(0, wanted - minutes);
     if (isWorkday(date)) {
-      norm += excused ? Math.min(DAY_MINUTES, minutes) : DAY_MINUTES;
+      norm += wanted;
       if (!day && !absence) blank.push(date);
     } else if (holidayName(date) && !excused && new Date(`${date}T12:00:00Z`).getUTCDay() === 6) norm -= DAY_MINUTES;
   }
   norm = Math.max(0, norm);
-  return { from, to, full: from === range.from && to === range.to, norm, worked, difference: worked - norm, blank };
+  return { from, to, full: from === range.from && to === range.to, norm, worked, difference: worked - norm, over, under, taken, blank };
 }
 // 15.80: karta pracownika. Pora nocna to 8 godzin między 21:00 a 7:00 (art. 151(7) Kodeksu pracy); przyjmujemy 22:00–6:00.
 export const NIGHT = Object.freeze({ from: '22:00', to: '06:00' });
@@ -204,6 +196,14 @@ export const formatHours = (minutes) => (minutes % 60 ? formatMinutes(minutes) :
 const shortDate = (date) => showDate(date).slice(0, 5);
 export const NORM_NOTE = 'Norma: pełny etat, 8 godzin w każdy dzień roboczy. Urlop, L4 i inne nieobecności ją zmniejszają, wolne za nadgodziny lub święto nie. Święto w sobotę zmniejsza ją o 8 godzin.';
 export const holidaysText = (norm) => norm.holidays.map(({ date, name }) => `${shortDate(date)} ${name}`).join(', ');
+/** 15.85: „+2 h 10 min”, „−1 h 05 min” albo „0 h”. */
+export const signedMinutes = (minutes) => (minutes > 0 ? `+${formatMinutes(minutes)}` : minutes < 0 ? `−${formatMinutes(-minutes)}` : '0 h');
+/** Z czego jest różnica: „nadwyżki 5 h 10 min, braki 3 h 00 min”. Święto w sobotę daje 8 godzin do odebrania. */
+export function balanceParts(balance) {
+  const holiday = balance.difference - (balance.over - balance.under - balance.taken);
+  return [['nadwyżki', balance.over], ['braki', balance.under], ['odebrane wolne', balance.taken], ['święto w sobotę', holiday]]
+    .filter(([, minutes]) => minutes > 0).map(([label, minutes]) => `${label} ${formatMinutes(minutes)}`).join(', ');
+}
 /** „Norma 40 h (22.12–28.12), nadgodziny 3 h 15 min”; zakres dat tylko wtedy, gdy nie jest to pełny miesiąc. */
 export function balanceText(balance) {
   const span = balance.full ? '' : ` (${balance.from === balance.to ? '' : `${shortDate(balance.from)}–`}${shortDate(balance.to)})`;
@@ -287,12 +287,11 @@ export function buildToday(overview, now = Date.now()) {
     const own = (overview?.entries || []).filter((entry) => samePerson(person, entry)).map((entry) => describeEntry(entry, now));
     const entries = own.filter((entry) => entry.work_date === today || entry.open);
     const open = entries.find((entry) => entry.open) || null;
-    const late = markDay(today, entries.filter((entry) => entry.work_date === today));
+    keepFirstHint(entries.filter((entry) => entry.work_date === today));
     const absence = (overview?.absences || []).find((item) => samePerson(person, item) && covers(item, today)) || null;
     return {
       person, entries, absence,
       state: open ? 'work' : entries.length ? 'done' : absence ? 'off' : isWorkday(today) ? 'none' : 'free',
-      late,
       minutes: entries.reduce((sum, entry) => sum + (entry.open ? Math.max(0, toMinute(now) - entry.countedStart) : entry.minutes), 0),
       hasCard: Boolean(person.cards?.length),
     };
@@ -330,7 +329,7 @@ export function buildMonth(overview, month, now = Date.now()) {
     for (const entry of entries) {
       let day = days.at(-1);
       if (!day || day.date !== entry.work_date) {
-        day = { date: entry.work_date, entries: [], minutes: 0, late: 0, missingEnd: false, open: false };
+        day = { date: entry.work_date, entries: [], minutes: 0, missingEnd: false, open: false };
         days.push(day);
       }
       day.entries.push(entry);
@@ -338,7 +337,7 @@ export function buildMonth(overview, month, now = Date.now()) {
       day.missingEnd ||= entry.missingEnd;
       day.open ||= entry.open;
     }
-    for (const day of days) day.late = markDay(day.date, day.entries);
+    for (const day of days) keepFirstHint(day.entries);
     const absences = (overview?.absences || []).filter((absence) => samePerson(person, absence) && absence.date_from <= range.to && absence.date_to >= range.from)
       .map((absence) => {
         const from = absence.date_from > range.from ? absence.date_from : range.from;
@@ -349,8 +348,6 @@ export function buildMonth(overview, month, now = Date.now()) {
     return {
       person, days, absences, balance: buildBalance({ person, days, absences, month, now }),
       minutes: days.reduce((sum, day) => sum + day.minutes, 0),
-      lateDays: days.filter((day) => day.late > 0).length,
-      lateMinutes: days.reduce((sum, day) => sum + day.late, 0),
       missing: days.filter((day) => day.missingEnd).length,
     };
   }).filter((row) => row.days.length || row.absences.length || (row.person.role === 'Pracownik' && row.person.cards?.length)); // 15.80: bez pustych kolumn

@@ -27,10 +27,10 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(row(page, 'Jan Próbny')).toContainText('W pracy');
     await expect(row(page, 'Jan Próbny')).toContainText('od 6:58');
     await expect(row(page, 'Jan Próbny')).toContainText('5 h 30 min, liczone od 7:00');
-    await expect(row(page, 'Jan Próbny')).not.toContainText('Spóźnienie');
     await expect(row(page, 'Ewa Testowa')).toContainText('7:12–12:05');
-    await expect(row(page, 'Ewa Testowa')).toContainText('4 h 45 min, liczone 7:15–12:00');
-    await expect(row(page, 'Ewa Testowa')).toContainText('Spóźnienie 12 min');
+    await expect(row(page, 'Ewa Testowa')).toContainText('4 h 53 min');
+    await expect(row(page, 'Ewa Testowa')).not.toContainText('liczone'); // 15.85: po 7:00 co do minuty
+    await expect(page.getByText(/spóźnieni/i)).toHaveCount(0);
     await expect(row(page, 'Administrator Testowy')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
@@ -54,7 +54,10 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(page.getByTestId('work-time-month')).toHaveText('grudzień 2026');
     const jan = page.getByTestId('work-time-month-person').filter({ hasText: 'Jan Próbny' });
     await expect(jan).toContainText('16 h 10 min');
-    await expect(jan).toContainText('3 dni, spóźnienia: 1 (20 min)');
+    await expect(jan).toContainText('3 dni');
+    await expect(page.getByText(/spóźnieni/i)).toHaveCount(0);
+    // 15.85: podsumowanie na górze miesiąca, po jednym wierszu na osobę; zmienia się razem z poprawkami.
+    await expect(page.getByTestId('work-time-summary-row').filter({ hasText: 'Jan Próbny' })).toContainText(/nadwyżki 0 h 10 min/);
     await jan.locator('summary').click();
     await expect(jan.getByRole('button', { name: /23\.12\.2026/ })).toHaveText('7:00–15:10 *');
     await jan.getByRole('button', { name: /23\.12\.2026/ }).click();
@@ -84,14 +87,14 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(modal(page)).toHaveCount(0);
     await page.getByRole('tab', { name: 'Miesiąc' }).click();
     const ewa = page.getByTestId('work-time-month-person').filter({ hasText: 'Ewa Testowa' });
-    await expect(ewa).toContainText('15 h 15 min');
+    await expect(ewa).toContainText('15 h 24 min');
     await ewa.locator('summary').click();
     await ewa.getByRole('button', { name: /21\.12\.2026/ }).click();
     await modal(page).getByRole('button', { name: 'Usuń ten wpis' }).click();
     await modal(page).getByLabel('Powód (niewymagany)').fill('Pomyłka');
     await modal(page).getByRole('button', { name: 'Tak, usuń' }).click();
     await expect(modal(page)).toHaveCount(0);
-    await expect(ewa).toContainText('13 h 15 min');
+    await expect(ewa).toContainText('13 h 24 min');
 
     await page.getByRole('tab', { name: 'Breloki i iPad' }).click();
     const unknown = page.getByTestId('work-time-unknown-card');
@@ -117,7 +120,6 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await change('e-2', { again: '2026-12-28T14:31:00.000Z' }); // Ewa: 7:12–12:05, a brelok jeszcze o 15:31
     await page.getByTestId('work-time-open').click();
     await expect(row(page, 'Jan Próbny').getByTestId('work-time-hint')).toHaveText('Pierwsze odbicie dopiero o 15:32. Brak odbicia rano?');
-    await expect(row(page, 'Jan Próbny')).not.toContainText('Spóźnienie');
     await expect(row(page, 'Ewa Testowa').getByTestId('work-time-hint')).toHaveText('Brelok przyłożony jeszcze o 15:31');
     await expect(page.getByTestId('work-time-nobody')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -1,13 +1,11 @@
-// WAWIS 15.62 — wydruk miesiąca dla księgowej. Osobny dokument w ukrytej ramce: zawsze jasny, bez menu aplikacji i bez
-// spóźnień (te widzi tylko administrator na ekranie). Nie otwiera nowego okna, więc nie zatrzyma go blokada reklam.
+// WAWIS 15.62 — wydruk miesiąca dla księgowej. Osobny dokument w ukrytej ramce: zawsze jasny, bez menu aplikacji. Nie otwiera nowego okna, więc nie zatrzyma go blokada reklam.
 // 15.80: karta ewidencji osobno dla każdego pracownika (§ 6 rozporządzenia o dokumentacji pracowniczej), a wspólna tabela to zestawienie.
-import { COUNT_NOTE, NIGHT, NORM_NOTE, absenceTotals, dayName, extraMinutes, formatHours, formatMinutes, holidayName, holidaysText, monthLabel, monthRange, nightMinutes, shiftDate, showDate, showTime, warsawParts } from './work-time.js';
+import { COUNT_NOTE, NIGHT, NORM_NOTE, absenceTotals, balanceParts, dayName, extraMinutes, formatHours, formatMinutes, holidayName, holidaysText, monthLabel, monthRange, nightMinutes, signedMinutes, shiftDate, showDate, showTime, warsawParts } from './work-time.js';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const isWeekend = (date) => [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
 const entryRange = (entry) => `${showTime(entry.from)}–${entry.to ? showTime(entry.to) : entry.open ? 'w pracy' : 'brak wyjścia'}${entry.nextDay ? ' (nast. dnia)' : ''}${entry.corrected ? ' *' : ''}`;
 const isCorrected = (days) => days.some((day) => day.entries.some((entry) => entry.corrected));
-const sign = (minutes) => (minutes > 0 ? `+${formatMinutes(minutes)}` : minutes < 0 ? `−${formatMinutes(-minutes)}` : '0 h');
 const daysCount = (row) => `${row.days.length} ${row.days.length === 1 ? 'dzień' : 'dni'}${row.missing ? `, brak wyjścia: ${row.missing}` : ''}`;
 // Przy niepełnym miesiącu widać, za jakie dni liczona jest norma.
 const partial = (balance) => (balance.full ? '' : ` <span>${showDate(balance.from).slice(0, 5)}–${showDate(balance.to).slice(0, 5)}</span>`);
@@ -48,7 +46,7 @@ export function buildMonthPrintHtml(report, now = Date.now()) {
   // 15.69: norma, różnica i dni wolne każdej osoby.
   const summary = [
     ['Norma', (row) => (row.balance ? `${formatHours(row.balance.norm)}${partial(row.balance)}` : '')],
-    ['Różnica', (row) => (row.balance ? sign(row.balance.difference) : '')],
+    ['Różnica', (row) => (row.balance ? signedMinutes(row.balance.difference) : '')],
     ['Wolne', (row) => escapeHtml(absenceTotals(row.absences).join(', '))],
   ].map(([label, cell]) => `<tr><th scope="row">${label}</th>${report.people.map((row) => `<td>${cell(row)}</td>`).join('')}</tr>`).join('');
   const title = `Zestawienie godzin: ${monthLabel(report.month)}`;
@@ -80,7 +78,7 @@ function cardSection(report, row, now) {
   }
   const { balance } = row;
   const facts = [
-    balance ? `Norma ${formatHours(balance.norm)}${partial(balance)}, różnica ${sign(balance.difference)}.` : '',
+    balance ? `Norma ${formatHours(balance.norm)}${partial(balance)}, różnica ${signedMinutes(balance.difference)}${balanceParts(balance) ? ` (${balanceParts(balance)})` : ''}.` : '',
     row.absences.length ? `Dni wolne: ${escapeHtml(absenceTotals(row.absences).join(', '))}.` : '',
     balance?.blank.length ? `Dni robocze bez wpisu: ${balance.blank.length}.` : '',
   ].filter(Boolean).join(' ');

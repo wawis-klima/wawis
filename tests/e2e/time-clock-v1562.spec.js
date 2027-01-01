@@ -149,7 +149,7 @@ test('start, powtórka, koniec, nieznany brelok; czytnik bez Enter i z zerami na
   server.repeat = false;
   await tap(page, '0011112222', null);
   await expect(tone(page)).toHaveAttribute('data-tone', 'end');
-  await expect(page.getByTestId('time-clock-note')).toHaveText('Dziś 8 h 32 min');
+  await expect(page.getByTestId('time-clock-note')).toHaveText('Dziś przepracowane: 8 h 32 min');
   // 15.76: po wyjściu tego dnia nie ma drugiego „Dzień dobry”.
   await tap(page, '0011112222');
   await expect(tone(page)).toHaveAttribute('data-tone', 'repeat');

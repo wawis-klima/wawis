@@ -1,3 +1,11 @@
+## 15.85
+- **Czas pracy co do minuty** (decyzja właściciela 01.01.2027): koniec zaokrąglania do kwadransa. Kto przyjdzie o 7:20 i wyjdzie o 15:20, ma równo 8 godzin.
+- **Przyjście tuż przed pełną godziną liczy się od tej godziny:** przed 7:00, najwyżej 20 minut wcześniej (6:50 od 7:00, 5:50 od 6:00). 6:10 i 6:20 liczą się od przyjścia.
+- **Bez spóźnień:** aplikacja nigdzie ich już nie pokazuje ani nie sumuje. Podpowiedź o zapomnianym odbiciu rano zostaje.
+- **Podsumowanie miesiąca:** na górze „Miesiąca” jeden wiersz na osobę z wynikiem oraz nadwyżkami i brakami osobno. To samo jest na karcie pracownika. Nic nie przechodzi samo na następny miesiąc.
+- **iPad przy wyjściu:** duży napis „Dziś przepracowane: 8 h 32 min”. Rejestrator 11.
+- Baza: zmieniona treść jednej funkcji liczącej czas. Zapisane odbicia, zasady odbijania, tabele i uprawnienia bez zmian.
+
 ## 15.84
 - **Powiadomienie o 7:15** (audyt 31.12.2026): w dzień roboczy administrator dostaje jedno powiadomienie, gdy iPad przy wejściu milczy ponad 15 minut albo nikt się jeszcze nie odbił. Cisza w weekendy, święta i gdy wszyscy z brelokiem lub PIN-em mają wolne.
 - **Dłuższa przerwa w internecie nie kasuje odbić:** serwer przyjmuje odbicia zapisane na iPadzie do 31 dni wstecz (było 7). Zdjęcia dalej czekają 7 dni.

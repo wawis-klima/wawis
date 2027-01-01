@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, countWorkdays, countedSpan, entryMinutes, holidayName, monthNorm, shiftDate, extraMinutes, findSilentDevice, formatMinutes, isOpenNow, lateMinutes, loadWorkTime, monthRange, nightMinutes, shiftMonth, warsawParts, warsawToIso,
+  balanceParts, balanceText, signedMinutes, buildEntryTimes, buildLeave, buildMonth, buildToday, countWorkdays, countedSpan, entryMinutes, holidayName, monthNorm, shiftDate, extraMinutes, findSilentDevice, formatMinutes, isOpenNow, loadWorkTime, monthRange, nightMinutes, shiftMonth, warsawParts, warsawToIso,
 } from '../src/modules/work-time.js';
 import { buildCardsPrintHtml, buildMonthPrintHtml } from '../src/modules/work-time-print.js';
 import { callTimeClock, createCardReader, describePunch, isCard, normalizeCard, readQueue, writeQueue } from '../src/time-clock/time-clock-api.js';
@@ -25,13 +25,6 @@ assert.equal(buildEntryTimes({ date: '2026-12-28', from: '', to: '15:00' }).erro
 assert.equal(formatMinutes(516), '8 h 36 min');
 assert.equal(formatMinutes(480), '8 h 00 min');
 
-// Spóźnienie: od 7:08 (15.80), tylko dni robocze, tylko pierwsze wejście.
-assert.equal(lateMinutes('2026-12-28', '2026-12-28T06:00:59Z'), 0, '7:00:59 to nadal 7:00');
-assert.equal(lateMinutes('2026-12-28', '2026-12-28T06:12:00Z'), 12);
-assert.deepEqual(['06:01:00', '06:07:59', '06:08:00'].map((time) => lateMinutes('2026-12-28', `2026-12-28T${time}Z`)), [0, 0, 8], 'do 7:07 czas i tak liczy się od 7:00');
-assert.equal(lateMinutes('2026-12-28', '2026-12-28T05:40:00Z'), 0);
-assert.equal(lateMinutes('2026-12-26', '2026-12-26T09:00:00Z'), 0, 'sobota');
-
 const at = (date, time) => warsawToIso(date, time);
 const entry = (id, person, date, from, to, extra = {}) => ({ id, profile_id: person, person_name: person, work_date: date, started_at: at(date, from), ended_at: to ? at(date, to) : null, changes: [], ...extra });
 const now = new Date(at('2026-12-28', '12:00')).getTime();
@@ -50,7 +43,7 @@ const today = buildToday(overview, now);
 assert.deepEqual([today.atWork, today.expected], [2, 2]);
 assert.deepEqual(today.rows.map((row) => row.person.name), ['Ewa', 'Jan'], 'administrator i osoby, które odeszły, nie są na dzisiejszej liście');
 const ewa = today.rows.find((row) => row.person.id === 'ewa');
-assert.deepEqual([ewa.state, ewa.late, ewa.minutes], ['work', 30, 150 + 90]);
+assert.deepEqual([ewa.state, ewa.minutes], ['work', 150 + 90]);
 assert.deepEqual(today.missing.map((item) => item.id), ['4']);
 assert.equal(isOpenNow(overview.entries[0], new Date(at('2026-12-29', '04:59')).getTime()), true);
 assert.equal(isOpenNow(overview.entries[0], new Date(at('2026-12-29', '05:00')).getTime()), false, 'po 5:00 rano to zapomniane wyjście — jak w bazie');
@@ -58,7 +51,7 @@ assert.match(read('supabase/migrations/20261228190000_work_time_v1562.sql'), /\(
 
 const month = buildMonth(overview, '2026-12', now);
 const jan = month.people.find((row) => row.person.id === 'jan');
-assert.deepEqual([jan.minutes, jan.days.length, jan.lateDays, jan.lateMinutes, jan.missing], [480, 3, 1, 20, 1]);
+assert.deepEqual([jan.minutes, jan.days.length, jan.missing], [480, 3, 1]);
 assert.equal(month.people.find((row) => row.person.name === 'Były Pracownik').minutes, 480, 'godziny osoby bez konta zostają w ewidencji');
 assert.deepEqual(monthRange('2028-02'), { from: '2028-02-01', to: '2028-02-29' });
 assert.deepEqual([shiftMonth('2026-12', 1), shiftMonth('2026-01', -1)], ['2027-01', '2025-12']);
@@ -66,32 +59,32 @@ const html = buildMonthPrintHtml({ ...month, people: [{ ...jan, person: { ...jan
 assert.ok(html.includes('Jan &lt;b&gt;&quot;X&quot;&lt;/b&gt;') && html.includes('7:20–15:20 *') && html.includes('7:00–brak wyjścia'));
 assert.doesNotMatch(html, /<script|późnieni/i, 'wydruk bez spóźnień i skryptów');
 
-// ---------- 15.68: do najbliższego kwadransa; 10–20 minut przed 7:00 = od 7:00; 6:30 i wcześniej od przyjścia ----------
+// ---------- 15.85: co do minuty; do 20 minut przed pełną godziną (najpóźniej przed 7:00) = od tej godziny ----------
 const card = { start_source: 'card', end_source: 'card' };
 const counted = (from, to, extra = card) => {
   const span = countedSpan({ started_at: at('2026-12-28', from), ended_at: to ? at('2026-12-28', to) : null, ...extra });
   return [span.from, span.to].map((minute) => (minute === null ? '' : warsawParts(new Date(minute * 60_000)).time)).join('–');
 };
 for (const [from, to, want] of [
-  ['06:50', '15:07', '07:00–15:00'], ['06:58', '15:10', '07:00–15:15'], ['06:45', '15:32', '07:00–15:30'], ['06:40', '15:00', '07:00–15:00'], ['06:38', '15:00', '07:00–15:00'],
-  ['07:05', '15:00', '07:00–15:00'], ['07:07', '15:22', '07:00–15:15'], ['07:08', '15:23', '07:15–15:30'], ['07:12', '15:00', '07:15–15:00'],
-  ['06:37', '15:00', '06:30–15:00'], ['06:30', '15:00', '06:30–15:00'], ['06:28', '15:00', '06:30–15:00'], ['06:20', '15:00', '06:15–15:00'], ['06:02', '14:00', '06:00–14:00'], ['05:00', '13:00', '05:00–13:00'],
-  ['15:02', '15:06', '15:00–15:00'], ['06:58', null, '07:00–'],
+  ['06:50', '15:07', '07:00–15:07'], ['06:59', '15:10', '07:00–15:10'], ['06:40', '15:00', '07:00–15:00'], ['06:39', '15:00', '06:39–15:00'],
+  ['06:10', '14:10', '06:10–14:10'], ['06:20', '15:00', '06:20–15:00'], ['05:50', '14:03', '06:00–14:03'], ['05:40', '14:00', '06:00–14:00'], ['05:39', '14:00', '05:39–14:00'], ['06:00', '14:00', '06:00–14:00'],
+  ['07:00', '15:00', '07:00–15:00'], ['07:03', '15:03', '07:03–15:03'], ['07:20', '15:20', '07:20–15:20'], ['07:50', '16:00', '07:50–16:00'], ['08:00', '16:00', '08:00–16:00'],
+  ['06:50', '06:55', '07:00–07:00'], ['06:58', null, '07:00–'],
 ]) assert.equal(counted(from, to), want, `${from}–${to}`);
 assert.equal(counted('06:45', '15:32', { start_source: 'admin', end_source: 'admin' }), '06:45–15:32', 'wpisane ręcznie liczy się dokładnie');
-assert.equal(counted('06:58', '15:32', { start_source: 'card', end_source: 'admin' }), '07:00–15:32', 'każda godzina osobno');
-assert.equal(entryMinutes({ started_at: at('2026-12-28', '15:02'), ended_at: at('2026-12-28', '15:06'), ...card }), 0, 'nigdy ujemnie');
+assert.equal(counted('06:58', '15:32', { start_source: 'card', end_source: 'admin' }), '07:00–15:32', 'poprawione tylko wyjście');
+assert.equal(entryMinutes({ started_at: at('2026-12-28', '06:50'), ended_at: at('2026-12-28', '06:55'), ...card }), 0, 'nigdy ujemnie');
 assert.equal(entryMinutes({ started_at: at('2027-03-27', '22:00'), ended_at: at('2027-03-28', '06:00'), ...card }), 7 * 60, 'noc zmiany czasu');
 {
   const rounded = { people: [overview.people[0]], entries: [
     entry('r1', 'jan', '2026-12-28', '06:50', null, { start_source: 'card' }), entry('r2', 'jan', '2026-12-22', '06:50', '15:07', card), entry('r3', 'jan', '2026-12-23', '07:12', '15:10', card),
   ] };
   const live = buildToday(rounded, now).rows[0];
-  assert.deepEqual([live.minutes, live.entries[0].from, live.entries[0].countedFrom, live.entries[0].countedTo], [300, '06:50', '07:00', ''], 'czekanie przed 7:00 się nie liczy, odbicie zostaje prawdziwe');
+  assert.deepEqual([live.minutes, live.entries[0].from, live.entries[0].countedFrom], [300, '06:50', '07:00'], 'czekanie przed 7:00 się nie liczy, odbicie zostaje prawdziwe');
   const report = buildMonth(rounded, '2026-12', now);
-  assert.deepEqual([report.people[0].minutes, report.people[0].lateMinutes], [480 + 480, 12], 'spóźnienie nadal co do minuty');
+  assert.equal(report.people[0].minutes, 487 + 478);
   const paper = buildMonthPrintHtml(report, now);
-  assert.ok(paper.includes('6:50–15:07 <span>8 h 00 min') && paper.includes('Godziny według odbić. Czas liczony do najbliższego kwadransa.'), 'księgowa widzi odbicia i zasadę liczenia');
+  assert.ok(paper.includes('6:50–15:07 <span>8 h 07 min') && paper.includes('Godziny według odbić. Czas liczony co do minuty.'), 'księgowa widzi odbicia i zasadę liczenia');
 }
 
 // ---------- 15.69: święta, norma, dni wolne i nadgodziny ----------
@@ -102,7 +95,6 @@ assert.deepEqual([monthNorm('2026-12').minutes / 60, monthNorm('2026-12').days],
 assert.deepEqual(monthNorm('2027-01').holidays, [{ date: '2027-01-01', name: 'Nowy Rok' }, { date: '2027-01-06', name: 'Trzech Króli' }]);
 assert.deepEqual([holidayName('2027-03-29'), holidayName('2027-05-27'), holidayName('2024-12-24'), holidayName('2025-12-24'), holidayName('2027-01-04')], ['Poniedziałek Wielkanocny', 'Boże Ciało', '', 'Wigilia', '']);
 assert.equal(countWorkdays('2027-01-04', '2027-01-08'), 4, 'Trzech Króli nie jest dniem urlopu');
-assert.equal(lateMinutes('2027-01-06', '2027-01-06T08:00:00Z'), 0, 'w święto nie ma spóźnień');
 {
   const jan27 = { id: 'jan', name: 'Jan', role: 'Pracownik', cards: [{ id: 'c1' }], since: '2026-12-30' };
   const work = (date, from = '07:00', to = '15:00', extra = card) => entry(`w-${date}`, 'jan', date, from, to, extra);
@@ -128,6 +120,15 @@ assert.equal(lateMinutes('2027-01-06', '2027-01-06T08:00:00Z'), 0, 'w święto n
   assert.deepEqual(totals(balanceOf(without('2027-01-11'), [off('time_off', '2027-01-11', '2027-01-11')])), [152, -480, 0]);
   assert.deepEqual([...totals(balanceOf(without('2027-01-11'), [])), ...balanceOf(without('2027-01-11'), []).balance.blank], [152, -480, 1, '2027-01-11']);
   assert.equal(balanceText(balanceOf(without('2027-01-11'), []).balance), 'Norma 152 h, brakuje 8 h 00 min');
+  // 15.85: dni dłuższe i krótsze osobno — kto przyszedł później i został dłużej, ma równo; miesiąc z oboma ma widoczne oba.
+  {
+    const mixed = balanceOf([...without('2027-01-04', '2027-01-05', '2027-01-07'), work('2027-01-04', '07:20', '15:20'), work('2027-01-05', '07:00', '12:00'), work('2027-01-07', '07:00', '20:10')], []).balance;
+    assert.deepEqual([mixed.difference, mixed.over, mixed.under, mixed.taken], [130, 310, 180, 0]);
+    assert.deepEqual([signedMinutes(mixed.difference), balanceParts(mixed)], ['+2 h 10 min', 'nadwyżki 5 h 10 min, braki 3 h 00 min']);
+    assert.deepEqual([signedMinutes(-65), signedMinutes(0), balanceParts(balanceOf(all, []).balance)], ['−1 h 05 min', '0 h', '']);
+    assert.equal(balanceParts(balanceOf(without('2027-01-11'), [off('time_off', '2027-01-11', '2027-01-11')]).balance), 'odebrane wolne 8 h 00 min', 'odbiór za nadgodziny to nie brak');
+    assert.equal(balanceParts(balanceOf(without(...week), [off('vacation', '2027-01-04', '2027-01-08')]).balance), '', 'urlop nie robi braków');
+  }
   // Wezwany na 3 godziny w czasie urlopu: ani nadgodziny, ani brak; na 10 godzin: 2 godziny ponad 8.
   assert.equal(balanceOf([...without(...week), work('2027-01-05', '08:00', '11:00')], [off('vacation', '2027-01-04', '2027-01-08')]).balance.difference, 0);
   assert.equal(balanceOf([...without(...week), work('2027-01-05', '07:00', '17:00')], [off('vacation', '2027-01-04', '2027-01-08')]).balance.difference, 120);
@@ -230,7 +231,7 @@ assert.deepEqual(await failure(answer(401, { message: 'Missing authorization hea
 assert.deepEqual(await failure(answer(502, undefined)), [502, true]);
 assert.deepEqual(await failure(answer(200, undefined)), [200, true]);
 assert.deepEqual(await failure(async () => { throw new TypeError('offline'); }), [0, true]);
-assert.equal(describePunch({ outcome: 'end', name: 'Jan', at: '2026-12-28T14:32:00Z', day_minutes: 514 }).note, 'Dziś 8 h 34 min');
+assert.equal(describePunch({ outcome: 'end', name: 'Jan', at: '2026-12-28T14:32:00Z', day_minutes: 514 }).note, 'Dziś przepracowane: 8 h 34 min');
 assert.equal(describePunch({ outcome: 'saved', name: '', at: '2026-12-28T14:32:00Z' }).title, 'Zapisano');
 // 15.67: pomyłkowe przyłożenie rano mówi, że start już jest, i co zrobić, gdy ktoś naprawdę wychodzi.
 assert.deepEqual(describePunch({ outcome: 'repeat', name: 'Jan', at: '2026-12-28T05:58:00Z', previous: 'start', early: true }), { tone: 'repeat', title: 'Jan', big: 'Już odbite: start 6:58', note: 'Wychodzisz wcześniej? Zgłoś to szefowi.' });
@@ -275,13 +276,13 @@ assert.match(read('src/main.jsx'), /if \(timeClockDevice\) return bootTimeClock\
     [false, true, false, false, false, false], 'przed 7:30, po 7:30, ktoś jest, święto, sobota, iPad milczy (osobne ostrzeżenie)');
   const off = (id) => ({ id, profile_id: id, person_name: id, kind: 'vacation', date_from: '2027-01-05', date_to: '2027-01-05', note: '' });
   assert.equal(view('2027-01-05', '08:00', [], { absences: [off('jan'), off('ewa')] }).nobodyYet, false, 'wszyscy na urlopie');
-  // Zapomniane rano: podpowiedź zamiast „spóźnienie 512 min”; po poprawce znika.
+  // Zapomniane rano: podpowiedź zamiast samej późnej godziny; po poprawce znika.
   const evening = rowOf(view('2027-01-05', '16:00', [entry('e', 'jan', '2027-01-05', '15:32', null, card)]), 'Jan');
-  assert.deepEqual([evening.late, evening.entries[0].noMorning], [0, true]);
-  const flags = (date, from, extra = card) => { const row = buildMonth({ people: team, entries: [entry('e', 'jan', date, from, '18:00', extra)], absences: [] }, '2027-01', new Date(at('2027-02-01', '12:00')).getTime()).people.find((item) => item.person.id === 'jan'); return [row.days[0].entries[0].noMorning, row.lateMinutes]; };
-  assert.deepEqual([flags('2027-01-05', '11:59'), flags('2027-01-05', '12:00'), flags('2027-01-05', '15:32', { start_source: 'admin', end_source: 'card' }), flags('2027-01-09', '13:00')], [[false, 299], [true, 0], [false, 512], [false, 0]], 'rano, od południa, wpisane ręcznie, sobota');
+  assert.equal(evening.entries[0].noMorning, true);
+  const flags = (date, from, extra = card) => { const row = buildMonth({ people: team, entries: [entry('e', 'jan', date, from, '18:00', extra)], absences: [] }, '2027-01', new Date(at('2027-02-01', '12:00')).getTime()).people.find((item) => item.person.id === 'jan'); return row.days[0].entries[0].noMorning; };
+  assert.deepEqual([flags('2027-01-05', '11:59'), flags('2027-01-05', '12:00'), flags('2027-01-05', '15:32', { start_source: 'admin', end_source: 'card' }), flags('2027-01-09', '13:00')], [false, true, false, false], 'rano, od południa, wpisane ręcznie, sobota');
   const second = buildMonth({ people: team, entries: [entry('e1', 'jan', '2027-01-05', '07:20', '11:00', card), entry('e2', 'jan', '2027-01-05', '13:00', '16:00', card)], absences: [] }, '2027-01', now).people.find((row) => row.person.id === 'jan').days[0];
-  assert.deepEqual([second.entries.map((item) => item.noMorning), second.late], [[false, false], 20], 'tylko pierwsze wejście dnia');
+  assert.deepEqual(second.entries.map((item) => item.noMorning), [false, false], 'tylko pierwsze wejście dnia');
   // Pomyłkowy koniec: godzina późniejszego przyłożenia z bazy.
   const mistake = rowOf(view('2027-01-05', '16:00', [entry('e', 'jan', '2027-01-05', '06:58', '11:00', { ...card, again: at('2027-01-05', '15:32') })]), 'Jan').entries[0];
   assert.deepEqual([mistake.againTime, mistake.to], ['15:32', '11:00']);
