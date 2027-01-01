@@ -4,8 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import AppModal from '../../mobile791/components/modals/AppModal.jsx';
 import CreateAccountModal from '../auth/CreateAccountModal.jsx';
 import {
-  WORK_START, ABSENCE_KINDS, COUNT_NOTE, NORM_NOTE, absenceLabel, absenceTotals, archiveWorkTimePerson, assignWorkTimeCard, balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, cancelWorkTimeAbsence, cancelWorkTimeEntry,
-  countWorkdays, dayName, daysText, entryMinutes, formatDayLabel, formatHours, formatMinutes, holidayName, holidaysText, linkWorkTimePerson, listPeople, loadWorkTime, loadWorkTimeLeave, loadWorkTimePhotos, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeAbsence, saveWorkTimeEntry, saveWorkTimeLeave, saveWorkTimePerson, setWorkTimePhotos, shiftDate, shiftMonth, showDate, showTime, warsawParts,
+  WORK_START, ABSENCE_KINDS, COUNT_NOTE, NORM_NOTE, absenceLabel, absenceTotals, archiveWorkTimePerson, assignWorkTimeCard, balanceParts, balanceText, buildEntryTimes, buildLeave, buildMonth, buildToday, cancelWorkTimeAbsence, cancelWorkTimeEntry,
+  countWorkdays, dayName, daysText, entryMinutes, formatDayLabel, formatHours, formatMinutes, holidayName, holidaysText, linkWorkTimePerson, listPeople, loadWorkTime, loadWorkTimeLeave, loadWorkTimePhotos, monthLabel, monthOf, monthRange, revokeWorkTimeCard, revokeWorkTimeDevice, saveWorkTimeAbsence, saveWorkTimeEntry, saveWorkTimeLeave, saveWorkTimePerson, setWorkTimePhotos, signedMinutes, shiftDate, shiftMonth, showDate, showTime, warsawParts,
 } from '../../modules/work-time.js';
 import { printCards, printMonth } from '../../modules/work-time-print.js';
 import { startTimeClock } from '../../time-clock/start-time-clock.js';
@@ -89,7 +89,7 @@ function EntryModal({ supabase, target, people, onClose, onSaved }) {
   const [busy, setBusy] = useState('');
   const [removing, setRemoving] = useState(false);
   const times = buildEntryTimes(form);
-  // Nieruszona godzina zostaje taka, jak z breloka (z sekundami, liczona do kwadransa) — poprawka zapisuje tylko to, co zmieniono.
+  // Nieruszona godzina zostaje taka, jak z breloka (z sekundami i zasadą liczenia przyjścia) — poprawka zapisuje tylko to, co zmieniono.
   const sameStart = Boolean(entry) && form.date === entry.work_date && form.from === entry.from;
   const sameEnd = sameStart && Boolean(entry.ended_at) && form.to === entry.to;
   const unchanged = sameStart && (form.to || '') === (entry.to || '');
@@ -348,7 +348,6 @@ function TodayTab({ supabase, overview, now, onEdit, onAdd, onAbsence }) {
                 ))}
                 <span className="wtMuted">{formatMinutes(row.minutes)}{countedLabel(row.entries)}</span>
                 <PinNotes entries={row.entries} />
-                {row.late ? <span className="wtLate">Spóźnienie {row.late} min</span> : null}
                 <EntryHints entries={row.entries} />
                 <div className="wtThumbs">{row.entries.flatMap((entry) => (entry.photos || []).filter((photo) => photoUrls[photo.path]).map((photo) => (
                   <button key={photo.path} type="button" className="wtThumb" data-testid="work-time-thumb" onClick={() => onEdit(row.person, entry)} aria-label={`Zdjęcie: ${row.person.name}, ${photo.kind === 'end' ? 'koniec' : 'start'} ${clockOf(photo.at)}`}><img src={photoUrls[photo.path]} alt="" /></button>
@@ -363,9 +362,8 @@ function TodayTab({ supabase, overview, now, onEdit, onAdd, onAbsence }) {
   );
 }
 
-// 15.68: gdy policzony czas różni się od odbić, obok widać od–do, które się liczy (odbicia zostają prawdziwe).
-const countedLabel = (entries) => (entries.some((entry) => entry.countedFrom !== entry.from || entry.countedTo !== entry.to)
-  ? `, liczone ${entries.map((entry) => (entry.countedTo ? `${showTime(entry.countedFrom)}–${showTime(entry.countedTo)}` : `od ${showTime(entry.countedFrom)}`)).join(' i ')}` : '');
+// Gdy czas liczy się od pełnej godziny, a nie od przyjścia (6:50 → 7:00), obok widać od której (odbicie zostaje prawdziwe).
+const countedLabel = (entries) => entries.filter((entry) => entry.countedFrom !== entry.from).map((entry) => `, liczone od ${showTime(entry.countedFrom)}`).join('');
 
 function DayCell({ day, person, onEdit }) {
   return (
@@ -378,7 +376,6 @@ function DayCell({ day, person, onEdit }) {
       ))}
       {day.minutes ? <span className="wtDayTotal">{formatMinutes(day.minutes)}</span> : null}
       <PinNotes entries={day.entries} />
-      {day.late ? <span className="wtLate">Spóźnienie {day.late} min</span> : null}
       <EntryHints entries={day.entries} />
     </>
   );
@@ -400,7 +397,6 @@ function BlankChip({ date, person, onAbsence }) {
 const totals = (row) => [
   `${row.days.length} ${row.days.length === 1 ? 'dzień' : 'dni'}`,
   ...absenceTotals(row.absences),
-  row.lateDays ? `spóźnienia: ${row.lateDays} (${row.lateMinutes} min)` : '',
   row.missing ? `brak wyjścia: ${row.missing}` : '',
   row.balance?.blank.length ? `bez wpisu: ${row.balance.blank.length}` : '',
 ].filter(Boolean).join(', ');
@@ -417,6 +413,23 @@ function PersonDays({ row, onEdit, onAbsence }) {
       <span className="wtDayBody">{item.body}</span>
     </div>
   ));
+}
+
+// 15.85: na koniec miesiąca właściciel widzi od razu, kto ma nadgodziny, a komu brakuje, i sam decyduje, co z tym zrobić.
+function MonthSummary({ people }) {
+  const rows = people.filter((row) => row.balance);
+  if (!rows.length) return null;
+  return (
+    <section className="wtBox" data-testid="work-time-month-summary">
+      <h3>Podsumowanie</h3>
+      {rows.map(({ person, balance, missing }) => (
+        <div key={person.id} className="wtLine wtSummaryRow" data-testid="work-time-summary-row">
+          <span><strong>{person.name}</strong> <span className="wtMuted">{[balanceParts(balance) || 'zgodnie z normą', balance.blank.length ? `dni bez wpisu: ${balance.blank.length}` : '', missing ? `brak wyjścia: ${missing}` : ''].filter(Boolean).join(', ')}</span></span>
+          <strong className={`wtSigned ${balance.difference > 0 ? 'wtPlus' : balance.difference < 0 ? 'wtMinus' : ''}`}>{signedMinutes(balance.difference)}</strong>
+        </div>
+      ))}
+    </section>
+  );
 }
 
 function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, onAdd, onAbsence }) {
@@ -442,6 +455,7 @@ function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, o
         </div>
       </div>
       <p className="wtMuted" data-testid="work-time-norm">Norma miesiąca: {formatHours(report.norm.minutes)} ({report.norm.days} dni po 8 h).{report.norm.holidays.length ? ` Święta: ${holidaysText(report.norm)}.` : ''}</p>
+      <MonthSummary people={report.people} />
       {!report.people.length ? <p className="wtMuted">{loading ? 'Ładowanie…' : 'Brak godzin w tym miesiącu.'}</p> : isMobile ? report.people.map((row) => (
         <details key={row.person.id} className="wtPerson" data-testid="work-time-month-person">
           <summary><span className="wtRowHead"><strong>{row.person.name}</strong><strong>{formatMinutes(row.minutes)}</strong></span><span className="wtMuted">{totals(row)}</span>
@@ -478,8 +492,7 @@ function MonthTab({ overview, month, setMonth, now, isMobile, loading, onEdit, o
             <tfoot><tr><th scope="row">Razem</th>{report.people.map((row) => (
               <td key={row.person.id}><strong>{formatMinutes(row.minutes)}</strong><span className="wtMuted">{row.days.length} {row.days.length === 1 ? 'dzień' : 'dni'}{row.missing ? `, brak wyjścia: ${row.missing}` : ''}{row.balance?.blank.length ? `, bez wpisu: ${row.balance.blank.length}` : ''}</span>
                 {row.absences.length ? <span className="wtMuted">{absenceTotals(row.absences).join(', ')}</span> : null}
-                {row.balance ? <span className="wtBalance" data-testid="work-time-balance">{balanceText(row.balance)}</span> : null}
-                {row.lateDays ? <span className="wtLate">Spóźnienia: {row.lateDays} ({row.lateMinutes} min)</span> : null}</td>
+                {row.balance ? <span className="wtBalance" data-testid="work-time-balance">{balanceText(row.balance)}</span> : null}</td>
             ))}</tr></tfoot>
           </table>
         </div>

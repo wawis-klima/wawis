@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.85 — czas co do minuty zamiast kwadransów (01.01.2027)
+
+- Kwadranse dawało się wykorzystać: przyjście o 7:07 i wyjście o 15:08 liczyło się jako 7:00–15:15, czyli do 5 godzin w miesiącu więcej. Nie przywracać zaokrąglania bez decyzji właściciela.
+- Spóźnień nie pokazujemy i nie liczymy (właściciel: pracownik może zostać dłużej). Nie dodawać ich z powrotem ani na ekranie, ani na wydruku.
+- Zasada „tuż przed pełną godziną” jest w dwóch miejscach: `countedStart` w `work-time.js` i `private.work_time_counted_minutes_v1568` (nazwa z 15.68, treść z 15.85). Zgodność dla każdej minuty doby pilnuje `smoke-work-time-db-v1562`.
+- Zmiana działa też na wcześniejsze odbicia, bo czas zawsze liczy się z prawdziwych godzin odbicia, a nie jest zapisany.
+
 ## 15.84 — rejestrator milczał, gdy coś nie działało (01.01.2027)
 
 - Ostrzeżenia o ciszy iPada i braku odbić były tylko w „Godzinach”, więc działały dopiero po wejściu w ten ekran. Powiadomienie nie opiera się na PIN-ie (właściciel: ktoś może po prostu woleć PIN), tylko na tym, czy rano cokolwiek się zapisało.

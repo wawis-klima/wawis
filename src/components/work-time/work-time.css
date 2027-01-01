@@ -56,6 +56,10 @@
 .wtLineActions { display: flex; gap: 8px; flex-shrink: 0; }
 .wtLine--wrap .wtLineActions { flex-wrap: wrap; flex-shrink: 1; }
 .wtBalance { font-size: 13px; font-weight: 700; color: var(--wr-text-c-10203a); }
+.wtSummaryRow .wtMuted { display: block; }
+.wtSigned { flex: 0 0 auto; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wtPlus { color: var(--wr-text-c-176b4d); }
+.wtMinus { color: var(--wr-text-red-700); }
 .wtLate { color: var(--wr-text-c-72510d); font-size: 13px; font-weight: 700; }
 .wtHint { flex-basis: 100%; }
 .wtTable .wtHint { display: block; margin-top: 2px; }

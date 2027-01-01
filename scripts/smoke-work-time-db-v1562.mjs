@@ -18,6 +18,7 @@ const PEOPLE = 'supabase/migrations/20261230093000_work_time_people_v1570.sql';
 const PHOTOS = 'supabase/migrations/20261230173000_work_time_photos_v1575.sql';
 const ONE_ENTRY = 'supabase/migrations/20261230203000_work_time_one_entry_v1576.sql';
 const HINTS = 'supabase/migrations/20261231090000_work_time_hints_v1580.sql';
+const EXACT = 'supabase/migrations/20270101100000_work_time_exact_v1585.sql';
 const ALERT = 'supabase/migrations/20270101090000_work_time_alert_v1584.sql';
 const PINS = 'supabase/migrations/20261231210000_work_time_pins_v1583.sql';
 const harness = read('scripts/audit-v1089/rebuild-rehearsal.mjs');
@@ -61,18 +62,6 @@ for (const role of ['anon', 'authenticated', 'service_role']) assert.equal(await
 await db.exec(read('docs/work-time-rollback-v1568.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodiesAfter);
 await apply(read(ROUNDING));
-// Baza i aplikacja liczą tak samo: każda minuta doby jako wejście i wyjście, z breloka i wpisana ręcznie, zima i lato.
-{
-  const cases = [];
-  for (const date of ['2026-12-28', '2027-07-01']) for (let minute = 0; minute < 1440; minute += 1) for (const [start, end] of [['card', 'card'], ['admin', 'card'], ['card', 'admin']]) {
-    const from = new Date(Date.parse(`${date}T00:00:00Z`) + minute * 60_000 + (minute % 60) * 1000);
-    cases.push({ started_at: from.toISOString(), ended_at: new Date(from.getTime() + ((minute * 37) % 900) * 60_000 + 1000).toISOString(), start_source: start, end_source: end });
-  }
-  const values = (await db.query(`select private.work_time_counted_minutes_v1568((x.v->>'started_at')::timestamptz, (x.v->>'ended_at')::timestamptz, x.v->>'start_source', x.v->>'end_source') as minutes
-    from jsonb_array_elements($1::jsonb) with ordinality as x(v, n) order by x.n`, [JSON.stringify(cases)])).rows;
-  assert.equal(values.length, 8640);
-  assert.deepEqual(cases.filter((item, index) => entryMinutes(item) !== values[index].minutes).slice(0, 5), []);
-}
 // 15.69: dwie tabele i pięć funkcji więcej; z istniejących zmienia się tylko odczyt „Godzin”. Wycofanie zostawia wpisane dni wolne.
 const bodies68 = (await one(BODIES)).split('\n');
 await apply(read(ABSENCES));
@@ -149,6 +138,27 @@ assert.equal(bodies84.length, bodies83.length + 3);
 await db.exec(read('docs/work-time-rollback-v1584.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodies83);
 await apply(read(ALERT));
+// 15.85: czas co do minuty. Zmienia się treść dokładnie jednej funkcji liczącej; wycofanie przywraca kwadranse co do znaku.
+await apply(read(EXACT));
+await apply(read(EXACT));
+const bodies85 = (await one(BODIES)).split('\n');
+assert.deepEqual(bodies85.filter((line) => !bodies84.includes(line)).map((line) => line.split('(')[0]), ['private.work_time_counted_minutes_v1568']);
+assert.equal(bodies85.length, bodies84.length);
+await db.exec(read('docs/work-time-rollback-v1585.sql'));
+assert.deepEqual((await one(BODIES)).split('\n'), bodies84);
+await apply(read(EXACT));
+// Baza i aplikacja liczą tak samo: każda minuta doby jako wejście i wyjście, z breloka i wpisana ręcznie, zima i lato.
+{
+  const cases = [];
+  for (const date of ['2026-12-28', '2027-07-01']) for (let minute = 0; minute < 1440; minute += 1) for (const [start, end] of [['card', 'card'], ['admin', 'card'], ['card', 'admin']]) {
+    const from = new Date(Date.parse(`${date}T00:00:00Z`) + minute * 60_000 + (minute % 60) * 1000);
+    cases.push({ started_at: from.toISOString(), ended_at: new Date(from.getTime() + ((minute * 37) % 900) * 60_000 + 1000).toISOString(), start_source: start, end_source: end });
+  }
+  const values = (await db.query(`select private.work_time_counted_minutes_v1568((x.v->>'started_at')::timestamptz, (x.v->>'ended_at')::timestamptz, x.v->>'start_source', x.v->>'end_source') as minutes
+    from jsonb_array_elements($1::jsonb) with ordinality as x(v, n) order by x.n`, [JSON.stringify(cases)])).rows;
+  assert.equal(values.length, 8640);
+  assert.deepEqual(cases.filter((item, index) => entryMinutes(item) !== values[index].minutes).slice(0, 5), []);
+}
 assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
 
 // ---------- Uprawnienia ----------
@@ -164,7 +174,7 @@ for (const table of tables) {
 const functions = await rows(`select n.nspname, p.proname, p.oid::regprocedure::text as sig, p.prosecdef, p.proconfig::text as config,
   has_function_privilege('anon', p.oid, 'EXECUTE') as anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth, has_function_privilege('service_role', p.oid, 'EXECUTE') as service
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%work_time%'`);
-assert.equal(functions.length, 34); // 16 z 15.62, licząca kwadranse z 15.68, dni wolne i urlopy z 15.69 (5), osoby bez konta z 15.70 (4), zdjęcia z 15.75 (5), powiadomienie z 15.84 (3)
+assert.equal(functions.length, 34); // 16 z 15.62, licząca czas z 15.68, dni wolne i urlopy z 15.69 (5), osoby bez konta z 15.70 (4), zdjęcia z 15.75 (5), powiadomienie z 15.84 (3)
 for (const fn of functions) {
   const admin = fn.nspname === 'public' && fn.proname.startsWith('admin_');
   assert.equal(fn.anon, false, `${fn.sig}: niezalogowany nie wywoła`);
@@ -233,7 +243,7 @@ assert.deepEqual([twice.outcome, twice.previous], ['repeat', 'start'], 'drugie p
 const endClient = id(900);
 const endAt = await plus('8 hours 36 minutes');
 const end = await punch('0012345678', { at: endAt, offline: true, client: endClient });
-assert.deepEqual([end.outcome, end.day_minutes], ['end', 510]);
+assert.deepEqual([end.outcome, end.day_minutes], ['end', 516]);
 assert.deepEqual(await punch('0012345678', { at: endAt, offline: true, client: endClient }), end, 'powtórzona próba daje ten sam wynik');
 assert.equal(await one("select count(*)::int from public.work_time_entries where profile_id = $1", [JAN]), 1);
 assert.equal((await punch('0012345678', { at: await plus('4 hours'), offline: true })).outcome, 'covered', 'spóźnione odbicie ze środka dnia niczego nie zmienia');
@@ -261,7 +271,7 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
   assert.ok(!JSON.stringify(state).includes(pin), 'iPad nie dostaje PIN-ów');
   const on = (days, time) => at(`(($$${day}$$::date - ${days}) + time '${time}') at time zone 'Europe/Warsaw'`);
   assert.equal((await punch(pin, { at: await on(2, '06:58'), offline: true })).outcome, 'start');
-  assert.deepEqual(await punch('ab12cd34', { at: await on(2, '15:02'), offline: true }).then((row) => [row.outcome, row.name, row.day_minutes]), ['end', 'Ewa', 480], 'rano PIN, po południu brelok: jeden wpis');
+  assert.deepEqual(await punch('ab12cd34', { at: await on(2, '15:02'), offline: true }).then((row) => [row.outcome, row.name, row.day_minutes]), ['end', 'Ewa', 482], 'rano PIN, po południu brelok: jeden wpis');
   assert.equal(await one('select count(*)::int from public.work_time_entries where profile_id = $1', [EWA]), 1);
   // 15.83: „Godziny” wiedzą, które odbicie było PIN-em.
   const view = () => one("select public.admin_work_time_overview_v1562($1::date - 8, $1::date)", [day]);
@@ -344,7 +354,7 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
     assert.deepEqual([again.outcome, again.previous, again.early, Date.parse(again.at)], ['repeat', 'start', true, Date.parse(await on(3, '06:58:10'))], `${time}: już odbite`);
   }
   const finish = await tap(3, '15:32');
-  assert.deepEqual([finish.outcome, finish.day_minutes, finish.early], ['end', 510, undefined], 'pomyłki rano nie zmieniają godzin');
+  assert.deepEqual([finish.outcome, finish.day_minutes, finish.early], ['end', 512, undefined], 'pomyłki rano nie zmieniają godzin');
   // 15.76: po wyjściu brelok tego dnia niczego już nie zaczyna — ani zaraz potem, ani wieczorem, ani tuż po północy.
   const shift = (days) => new Date(Date.parse(`${day}T12:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
   const entries = () => rows("select started_at, ended_at from public.work_time_entries where profile_id = $1 and cancelled_at is null and work_date = $2::date - 3", [JAN, day]);
@@ -506,7 +516,7 @@ assert.ok(leaveYear.absences.some((item) => item.profile_id === JAN && item.date
   const tap = async (days, time) => punch('0055554444', { at: await when(days, time), offline: true });
   const started = await tap(3, '06:52');
   assert.deepEqual([started.outcome, started.name], ['start', 'Gość']);
-  assert.deepEqual([(await tap(3, '07:40')).early, (await tap(3, '15:33')).day_minutes], [true, 510], 'te same zasady: „już odbite” rano i kwadranse od 7:00');
+  assert.deepEqual([(await tap(3, '07:40')).early, (await tap(3, '15:33')).day_minutes], [true, 513], 'te same zasady: „już odbite” rano i czas od 7:00');
   assert.equal((await tap(2, '07:00')).outcome, 'start');
   const own = async () => (await range()).entries.filter((item) => item.profile_id === guest.id);
   assert.deepEqual((await own()).map((item) => [item.person_name, item.start_source]), [['Gość Bezkontowy', 'card'], ['Gość Bezkontowy', 'card']]);
@@ -564,7 +574,7 @@ assert.ok(leaveYear.absences.some((item) => item.profile_id === JAN && item.date
     assert.equal(await one('select count(*)::int from public.work_time_punches where profile_id = $1', [NEWBIE]), 2);
     const moved = (await range()).entries.filter((item) => item.profile_id === NEWBIE);
     assert.deepEqual(moved.map((item) => [item.person_name, new Date(item.ended_at) > new Date(item.started_at)]), [['Nowy Zkontem', true]]);
-    assert.equal(late.day_minutes, 480);
+    assert.equal(late.day_minutes, 485);
     const leave = await one('select public.admin_work_time_leave_v1569($1)', [year]);
     assert.deepEqual(leave.limits.filter((item) => item.profile_id === NEWBIE).sort((left, right) => left.year - right.year).map((item) => [item.year, item.carried, item.days]), [[year - 1, 0, 20], [year, 3, 21]], 'zostaje nowszy limit');
     assert.equal(leave.absences.filter((item) => item.profile_id === NEWBIE).length, 1);
