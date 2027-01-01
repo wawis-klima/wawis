@@ -56,5 +56,8 @@ verify_jwt = true # 15.07 wysyłka wyceny: sesja administratora + current_user_i
 [functions.create-user-account]
 verify_jwt = true # 15.71 zakładanie kont: sesja administratora + current_user_is_admin (MFA) w funkcji; rola zawsze „Pracownik”
 
+[functions.work-time-alert]
+verify_jwt = false # 15.84 wywołuje tylko zadanie bazy (pg_cron, 7:15) z jednorazowym kodem potwierdzanym w bazie (service_role)
+
 [functions.push-stall-alert]
 verify_jwt = false # 15.10 wywołuje tylko zadanie bazy (pg_cron) z jednorazowym kodem potwierdzanym w bazie (service_role)

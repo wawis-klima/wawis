@@ -435,7 +435,7 @@ test.describe('@mobile 15.62: godziny pracy', () => {
     await expect(done.getByRole('alert')).toContainText('Ma już konto');
   });
 
-  test('15.75: zdjęcia przy odbiciu — włącza je administrator, a widać je po naciśnięciu godzin', async ({ page }) => {
+  test('15.75: zdjęcia przy odbiciu — włącza je administrator, małe są od razu w „Dziś” (15.84), duże po naciśnięciu godzin', async ({ page }) => {
     await login(page, ADMIN);
     await seedWorkTime(page);
     await page.evaluate(() => window.__KLIMA_MOCK_SUPABASE__.mutate((store) => {
@@ -443,7 +443,13 @@ test.describe('@mobile 15.62: godziny pracy', () => {
         { kind: 'start', path: '2026-12-28/a.jpg', at: '2026-12-28T06:12:20.000Z' }, { kind: 'end', path: '2026-12-28/b.jpg', at: '2026-12-28T11:05:40.000Z' }];
     }));
     await page.getByTestId('work-time-open').click();
-    await row(page, 'Ewa Testowa').getByRole('button').first().click();
+    const thumbs = row(page, 'Ewa Testowa').getByTestId('work-time-thumb');
+    await expect(thumbs).toHaveCount(2);
+    await expect(thumbs.first()).toHaveAccessibleName('Zdjęcie: Ewa Testowa, start 7:12');
+    await expect(row(page, 'Jan Próbny').getByTestId('work-time-thumb')).toHaveCount(0);
+    await expect.poll(async () => { const box = await thumbs.last().locator('img').boundingBox(); return [Math.round(box.width), Math.round(box.height)]; }).toEqual([52, 70]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await thumbs.last().click();
     const pictures = page.getByTestId('work-time-photos');
     await expect(pictures.locator('img')).toHaveCount(2);
     await expect(pictures.locator('figcaption')).toHaveText(['Start 7:12', 'Koniec 12:05']);

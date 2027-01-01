@@ -44,7 +44,7 @@ async function fakeServer(page) {
       let result;
       if (!name) result = { outcome: 'unknown', at, card_tail: body.card.slice(-4) };
       else if (server.closed.has(body.card)) result = { outcome: 'repeat', name, at: server.closed.get(body.card), previous: 'end' };
-      else if (started === undefined) { server.open.set(body.card, at); result = { outcome: 'start', name, at }; }
+      else if (started === undefined) { server.open.set(body.card, at); result = { outcome: 'start', name, at, ...(server.missingEnd ? { missing_end: server.missingEnd } : {}) }; }
       else if (server.early) result = { outcome: 'repeat', name, at: started, previous: 'start', early: true };
       else if (server.repeat) result = { outcome: 'repeat', name, at: started, previous: 'start' };
       else { server.open.delete(body.card); server.closed.set(body.card, at); result = { outcome: 'end', name, at, day_minutes: 512 }; }
@@ -328,10 +328,12 @@ test('15.81: czytnik nie działa — odbicie PIN-em, także bez internetu; błę
   await expect(pad).toHaveCount(0);
 
   // Brelok przyłożony w trakcie wpisywania działa normalnie i zamyka klawiaturę.
+  server.missingEnd = '2026-12-23'; // 15.84: iPad mówi o zapomnianym wyjściu z poprzedniego dnia pracy
   await open();
   await press('13');
   await tap(page, 'AB12CD34');
   await expect(page.getByTestId('time-clock-title')).toHaveText('Dzień dobry, Ewa');
+  await expect(page.getByTestId('time-clock-note')).toHaveText('Brak wyjścia 23.12. Zgłoś to szefowi.');
   await expect(tone(page)).toHaveAttribute('data-tone', 'idle', { timeout: 8000 });
 
   await open();

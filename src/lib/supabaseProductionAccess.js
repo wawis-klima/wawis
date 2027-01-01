@@ -106,7 +106,7 @@ backup-watchdog create-user-account fakturownia-client fuel-reference-prices gen
 purge-service-visit push-delivery-receipt push-stall-alert qr-service-request quote-public quote-send
 send-assignment-push send-fuel-entry-push send-job-protocol-email send-protocol-signed-push send-service-sms
 send-service-visit-assignment-push send-service-visit-completed-push send-service-visit-protocol-email
-smsapi-delivery-webhook time-clock
+smsapi-delivery-webhook time-clock work-time-alert
 `.trim().split(/\s+/));
 
 // Tabele z prawem zmiany tylko wybranych kolumn (mała litera „u” powyżej) — dozwolone kolumny.

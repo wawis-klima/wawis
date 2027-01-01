@@ -1,5 +1,12 @@
 # WAWIS — Regression Ledger
 
+## 15.84 — rejestrator milczał, gdy coś nie działało (01.01.2027)
+
+- Ostrzeżenia o ciszy iPada i braku odbić były tylko w „Godzinach”, więc działały dopiero po wejściu w ten ekran. Powiadomienie nie opiera się na PIN-ie (właściciel: ktoś może po prostu woleć PIN), tylko na tym, czy rano cokolwiek się zapisało.
+- pg_cron liczy w UTC: zadanie rusza o 5:15 i 6:15 UTC, a działa to, które w Polsce jest o 7:15. Nie zmieniać na jedną godzinę UTC, bo latem i zimą byłaby inna.
+- Święta są w dwóch miejscach: `src/modules/polish-holidays.js` i `supabase/functions/work-time-alert/alert.ts`; zgodność na 20 lat pilnuje `smoke-work-time-alert-v1584`.
+- Odbicia starsze niż 7 dni serwer odrzucał, a iPad kasował je z kolejki bez śladu. Limit jest teraz 31 dni; odrzucenie z `retry: false` zawsze oznacza utratę odbicia.
+
 ## 15.83 — dziury w awaryjnym PIN-ie znalezione w audycie (31.12.2026)
 
 - 15.81 zerowała licznik błędów po każdym dobrym PIN-ie, więc zgadujący wpisywał pomiędzy swój własny i nigdy nie trafiał na blokadę. Licznik dotyczy iPada, nie osoby: zdejmuje go tylko upływ 5 minut.

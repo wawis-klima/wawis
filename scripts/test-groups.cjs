@@ -412,6 +412,7 @@ const GROUPS = {
     'node scripts/smoke-worker-same-name-client-v1414.mjs',
   ],
   infra: [
+    'node scripts/smoke-work-time-alert-v1584.mjs',
     'node scripts/smoke-backup-watchdog-db-v1537.mjs',
     'node scripts/smoke-backup-watchdog-v1532.mjs',
     'node scripts/smoke-backup-secret-compare-v1545.mjs',

@@ -1,3 +1,10 @@
+## 15.84
+- **Powiadomienie o 7:15** (audyt 31.12.2026): w dzień roboczy administrator dostaje jedno powiadomienie, gdy iPad przy wejściu milczy ponad 15 minut albo nikt się jeszcze nie odbił. Cisza w weekendy, święta i gdy wszyscy z brelokiem lub PIN-em mają wolne.
+- **Dłuższa przerwa w internecie nie kasuje odbić:** serwer przyjmuje odbicia zapisane na iPadzie do 31 dni wstecz (było 7). Zdjęcia dalej czekają 7 dni.
+- **Zapomniane wyjście na iPadzie:** następnego ranka pracownik widzi „Wczoraj brak wyjścia. Zgłoś to szefowi.” aż do uzupełnienia, najwyżej 2 tygodnie.
+- **Małe zdjęcia od razu w „Dziś”:** nie trzeba otwierać każdego wpisu; dotknięcie otwiera wpis z dużym zdjęciem.
+- Baza: dostosowana funkcja odbicia, trzy nowe funkcje i zadanie `wawis-work-time-alert-v1584`; nowa funkcja serwera `work-time-alert`. Zapisane godziny, zasady odbijania i uprawnienia bez zmian. Rejestrator 10.
+
 ## 15.83
 - **Blokada PIN-u nie do obejścia** (audyt 31.12.2026): liczą się błędne próby z ostatnich 5 minut i własny PIN ich nie zeruje. Blokada na minutę dopiero po 5 błędach, więc pojedyncze pomyłki kilku osób nie zatrzymują kolejki.
 - **PIN niepodobny do cudzego:** okienko odrzuca PIN różny o jedną cyfrę albo z zamienionymi dwiema sąsiednimi, bo jedna pomyłka odbiłaby kolegę. Podpowiedź odradza rok urodzenia.

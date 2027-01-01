@@ -49,6 +49,10 @@
 /* Mocniejsze niż ogólne „.modal img” (podgląd zdjęć montażu), które zmniejszało je do znaczka. */
 .modal.wtModal .wtPhotos img, .wtPhotoEmpty { display: grid; place-items: center; width: 100% !important; height: auto !important; max-width: none !important; max-height: none !important; margin: 0; aspect-ratio: 3 / 4; border-radius: 12px; object-fit: cover; background: var(--wr-bg-c-e7edf6); color: var(--wr-text-slate-500); font-size: 13px; }
 .wtPhotos figcaption { margin-top: 4px; font-size: 13px; text-align: center; }
+.wtThumbs { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.wtThumbs:empty { display: none; }
+.wtThumb { flex: 0 0 auto; width: 54px; height: 72px; padding: 0; border: 1px solid var(--wr-line-c-dbe6f2); border-radius: 10px; overflow: hidden; background: var(--wr-bg-c-e7edf6); cursor: pointer; }
+.wtPanel .wtThumb img { display: block; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; margin: 0; border-radius: 0; object-fit: cover; }
 .wtLineActions { display: flex; gap: 8px; flex-shrink: 0; }
 .wtLine--wrap .wtLineActions { flex-wrap: wrap; flex-shrink: 1; }
 .wtBalance { font-size: 13px; font-weight: 700; color: var(--wr-text-c-10203a); }

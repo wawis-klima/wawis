@@ -18,6 +18,7 @@ const PEOPLE = 'supabase/migrations/20261230093000_work_time_people_v1570.sql';
 const PHOTOS = 'supabase/migrations/20261230173000_work_time_photos_v1575.sql';
 const ONE_ENTRY = 'supabase/migrations/20261230203000_work_time_one_entry_v1576.sql';
 const HINTS = 'supabase/migrations/20261231090000_work_time_hints_v1580.sql';
+const ALERT = 'supabase/migrations/20270101090000_work_time_alert_v1584.sql';
 const PINS = 'supabase/migrations/20261231210000_work_time_pins_v1583.sql';
 const harness = read('scripts/audit-v1089/rebuild-rehearsal.mjs');
 const platformSql = harness.match(/const platformSql = `([\s\S]*?)`;/)[1].replace(/\\\\/g, '\\');
@@ -137,6 +138,17 @@ assert.equal(bodies83.length, bodies80.length);
 await db.exec(read('docs/work-time-rollback-v1583.sql'));
 assert.deepEqual((await one(BODIES)).split('\n'), bodies80);
 await apply(read(PINS));
+// 15.84: powiadomienie o 7:15 (trzy nowe funkcje) i dostosowane odbicie; wycofanie przywraca 15.83 co do znaku.
+await db.exec('create function cron.unschedule(text) returns boolean language sql as $$select true$$');
+await apply(read(ALERT));
+await apply(read(ALERT));
+const bodies84 = (await one(BODIES)).split('\n');
+assert.deepEqual(bodies84.filter((line) => !bodies83.includes(line)).map((line) => line.split('(')[0]).sort(), [
+  'claim_work_time_alert_v1584', 'private.run_work_time_alert_v1584', 'private.work_time_morning_facts_v1584', 'work_time_punch_v1562']);
+assert.equal(bodies84.length, bodies83.length + 3);
+await db.exec(read('docs/work-time-rollback-v1584.sql'));
+assert.deepEqual((await one(BODIES)).split('\n'), bodies83);
+await apply(read(ALERT));
 assert.equal(await one(ACCESS), accessBefore, 'uprawnienia istniejących tabel i funkcji bez zmian');
 
 // ---------- Uprawnienia ----------
@@ -152,7 +164,7 @@ for (const table of tables) {
 const functions = await rows(`select n.nspname, p.proname, p.oid::regprocedure::text as sig, p.prosecdef, p.proconfig::text as config,
   has_function_privilege('anon', p.oid, 'EXECUTE') as anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth, has_function_privilege('service_role', p.oid, 'EXECUTE') as service
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like '%work_time%'`);
-assert.equal(functions.length, 31); // 16 z 15.62, licząca kwadranse z 15.68, dni wolne i urlopy z 15.69 (5), osoby bez konta z 15.70 (4), zdjęcia z 15.75 (5)
+assert.equal(functions.length, 34); // 16 z 15.62, licząca kwadranse z 15.68, dni wolne i urlopy z 15.69 (5), osoby bez konta z 15.70 (4), zdjęcia z 15.75 (5), powiadomienie z 15.84 (3)
 for (const fn of functions) {
   const admin = fn.nspname === 'public' && fn.proname.startsWith('admin_');
   assert.equal(fn.anon, false, `${fn.sig}: niezalogowany nie wywoła`);
@@ -270,6 +282,57 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
   await db.exec(`delete from public.work_time_punches where profile_id = '${EWA}' or card_uid = '${pin}'; delete from public.work_time_entries where profile_id = '${EWA}'`);
 }
 
+// ---------- 15.84: dwa tygodnie bez internetu nic nie gubią, a o 7:15 baza wie, czy rejestrator działa ----------
+{
+  await one('select public.admin_work_time_assign_card_v1562($1, $2)', [EWA, 'FACE0084']);
+  const on = (days, time) => at(`(($$${day}$$::date - ${days}) + time '${time}') at time zone 'Europe/Warsaw'`);
+  for (const days of [30, 20, 9, 8]) {
+    assert.deepEqual([(await punch('FACE0084', { at: await on(days, '06:58'), offline: true })).outcome, (await punch('FACE0084', { at: await on(days, '15:02'), offline: true })).outcome], ['start', 'end'], `${days} dni temu`);
+  }
+  // Zapomniane wyjście: widać je przez 2 tygodnie i tylko dopóki nie jest uzupełnione.
+  const first = (days) => on(days, '06:57').then((time) => punch('FACE0084', { at: time, offline: true }));
+  assert.equal((await first(28)).missing_end, undefined);
+  assert.equal((await first(27)).missing_end, await one("select to_char($1::date - 28, 'YYYY-MM-DD')", [day]));
+  await db.query("update public.work_time_entries set ended_at = started_at + interval '8 hours', end_source = 'admin' where profile_id = $1 and ended_at is null", [EWA]);
+  assert.equal((await first(26)).missing_end, undefined);
+  assert.equal((await first(11)).missing_end, undefined, 'starsze niż 2 tygodnie nie przypomina się co rano');
+  await db.exec(`delete from public.work_time_punches where profile_id = '${EWA}'; delete from public.work_time_entries where profile_id = '${EWA}'`);
+
+  const facts = async (time) => one('select private.work_time_morning_facts_v1584($1)', [time]);
+  const monday = '2027-01-04T06:15:00Z';
+  await db.exec(`update public.work_time_devices set last_seen_at = '2027-01-04T06:12:00Z' where revoked_at is null`);
+  const expected = (await facts(monday)).expected;
+  assert.ok(expected >= 1);
+  assert.deepEqual([(await facts(monday)).date, (await facts(monday)).present, Date.parse((await facts(monday)).last_seen_at)], ['2027-01-04', 0, Date.parse('2027-01-04T06:12:00Z')]);
+  assert.equal((await facts('2027-07-05T05:15:00Z')).date, '2027-07-05');
+  const leave = (await rows(`insert into public.work_time_absences (profile_id, person_name, kind, date_from, date_to) values ($1, 'Ewa Próbna', 'vacation', '2027-01-04', '2027-01-05') returning id`, [EWA]))[0].id;
+  assert.equal((await facts(monday)).expected, expected - 1, 'kto ma wolne, nie musi się odbić');
+  await db.query('delete from public.work_time_absences where id = $1', [leave]);
+  await db.query(`insert into public.work_time_entries (profile_id, person_name, work_date, started_at, start_source) values ($1, 'Ewa Próbna', '2027-01-04', '2027-01-04T05:58:00Z', 'card')`, [EWA]);
+  assert.equal((await facts(monday)).present, 1);
+  await db.exec(`delete from public.work_time_entries where profile_id = '${EWA}'`);
+
+  // Zadanie: kod działa raz, tylko dla funkcji serwera i przez 15 minut; poza 7:00–7:59 nic nie wychodzi bez wymuszenia.
+  const warsawHour = await one("select extract(hour from now() at time zone 'Europe/Warsaw')::int");
+  assert.equal(Boolean(await one('select private.run_work_time_alert_v1584()')), warsawHour === 7);
+  const run = await one('select private.run_work_time_alert_v1584(true)');
+  const token = await one('select run_token from private.work_time_alert_runs_v1584 where id = $1', [run]);
+  const claim = (code = token) => one('select public.claim_work_time_alert_v1584($1, $2)', [run, code]);
+  const role = (name) => db.exec(`create or replace function auth.role() returns text language sql as $$select '${name}'::text$$`);
+  await role('authenticated');
+  await assert.rejects(claim(), /work_time_alert_service_only/);
+  await role('service_role');
+  assert.equal(await claim('0'.repeat(64)), null);
+  assert.equal((await claim()).expected, expected);
+  assert.equal(await claim(), null, 'drugi raz nie działa');
+  const old = await one('select private.run_work_time_alert_v1584(true)');
+  await db.query("update private.work_time_alert_runs_v1584 set created_at = now() - interval '16 minutes' where id = $1", [old]);
+  assert.equal(await one('select public.claim_work_time_alert_v1584(id, run_token) from private.work_time_alert_runs_v1584 where id = $1', [old]), null);
+  await role('authenticated');
+  for (const name of ['anon', 'authenticated']) assert.equal(await one(`select has_table_privilege('${name}', 'private.work_time_alert_runs_v1584', 'select')`), false);
+  await db.exec(`update public.work_time_cards set revoked_at = now() where card_uid = 'FACE0084'`);
+}
+
 // ---------- 15.67: drugie przyłożenie rano to pomyłka, nie koniec pracy ----------
 {
   await db.exec(`delete from public.work_time_punches where profile_id = '${JAN}' and punched_at < '${base}'`); // odbicia poprzednich scenariuszy
@@ -340,11 +403,15 @@ await db.exec(`delete from public.work_time_entries where profile_id = '${JAN}' 
 // Przy połączeniu liczy się zegar serwera, nie iPada.
 const online = await punch('AB12CD34', { at: await at(`now() - interval '3 hours'`) });
 assert.ok(Math.abs(Date.parse(online.at) - Date.parse(await at('now()'))) < 60_000);
-await assert.rejects(punch('AB12CD34', { at: await at(`now() - interval '8 days'`), offline: true }), /starsze niż 7 dni/);
+await assert.rejects(punch('AB12CD34', { at: await at(`now() - interval '32 days'`), offline: true }), /starsze niż 31 dni/);
 // Zapomniane wyjście: następnego dnia odbicie zaczyna nowy dzień, a stary wpis czeka na poprawkę.
 assert.equal((await one('select public.admin_work_time_status_v1562()')).at_work, 1);
 await db.exec(`update public.work_time_entries set started_at = timestamptz '${base}' - interval '1 day', work_date = '${day}'::date - 2 where profile_id = '${EWA}'; delete from public.work_time_punches where profile_id = '${EWA}'`);
-assert.equal((await punch('ab12cd34')).outcome, 'start');
+{
+  // 15.84: iPad od razu mówi o zapomnianym wyjściu.
+  const morning = await punch('ab12cd34');
+  assert.deepEqual([morning.outcome, morning.missing_end], ['start', await one("select to_char($1::date - 2, 'YYYY-MM-DD')", [day])]);
+}
 const ewa = await rows('select id, started_at, ended_at from public.work_time_entries where profile_id = $1 order by started_at', [EWA]);
 assert.equal(ewa.length, 2);
 assert.equal(ewa[0].ended_at, null);

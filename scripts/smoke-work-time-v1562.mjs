@@ -329,4 +329,14 @@ assert.match(newPin(), /^\d{4}$/);
 assert.equal(describePunch({ outcome: 'unknown', at: '2026-12-28T06:00:00Z', card_tail: 'HJLN' }).title, 'Ten PIN już nie działa');
 assert.equal(describePunch({ outcome: 'unknown', at: '2026-12-28T06:00:00Z', card_tail: '0780' }).title, 'Nieznany brelok');
 
+// ---------- 15.84: zapomniane wyjście z poprzedniego dnia ----------
+{
+  const start = (at, missing_end, more = {}) => describePunch({ outcome: 'start', name: 'Jan', at, missing_end, ...more });
+  assert.deepEqual(start('2027-01-05T05:58:00Z', '2027-01-04'), { tone: 'start', title: 'Dzień dobry, Jan', big: 'Start 6:58', note: 'Wczoraj brak wyjścia. Zgłoś to szefowi.' });
+  assert.equal(start('2027-01-11T05:58:00Z', '2027-01-08').note, 'Brak wyjścia 08.01. Zgłoś to szefowi.', 'w poniedziałek o piątku');
+  assert.equal(start('2027-03-29T04:58:00Z', '2027-03-28').note, 'Wczoraj brak wyjścia. Zgłoś to szefowi.', 'zmiana czasu');
+  assert.equal(start('2027-01-05T14:58:00Z', '2027-01-04', { no_morning: true }).note, 'Wczoraj brak wyjścia. Zgłoś to szefowi.');
+  assert.equal(start('2027-01-05T05:58:00Z').note, '');
+}
+
 console.log('smoke-work-time-v1562: OK');
