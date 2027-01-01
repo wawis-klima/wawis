@@ -48,6 +48,21 @@ function EntryPhotos({ supabase, photos }) {
   );
 }
 
+// 15.84: małe zdjęcia od razu w „Dziś” — zdjęcie chroni przed odbijaniem za kolegę tylko wtedy, gdy ktoś na nie spojrzy.
+function usePhotoUrls(supabase, photos) {
+  const [urls, setUrls] = useState({});
+  const key = photos.map((photo) => photo.path).join('|');
+  useEffect(() => {
+    if (!key) return undefined;
+    let active = true;
+    // Bez miniatury (brak internetu) zostaje dotychczasowa droga: zdjęcie we wpisie, tam widać też błąd.
+    loadWorkTimePhotos({ supabase, photos: key.split('|').map((path) => ({ path })) })
+      .then((items) => { if (active) setUrls(Object.fromEntries(items.map((item) => [item.path, item.url]))); }, () => {});
+    return () => { active = false; };
+  }, [supabase, key]);
+  return urls;
+}
+
 // 15.78: usuwanie to osobne pytanie, bez pól i bez „Zapisz” obok — właściciel zapisał pustą poprawkę, myśląc, że usuwa wpis.
 function RemoveQuestion({ title, who, detail, note, error, busy, onBack, onRemove, children }) {
   return (
@@ -277,8 +292,9 @@ function stateLabel(row) {
   return row.state === 'free' ? 'Wolne' : 'Nie odbił się';
 }
 
-function TodayTab({ overview, now, onEdit, onAdd, onAbsence }) {
+function TodayTab({ supabase, overview, now, onEdit, onAdd, onAbsence }) {
   const today = buildToday(overview, now);
+  const photoUrls = usePhotoUrls(supabase, today.rows.flatMap((row) => row.entries).flatMap((entry) => entry.photos || []));
   return (
     <div className="wtToday">
       <div className="wtSummary">
@@ -334,6 +350,9 @@ function TodayTab({ overview, now, onEdit, onAdd, onAbsence }) {
                 <PinNotes entries={row.entries} />
                 {row.late ? <span className="wtLate">Spóźnienie {row.late} min</span> : null}
                 <EntryHints entries={row.entries} />
+                <div className="wtThumbs">{row.entries.flatMap((entry) => (entry.photos || []).filter((photo) => photoUrls[photo.path]).map((photo) => (
+                  <button key={photo.path} type="button" className="wtThumb" data-testid="work-time-thumb" onClick={() => onEdit(row.person, entry)} aria-label={`Zdjęcie: ${row.person.name}, ${photo.kind === 'end' ? 'koniec' : 'start'} ${clockOf(photo.at)}`}><img src={photoUrls[photo.path]} alt="" /></button>
+                )))}</div>
               </div>
             ) : null}
           </li>
@@ -762,7 +781,7 @@ function CardsTab({ supabase, overview, isMobile, reload, onLogout }) {
             <span><strong>Zdjęcia przy odbiciu</strong> <span className="wtMuted">{device.photos ? 'włączone, kasują się po 30 dniach' : 'wyłączone'}</span></span>
             <button type="button" className="btn" disabled={busy} onClick={() => setConfirm(device.photos
               ? { title: 'Wyłączyć zdjęcia przy odbiciu?', text: 'iPad przestanie robić zdjęcia w ciągu 5 minut. Zrobione wcześniej skasują się po 30 dniach.', yes: 'Wyłącz', action: () => run(() => setWorkTimePhotos({ supabase, deviceId: device.id, enabled: false })) }
-              : { title: 'Włączyć zdjęcia przy odbiciu?', text: 'iPad zrobi zdjęcie przy każdym starcie i końcu. Zobaczysz je tylko Ty, po naciśnięciu godzin w „Dziś” albo „Miesiąc”. Pracownicy muszą wiedzieć o tym na piśmie co najmniej 2 tygodnie wcześniej. Na ekranie iPada nie ma napisu o zdjęciu, więc obok powinno wisieć oznaczenie.', yes: 'Włącz', action: () => run(() => setWorkTimePhotos({ supabase, deviceId: device.id, enabled: true })) })}>{device.photos ? 'Wyłącz' : 'Włącz'}</button>
+              : { title: 'Włączyć zdjęcia przy odbiciu?', text: 'iPad zrobi zdjęcie przy każdym starcie i końcu. Zobaczysz je tylko Ty: małe od razu w „Dziś”, duże po naciśnięciu godzin. Pracownicy muszą wiedzieć o tym na piśmie co najmniej 2 tygodnie wcześniej. Na ekranie iPada nie ma napisu o zdjęciu, więc obok powinno wisieć oznaczenie.', yes: 'Włącz', action: () => run(() => setWorkTimePhotos({ supabase, deviceId: device.id, enabled: true })) })}>{device.photos ? 'Wyłącz' : 'Włącz'}</button>
           </div>
         ))}
         {/* Ikona na iPadzie ma osobną pamięć niż Safari — rejestrator uruchomiony w Safari nie zadziałałby z ikony. */}
@@ -838,7 +857,7 @@ export default function WorkTimePanel({ supabase, isMobile = false, onLogout = n
       </div>
       {error ? <div className="wtError" role="alert">{error} <button type="button" className="wtLink" onClick={() => load()}>Spróbuj ponownie</button></div> : null}
       {!overview ? (loading ? <p className="wtMuted">Ładowanie…</p> : null)
-        : tab === 'today' ? <TodayTab overview={overview} now={now} onEdit={edit} onAdd={add} onAbsence={absence} />
+        : tab === 'today' ? <TodayTab supabase={supabase} overview={overview} now={now} onEdit={edit} onAdd={add} onAbsence={absence} />
           : tab === 'month' ? <MonthTab overview={overview} month={month} setMonth={setMonth} now={now} isMobile={isMobile} loading={loading} onEdit={edit} onAdd={add} onAbsence={absence} />
             : tab === 'leave' ? <LeaveTab supabase={supabase} overview={overview} now={now} revision={revision} onAbsence={absence} onLimit={(value) => setTarget({ type: 'limit', ...value })} />
               : <CardsTab supabase={supabase} overview={overview} isMobile={isMobile} reload={reload} onLogout={onLogout} />}

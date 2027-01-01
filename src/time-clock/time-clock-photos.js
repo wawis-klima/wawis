@@ -2,7 +2,7 @@
 // Otwierana bez numeru wersji (zasada WAWIS). Gdy baza iPada zawiedzie, zdjęcia czekają tylko w pamięci — odbicia i tak są bezpieczne.
 const DB_NAME = 'wawis-time-clock-photos-v1575';
 const STORE = 'photos';
-export const PHOTO_KEEP_MS = 7 * 86_400_000; // tak długo serwer przyjmuje spóźnione odbicia
+export const PHOTO_KEEP_MS = 7 * 86_400_000; // tak długo serwer przyjmuje spóźnione zdjęcia (same odbicia: 31 dni)
 const MAX_PHOTOS = 200;
 
 const request = (pending) => new Promise((resolve, reject) => { pending.onsuccess = () => resolve(pending.result); pending.onerror = () => reject(pending.error); });

@@ -1,12 +1,12 @@
 {
   "policy_enforced_from": "10.60",
-  "version": "15.83",
+  "version": "15.84",
   "scope": "full",
-  "release_branch": "release/v15.83",
+  "release_branch": "release/v15.84",
   "baseline_diagnostics": {
     "checked": true,
     "result": "READ_ONLY",
-    "notes": "Zgoda właściciela 31.12.2026: poprawki PIN-u po audycie, zmiana funkcji odczytu admin_work_time_overview_v1562 i wdrożenie 15.83. Zapis odbić, tabele, funkcje serwera i uprawnienia bez zmian. Rejestrator 9."
+    "notes": "Zgoda właściciela 01.01.2027: powiadomienie o 7:15, odbicia do 31 dni wstecz, zapomniane wyjścia na iPadzie i zdjęcia w „Dziś” wraz ze zmianą funkcji odbić w bazie i nowym zadaniem na serwerze. Zapisane godziny, zasady odbijania i uprawnienia bez zmian. Rejestrator 10."
   },
   "drive_backup": {
     "required": false,
@@ -14,7 +14,7 @@
     "file_name": "klima-app-v13.59.zip"
   },
   "main_protection": {
-    "source_branch": "release/v15.83",
+    "source_branch": "release/v15.84",
     "ready_for_main": true,
     "status": "GO_AFTER_GREEN_CI",
     "required_check": "WAWIS PR checks / targeted-checks"
@@ -22,7 +22,7 @@
   "postdeploy_diagnostics": {
     "checked": false,
     "result": "READ_ONLY",
-    "evidence_source": "Vercel READY, /app-version.json = 15.83, /time-clock-version.json = 9, odcisk funkcji odczytu zgodny z repozytorium.",
+    "evidence_source": "Vercel READY, /app-version.json = 15.84, /time-clock-version.json = 10, odciski funkcji bazy i funkcji work-time-alert zgodne z repozytorium.",
     "notes": ""
   },
   "archive": {
@@ -32,8 +32,8 @@
   },
   "release_mode": "standard",
   "production_verification": {
-    "code": "15.83: blokada PIN-u, podobne PIN-y, napis PIN, odbicia starym PIN-em",
+    "code": "15.84: powiadomienie o 7:15, odbicia do 31 dni, zapomniane wyjścia, zdjęcia w „Dziś”",
     "release_ci": "WAWIS PR checks + smoke-work-time-db-v1562",
-    "postdeploy": "Vercel READY/15.83; aplikacja startuje bez błędów."
+    "postdeploy": "Vercel READY/15.84; aplikacja startuje bez błędów."
   }
 }
